@@ -106,6 +106,53 @@ def patch_gradle():
         sys.exit("android/app/build.gradle(.kts) পাওয়া যায়নি — আগে `flutter create` চালান")
 
 
+KTS_BLOCK = """// --- patched: সব প্লাগইনকে নতুন compileSdk এ কম্পাইল করানো ---
+subprojects {
+    val forceSdk = Action<Project> {
+        val ext = extensions.findByName("android")
+        if (ext != null) {
+            try {
+                ext.javaClass.getMethod("setCompileSdkVersion", Int::class.javaPrimitiveType).invoke(ext, 36)
+            } catch (e: Exception) {
+                println("compileSdk override skipped for " + name)
+            }
+        }
+    }
+    if (state.executed) forceSdk.execute(this) else afterEvaluate(forceSdk)
+}
+// --- end patch ---
+
+"""
+
+GROOVY_BLOCK = """// --- patched: সব প্লাগইনকে নতুন compileSdk এ কম্পাইল করানো ---
+subprojects {
+    def forceSdk = { p ->
+        if (p.hasProperty('android')) {
+            p.android.compileSdkVersion 36
+        }
+    }
+    if (project.state.executed) { forceSdk(project) } else { afterEvaluate { forceSdk(it) } }
+}
+// --- end patch ---
+
+"""
+
+
+def patch_root_gradle():
+    kts = ANDROID / "build.gradle.kts"
+    groovy = ANDROID / "build.gradle"
+    for f, block in ((kts, KTS_BLOCK), (groovy, GROOVY_BLOCK)):
+        if f.exists():
+            text = f.read_text(encoding="utf-8")
+            if "patched: সব প্লাগইনকে" in text:
+                return
+            f.write_text(block + text, encoding="utf-8")
+            print(f.name, "patched")
+            return
+    sys.exit("android/build.gradle(.kts) পাওয়া যায়নি")
+
+
 if __name__ == "__main__":
     patch_manifest()
     patch_gradle()
+    patch_root_gradle()
