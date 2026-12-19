@@ -1,0 +1,217 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../core/theme.dart';
+import '../core/bn.dart';
+import '../models/models.dart';
+import '../services/boot.dart';
+import '../services/prayer_service.dart';
+import '../services/prefs.dart';
+import '../services/quran_service.dart';
+import '../services/remote.dart';
+import '../widgets/common.dart';
+import 'prayer_screen.dart';
+
+Future<void> showFeedbackDialog(BuildContext context) async {
+  final c = TextEditingController();
+  await showDialog(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('মতামত ও সমস্যা জানান'),
+      content: TextField(
+        controller: c,
+        maxLines: 5,
+        maxLength: 800,
+        decoration: const InputDecoration(hintText: 'আপনার মতামত লিখুন...', border: OutlineInputBorder()),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('বাতিল')),
+        FilledButton(
+          onPressed: () async {
+            final text = c.text.trim();
+            if (text.isEmpty) return;
+            Navigator.pop(ctx);
+            try {
+              await Boot.sendFeedback(text);
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ধন্যবাদ! আপনার মতামত পৌঁছে গেছে।')));
+              }
+            } catch (_) {
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।')));
+              }
+            }
+          },
+          child: const Text('পাঠান'),
+        ),
+      ],
+    ),
+  );
+}
+
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key});
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  int? _dl; // ডাউনলোড অগ্রগতি
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppSettings>();
+    final hub = context.watch<RemoteHub>();
+    final p = context.watch<PrayerService>();
+    final reciterName = hub.reciters.firstWhere((r) => r.id == s.reciter, orElse: () => const Reciter('', 'ডিফল্ট')).name;
+
+    Widget tile(IconData i, String t, String sub, {Widget? trailing, VoidCallback? onTap}) => Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: SoftCard(
+            onTap: onTap,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              children: [
+                IconBadge(i, size: 40),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(t, style: const TextStyle(fontWeight: FontWeight.w700)),
+                      Text(sub, style: TextStyle(fontSize: 12, color: context.softText)),
+                    ],
+                  ),
+                ),
+                if (trailing != null) trailing,
+              ],
+            ),
+          ),
+        );
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('সেটিংস'),
+            Text('অ্যাপ আপনার পছন্দমতো সাজিয়ে নিন', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: context.softText)),
+          ],
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          const SectionTitle('কুরআন'),
+          tile(Icons.record_voice_over_rounded, 'ক্বারী পরিবর্তন', reciterName, trailing: const Icon(Icons.chevron_right_rounded), onTap: () {
+            showModalBottomSheet(
+              context: context,
+              showDragHandle: true,
+              builder: (ctx) => SafeArea(
+                child: ListView(shrinkWrap: true, children: [
+                  for (final r in hub.reciters)
+                    ListTile(
+                      title: Text(r.name),
+                      trailing: s.reciter == r.id ? Icon(Icons.check_circle_rounded, color: ctx.accent) : null,
+                      onTap: () {
+                        s.reciter = r.id;
+                        Navigator.pop(ctx);
+                      },
+                    ),
+                ]),
+              ),
+            );
+          }),
+          tile(Icons.translate_rounded, 'বাংলা অনুবাদ', 'প্রতিটি আয়াতের নিচে অনুবাদ দেখান',
+              trailing: Switch(value: s.showTranslation, onChanged: (v) => s.showTranslation = v)),
+          if (hub.sub('wbw')['enabled'] == true)
+            tile(Icons.abc_rounded, 'শব্দার্থ', 'প্রতিটি আরবি শব্দের নিচে বাংলা অর্থ',
+                trailing: Switch(value: s.showWords, onChanged: (v) => s.showWords = v)),
+          SoftCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  const Icon(Icons.format_size_rounded),
+                  const SizedBox(width: 10),
+                  const Expanded(child: Text('আরবি লেখার আকার', style: TextStyle(fontWeight: FontWeight.w700))),
+                  Text(bn(s.arabicSize.round())),
+                ]),
+                Slider(value: s.arabicSize, min: 22, max: 52, onChanged: (v) => s.arabicSize = v),
+                Directionality(
+                  textDirection: TextDirection.rtl,
+                  child: Center(child: Text(QuranService.instance.bismillah ?? QuranService.bismillahFallback, style: arabicStyle(s.arabicSize))),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          tile(
+            Icons.download_for_offline_rounded,
+            'অফলাইনের জন্য নামিয়ে রাখুন',
+            _dl == null ? 'সব সূরার আরবি ও অনুবাদ ফোনে সংরক্ষণ' : 'ডাউনলোড হচ্ছে... ${bn(_dl!)}/${bn(114)}',
+            trailing: _dl == null ? const Icon(Icons.chevron_right_rounded) : const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)),
+            onTap: _dl != null
+                ? null
+                : () async {
+                    setState(() => _dl = 0);
+                    try {
+                      await QuranService.instance.downloadAll((d) {
+                        if (mounted) setState(() => _dl = d);
+                      });
+                      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('সব সূরা অফলাইনের জন্য প্রস্তুত')));
+                    } catch (_) {
+                      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ডাউনলোড থেমে গেছে। ইন্টারনেট দেখে আবার চেষ্টা করুন।')));
+                    }
+                    if (mounted) setState(() => _dl = null);
+                  },
+          ),
+          const SectionTitle('নামাজ ও তারিখ'),
+          tile(Icons.location_on_rounded, 'লোকেশন', p.place, trailing: const Icon(Icons.chevron_right_rounded), onTap: () => showLocationSheet(context)),
+          tile(Icons.mosque_rounded, 'আসরের হিসাব', s.asrHanafi ? 'হানাফী (ছায়া দ্বিগুণ)' : 'শাফিয়ী/মালিকী/হাম্বলী (ছায়া সমান)',
+              trailing: Switch(
+                value: s.asrHanafi,
+                onChanged: (v) {
+                  s.asrHanafi = v;
+                  p.scheduleAll();
+                },
+              )),
+          tile(Icons.calendar_month_rounded, 'হিজরি তারিখ সংশোধন', 'চাঁদ দেখার সাথে মেলাতে (বাংলাদেশে সাধারণত −১ দিন)',
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                IconButton(onPressed: () => s.hijriOffset = s.hijriOffset - 1, icon: const Icon(Icons.remove_circle_outline_rounded)),
+                Text(s.hijriOffset > 0 ? '+${bn(s.hijriOffset)}' : (s.hijriOffset < 0 ? '−${bn(-s.hijriOffset)}' : bn(0)), style: const TextStyle(fontWeight: FontWeight.w800)),
+                IconButton(onPressed: () => s.hijriOffset = s.hijriOffset + 1, icon: const Icon(Icons.add_circle_outline_rounded)),
+              ])),
+          const SectionTitle('থিম'),
+          SoftCard(
+            child: SegmentedButton<ThemeMode>(
+              segments: const [
+                ButtonSegment(value: ThemeMode.system, label: Text('ফোনের মতো'), icon: Icon(Icons.phone_android_rounded)),
+                ButtonSegment(value: ThemeMode.light, label: Text('দিন'), icon: Icon(Icons.light_mode_rounded)),
+                ButtonSegment(value: ThemeMode.dark, label: Text('রাত'), icon: Icon(Icons.dark_mode_rounded)),
+              ],
+              selected: {s.themeMode},
+              onSelectionChanged: (v) => s.themeMode = v.first,
+            ),
+          ),
+          const SectionTitle('সহায়তা'),
+          tile(Icons.share_rounded, 'অ্যাপ শেয়ার করুন', 'সাদকায়ে জারিয়ার নিয়তে বন্ধুদের পাঠান', onTap: () {
+            final url = hub.link('playStore');
+            Share.share('${hub.config['shareText']}${url.isNotEmpty ? '\n$url' : ''}');
+          }),
+          if (hub.link('playStore').isNotEmpty)
+            tile(Icons.star_rate_rounded, 'রেটিং দিন', 'প্লে স্টোরে আপনার মতামত', onTap: () => launchUrl(Uri.parse(hub.link('playStore')), mode: LaunchMode.externalApplication)),
+          tile(Icons.mail_rounded, 'মতামত ও সমস্যা জানান', 'আমাদের লিখুন', onTap: () => showFeedbackDialog(context)),
+          if (hub.link('privacy').isNotEmpty)
+            tile(Icons.privacy_tip_rounded, 'প্রাইভেসি পলিসি', '', onTap: () => launchUrl(Uri.parse(hub.link('privacy')), mode: LaunchMode.externalApplication)),
+          const SizedBox(height: 16),
+          Center(
+            child: Text('${AppInfo.name} • সংস্করণ ${bn(Boot.version)}\nকুরআনের টেক্সট ও বাংলা অনুবাদ (মুহিউদ্দীন খান): Tanzil',
+                textAlign: TextAlign.center, style: TextStyle(color: context.softText, fontSize: 12, height: 1.6)),
+          ),
+        ],
+      ),
+    );
+  }
+}

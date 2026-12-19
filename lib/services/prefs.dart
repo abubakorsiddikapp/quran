@@ -1,0 +1,131 @@
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// ব্যবহারকারীর সেটিংস, বুকমার্ক ও সর্বশেষ পঠিত — ফোনেই সংরক্ষিত।
+class AppSettings extends ChangeNotifier {
+  AppSettings._(this._p);
+  final SharedPreferences _p;
+
+  static Future<AppSettings> load() async =>
+      AppSettings._(await SharedPreferences.getInstance());
+
+  void _done() => notifyListeners();
+
+  // ---- থিম ----
+  ThemeMode get themeMode => ThemeMode.values[_p.getInt('theme') ?? 0];
+  set themeMode(ThemeMode m) {
+    _p.setInt('theme', m.index);
+    _done();
+  }
+
+  // ---- কুরআন ----
+  double get arabicSize => _p.getDouble('arabicSize') ?? 30;
+  set arabicSize(double v) {
+    _p.setDouble('arabicSize', v.clamp(22.0, 52.0).toDouble());
+    _done();
+  }
+
+  bool get showTranslation => _p.getBool('showTr') ?? true;
+  set showTranslation(bool v) {
+    _p.setBool('showTr', v);
+    _done();
+  }
+
+  bool get showWords => _p.getBool('showWords') ?? true;
+  set showWords(bool v) {
+    _p.setBool('showWords', v);
+    _done();
+  }
+
+  String get reciter => _p.getString('reciter') ?? 'ar.alafasy';
+  set reciter(String v) {
+    _p.setString('reciter', v);
+    _done();
+  }
+
+  int get lastSurah => _p.getInt('lastSurah') ?? 0;
+  int get lastAyah => _p.getInt('lastAyah') ?? 0;
+  void setLastRead(int surah, int ayah) {
+    _p.setInt('lastSurah', surah);
+    _p.setInt('lastAyah', ayah);
+    _done();
+  }
+
+  Set<String> get bookmarks => (_p.getStringList('bookmarks') ?? []).toSet();
+  bool isBookmarked(int s, int a) => bookmarks.contains('$s:$a');
+  void toggleBookmark(int s, int a) {
+    final set = bookmarks;
+    final k = '$s:$a';
+    if (!set.remove(k)) set.add(k);
+    _p.setStringList('bookmarks', set.toList());
+    _done();
+  }
+
+  // ---- হিজরি ও নামাজ ----
+  int get hijriOffset => _p.getInt('hijriOffset') ?? -1;
+  set hijriOffset(int v) {
+    _p.setInt('hijriOffset', v.clamp(-3, 3).toInt());
+    _done();
+  }
+
+  bool get asrHanafi => _p.getBool('asrHanafi') ?? true;
+  set asrHanafi(bool v) {
+    _p.setBool('asrHanafi', v);
+    _done();
+  }
+
+  bool notifyFor(String prayerKey) => _p.getBool('n_$prayerKey') ?? true;
+  void setNotifyFor(String prayerKey, bool v) {
+    _p.setBool('n_$prayerKey', v);
+    _done();
+  }
+
+  bool prayed(DateTime day, String key) =>
+      (_p.getStringList('prayed_${_dk(day)}') ?? []).contains(key);
+  void togglePrayed(DateTime day, String key) {
+    final k = 'prayed_${_dk(day)}';
+    final l = (_p.getStringList(k) ?? []).toList();
+    if (!l.remove(key)) l.add(key);
+    _p.setStringList(k, l);
+    _done();
+  }
+
+  String _dk(DateTime d) => '${d.year}${d.month}${d.day}';
+
+  // ---- লোকেশন ----
+  bool get autoLocation => _p.getBool('autoLoc') ?? true;
+  set autoLocation(bool v) {
+    _p.setBool('autoLoc', v);
+    _done();
+  }
+
+  double? get savedLat => _p.getDouble('lat');
+  double? get savedLng => _p.getDouble('lng');
+  String get savedPlace => _p.getString('place') ?? '';
+  void saveLocation(double lat, double lng, String place) {
+    _p.setDouble('lat', lat);
+    _p.setDouble('lng', lng);
+    _p.setString('place', place);
+    _done();
+  }
+
+  // ---- তাসবীহ ----
+  int get tasbihCount => _p.getInt('tasbih') ?? 0;
+  set tasbihCount(int v) {
+    _p.setInt('tasbih', v);
+    _done();
+  }
+
+  int get tasbihTarget => _p.getInt('tasbihTarget') ?? 33;
+  set tasbihTarget(int v) {
+    _p.setInt('tasbihTarget', v);
+    _done();
+  }
+
+  // ---- নোটিশ ----
+  int get lastSeenNotice => _p.getInt('seenNotice') ?? 0;
+  set lastSeenNotice(int v) {
+    _p.setInt('seenNotice', v);
+    _done();
+  }
+}

@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""`flutter create` এর পরে চালান: অ্যান্ড্রয়েড প্রজেক্টে দরকারি সেটিংস বসায়।
+ENV: APP_ID (যেমন com.yourname.noorquran), APP_NAME, ADMOB_APP_ID (ঐচ্ছিক, না দিলে টেস্ট আইডি)
+"""
+import os
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+ANDROID = ROOT / "android"
+APP_ID = os.environ.get("APP_ID", "com.example.noorquran")
+APP_NAME = os.environ.get("APP_NAME", "কুরআন - হাদিস - দীন")
+ADMOB = os.environ.get("ADMOB_APP_ID", "ca-app-pub-3940256099942544~3347511713")  # Google test ID
+
+
+def patch_manifest():
+    p = ANDROID / "app/src/main/AndroidManifest.xml"
+    x = p.read_text(encoding="utf-8")
+
+    perms = [
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.VIBRATE",
+        "android.permission.WAKE_LOCK",
+    ]
+    add = "".join(f'    <uses-permission android:name="{n}"/>\n' for n in perms if n not in x)
+    if add:
+        x = re.sub(r"(<manifest[^>]*>\s*)", lambda m: m.group(1) + "\n" + add, x, count=1)
+
+    x = re.sub(r'android:label="[^"]*"', f'android:label="{APP_NAME}"', x, count=1)
+
+    if "com.google.android.gms.ads.APPLICATION_ID" not in x:
+        meta = f'        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="{ADMOB}"/>\n'
+        receivers = (
+            '        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"/>\n'
+            '        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">\n'
+            '            <intent-filter>\n'
+            '                <action android:name="android.intent.action.BOOT_COMPLETED"/>\n'
+            '                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>\n'
+            '                <action android:name="android.intent.action.QUICKBOOT_POWERON"/>\n'
+            '                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>\n'
+            '            </intent-filter>\n'
+            '        </receiver>\n'
+        )
+        x = re.sub(r"(<application[^>]*>\s*)", lambda m: m.group(1) + "\n" + meta + receivers, x, count=1)
+    p.write_text(x, encoding="utf-8")
+    print("manifest patched")
+
+
+def patch_gradle():
+    kts = ANDROID / "app/build.gradle.kts"
+    groovy = ANDROID / "app/build.gradle"
+    if kts.exists():
+        g = kts.read_text(encoding="utf-8")
+        g = re.sub(r"minSdk\s*=\s*flutter\.minSdkVersion", "minSdk = 23", g)
+        g = re.sub(r'applicationId\s*=\s*"[^"]*"', f'applicationId = "{APP_ID}"', g)
+        if "isCoreLibraryDesugaringEnabled" not in g:
+            g = re.sub(r"(compileOptions\s*\{)", r"\1\n        isCoreLibraryDesugaringEnabled = true", g, count=1)
+        if "coreLibraryDesugaring(" not in g:
+            if re.search(r"^dependencies\s*\{", g, re.M):
+                g = re.sub(r"^(dependencies\s*\{)", r'\1\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")', g, count=1, flags=re.M)
+            else:
+                g += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
+        if os.environ.get("CM_KEYSTORE_PATH") and "signingConfigs" not in g:
+            sign = (
+                "    signingConfigs {\n"
+                '        create("release") {\n'
+                '            storeFile = file(System.getenv("CM_KEYSTORE_PATH"))\n'
+                '            storePassword = System.getenv("CM_KEYSTORE_PASSWORD")\n'
+                '            keyAlias = System.getenv("CM_KEY_ALIAS")\n'
+                '            keyPassword = System.getenv("CM_KEY_PASSWORD")\n'
+                "        }\n"
+                "    }\n"
+            )
+            g = re.sub(r"(\n\s*buildTypes\s*\{)", "\n" + sign + r"\1", g, count=1)
+            g = g.replace('signingConfig = signingConfigs.getByName("debug")', 'signingConfig = signingConfigs.getByName("release")')
+        kts.write_text(g, encoding="utf-8")
+        print("build.gradle.kts patched")
+    elif groovy.exists():
+        g = groovy.read_text(encoding="utf-8")
+        g = re.sub(r"minSdkVersion\s+flutter\.minSdkVersion", "minSdkVersion 23", g)
+        g = re.sub(r'applicationId\s+"[^"]*"', f'applicationId "{APP_ID}"', g)
+        if "coreLibraryDesugaringEnabled" not in g:
+            g = re.sub(r"(compileOptions\s*\{)", r"\1\n        coreLibraryDesugaringEnabled true", g, count=1)
+        if "coreLibraryDesugaring '" not in g and 'coreLibraryDesugaring "' not in g:
+            g += "\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\n}\n"
+        if os.environ.get("CM_KEYSTORE_PATH") and "signingConfigs" not in g:
+            sign = (
+                "    signingConfigs {\n        release {\n"
+                "            storeFile file(System.getenv('CM_KEYSTORE_PATH'))\n"
+                "            storePassword System.getenv('CM_KEYSTORE_PASSWORD')\n"
+                "            keyAlias System.getenv('CM_KEY_ALIAS')\n"
+                "            keyPassword System.getenv('CM_KEY_PASSWORD')\n"
+                "        }\n    }\n"
+            )
+            g = re.sub(r"(\n\s*buildTypes\s*\{)", "\n" + sign + r"\1", g, count=1)
+            g = g.replace("signingConfig signingConfigs.debug", "signingConfig signingConfigs.release")
+        groovy.write_text(g, encoding="utf-8")
+        print("build.gradle patched")
+    else:
+        sys.exit("android/app/build.gradle(.kts) পাওয়া যায়নি — আগে `flutter create` চালান")
+
+
+if __name__ == "__main__":
+    patch_manifest()
+    patch_gradle()

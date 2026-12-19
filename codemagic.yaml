@@ -1,0 +1,54 @@
+workflows:
+  android-release:
+    name: Android Play Store (AAB)
+    instance_type: linux_x2
+    max_build_duration: 60
+    environment:
+      flutter: stable
+      android_signing:
+        - noor_keystore          # Codemagic > Code signing identities এ এই নামে keystore আপলোড করুন
+      vars:
+        APP_ID: com.yourname.noorquran     # ← নিজের অনন্য প্যাকেজ নাম দিন (একবার দিলে আর বদলানো যায় না)
+        APP_NAME: "কুরআন - হাদিস - দীন"
+        ADMOB_APP_ID: ca-app-pub-3940256099942544~3347511713  # ← আপনার আসল AdMob App ID বসান
+    scripts:
+      - name: Android প্রজেক্ট তৈরি
+        script: |
+          flutter create --platforms=android --org "${APP_ID%.*}" --project-name noor_quran .
+      - name: প্যাচ (permission, AdMob, signing)
+        script: python3 tool/patch_android.py
+      - name: প্যাকেজ নামানো
+        script: flutter pub get
+      - name: অ্যাপ আইকন বানানো
+        script: dart run flutter_launcher_icons
+      - name: AAB বিল্ড
+        script: |
+          flutter build appbundle --release --build-number=$(($(date +%s)/60 - 29000000)) --build-name=1.0.0
+    artifacts:
+      - build/**/outputs/**/*.aab
+
+  # প্লে স্টোর ছাড়া সরাসরি ফোনে ইনস্টল করার APK (keystore/অ্যাকাউন্ট লাগে না)
+  android-apk:
+    name: Android APK (সরাসরি ইনস্টল)
+    instance_type: linux_x2
+    max_build_duration: 60
+    environment:
+      flutter: stable
+      vars:
+        APP_ID: com.yourname.noorquran     # ← একই package name দিন
+        APP_NAME: "কুরআন - হাদিস - দীন"
+        ADMOB_APP_ID: ca-app-pub-3940256099942544~3347511713
+    scripts:
+      - name: Android প্রজেক্ট তৈরি
+        script: |
+          flutter create --platforms=android --org "${APP_ID%.*}" --project-name noor_quran .
+      - name: প্যাচ
+        script: python3 tool/patch_android.py
+      - name: প্যাকেজ নামানো
+        script: flutter pub get
+      - name: অ্যাপ আইকন বানানো
+        script: dart run flutter_launcher_icons
+      - name: APK বিল্ড
+        script: flutter build apk --release
+    artifacts:
+      - build/**/outputs/**/*.apk

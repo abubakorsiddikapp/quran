@@ -1,0 +1,47 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // এডমিন তালিকা: নিজের ডকুমেন্ট নিজে পড়তে পারে, বাকি সব শুধু এডমিন
+    match /admins/{id} {
+      allow read: if request.auth != null && (request.auth.uid == id || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // অ্যাপে সবাই পড়তে পারবে, শুধু এডমিন বদলাতে পারবে
+    match /config/{doc}        { allow read: if true; allow write: if isAdmin(); }
+    match /features/{doc}      { allow read: if true; allow write: if isAdmin(); }
+    match /feature_items/{doc} { allow read: if true; allow write: if isAdmin(); }
+    match /hadiths/{doc}       { allow read: if true; allow write: if isAdmin(); }
+    match /islamic_days/{doc}  { allow read: if true; allow write: if isAdmin(); }
+    match /notices/{doc}       { allow read: if true; allow write: if isAdmin(); }
+    match /qa/{doc}            { allow read: if true; allow write: if isAdmin(); }
+
+    // ইউজার গণনা: প্রত্যেকে শুধু নিজের ডকুমেন্ট লিখতে পারে
+    match /users/{uid} {
+      allow create, update: if request.auth != null && request.auth.uid == uid;
+      allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+      allow delete: if isAdmin();
+    }
+
+    // দৈনিক ব্যবহার পরিসংখ্যান
+    match /stats_daily/{day} {
+      allow create, update: if request.auth != null;
+      allow read: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // মতামত
+    match /feedback/{doc} {
+      allow create: if request.auth != null
+        && request.resource.data.message is string
+        && request.resource.data.message.size() < 2000;
+      allow read, delete: if isAdmin();
+    }
+  }
+}

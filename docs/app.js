@@ -1,0 +1,501 @@
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import {
+  getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc,
+  query, orderBy, limit, where, getCountFromServer, serverTimestamp, Timestamp, documentId,
+} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { firebaseConfig } from './firebase-config.js';
+
+// ---------- ছোট সাহায্যকারী ----------
+const app = document.getElementById('app');
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === false || v == null) continue;
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2).toLowerCase(), v);
+    else if (k === 'value') el.value = v;
+    else if (k === 'checked') el.checked = !!v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) {
+    if (kid == null || kid === false) continue;
+    el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+function toast(msg, err) {
+  const t = document.getElementById('toast');
+  const d = h('div', { class: err ? 'err' : '' }, msg);
+  t.append(d);
+  setTimeout(() => d.remove(), 3200);
+}
+const fmtDate = (ts) => (ts && ts.toDate ? ts.toDate().toLocaleString('bn-BD') : '');
+const n = (x) => Number(x || 0).toLocaleString('bn-BD');
+const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+function setPath(obj, path, val) {
+  const parts = path.split('.');
+  let o = obj;
+  parts.slice(0, -1).forEach((p) => (o = o[p] = o[p] || {}));
+  o[parts.at(-1)] = val;
+}
+function getPath(obj, path) {
+  return path.split('.').reduce((o, p) => (o == null ? undefined : o[p]), obj);
+}
+async function guard(fn) {
+  try { return await fn(); } catch (e) { console.error(e); toast('ত্রুটি: ' + (e.message || e), true); }
+}
+
+// ---------- Firebase ----------
+if (firebaseConfig.apiKey.startsWith('PASTE_')) {
+  app.append(h('div', { class: 'center' }, h('div', { class: 'login' },
+    h('h1', {}, 'কনফিগ বাকি'),
+    h('p', {}, 'docs/firebase-config.js ফাইলে আপনার Firebase Web app এর মান বসান, তারপর পেজ রিফ্রেশ করুন.'))));
+  throw new Error('firebase config missing');
+}
+const fb = initializeApp(firebaseConfig);
+const auth = getAuth(fb);
+const db = getFirestore(fb);
+let me = null;
+
+// ---------- মডাল ফর্ম ----------
+function openForm({ title, fields, values = {}, saveText = 'সংরক্ষণ', extra }) {
+  return new Promise((resolve) => {
+    const inputs = {};
+    const labels = fields.map((f) => {
+      const v = values[f.key];
+      let input;
+      if (f.type === 'textarea') { input = h('textarea', { rows: f.rows || 4 }); input.value = v ?? f.default ?? ''; }
+      else if (f.type === 'select') {
+        input = h('select', {}, ...f.options.map((o) => h('option', { value: o.value ?? o }, o.label ?? o)));
+        input.value = v ?? f.default ?? '';
+      } else if (f.type === 'checkbox') { input = h('input', { type: 'checkbox' }); input.checked = v === undefined ? !!f.default : !!v; }
+      else if (f.type === 'number') { input = h('input', { type: 'number' }); input.value = v ?? f.default ?? 0; }
+      else {
+        input = h('input', { type: 'text', list: f.list ? 'dl_' + f.key : null });
+        input.value = v ?? f.default ?? '';
+        if (f.readonly) input.setAttribute('readonly', '');
+      }
+      inputs[f.key] = input;
+      const dl = f.list ? h('datalist', { id: 'dl_' + f.key }, ...f.list.map((o) => h('option', { value: o }))) : null;
+      return h('label', { class: 'fld' }, h('span', {}, f.label), input, dl, f.help ? h('small', {}, f.help) : null);
+    });
+    const close = (val) => { bg.remove(); resolve(val); };
+    const save = h('button', { class: 'btn', onclick: () => {
+      const out = {};
+      for (const f of fields) {
+        const el = inputs[f.key];
+        let val;
+        if (f.type === 'checkbox') val = el.checked;
+        else if (f.type === 'number') val = Number(el.value || 0);
+        else val = el.value.trim();
+        if (f.required && (val === '' || val == null)) { toast(`"${f.label}" দিন`, true); return; }
+        out[f.key] = val;
+      }
+      close(out);
+    } }, saveText);
+    const bg = h('div', { class: 'modalbg' }, h('div', { class: 'modal' },
+      h('h3', {}, title), ...labels, extra || null,
+      h('div', { class: 'row' }, save, h('button', { class: 'btn ghost', onclick: () => close(null) }, 'বাতিল'))));
+    document.body.append(bg);
+  });
+}
+
+// ---------- সাধারণ কালেকশন ম্যানেজার ----------
+async function collectionPage(root, cfg) {
+  root.replaceChildren(h('h2', {}, cfg.title), h('p', { class: 'desc' }, cfg.desc || ''));
+  const box = h('div', { class: 'card' });
+  root.append(box);
+  async function load() {
+    box.replaceChildren('লোড হচ্ছে...');
+    const q = cfg.where ? query(collection(db, cfg.col), where(...cfg.where)) : collection(db, cfg.col);
+    const snap = await getDocs(q);
+    let rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    if (cfg.sort) rows.sort(cfg.sort);
+    const head = h('div', { class: 'row sp' }, h('b', {}, `মোট ${n(rows.length)}টি`),
+      cfg.canAdd === false ? null : h('button', { class: 'btn gold', onclick: () => edit(null) }, '+ নতুন যোগ করুন'));
+    const table = h('table', {},
+      h('tr', {}, ...cfg.columns.map((c) => h('th', {}, c.label)), h('th', {}, '')),
+      ...rows.map((r) => h('tr', {},
+        ...cfg.columns.map((c) => h('td', {}, c.render ? c.render(r) : String(r[c.key] ?? '').slice(0, 120))),
+        h('td', { class: 'row' },
+          cfg.fields ? h('button', { class: 'btn ghost sm', onclick: () => edit(r) }, 'সম্পাদনা') : null,
+          cfg.canDelete === false ? null : h('button', { class: 'btn bad sm', onclick: () => remove(r) }, 'মুছুন')))));
+    box.replaceChildren(head, h('div', { class: 'tbl' }, rows.length ? table : h('p', { class: 'desc' }, 'এখনো কিছু নেই।')));
+  }
+  async function edit(r) {
+    const vals = await openForm({ title: r ? 'সম্পাদনা' : 'নতুন যোগ', fields: cfg.fields, values: r || cfg.newDefaults || {} });
+    if (!vals) return;
+    await guard(async () => {
+      if (cfg.extraData) Object.assign(vals, cfg.extraData);
+      if (r) await updateDoc(doc(db, cfg.col, r.id), vals);
+      else await addDoc(collection(db, cfg.col), { ...vals, createdAt: serverTimestamp() });
+      toast('সংরক্ষিত হয়েছে');
+      load();
+    });
+  }
+  async function remove(r) {
+    if (!confirm('সত্যিই মুছবেন?')) return;
+    await guard(async () => { await deleteDoc(doc(db, cfg.col, r.id)); toast('মুছে ফেলা হয়েছে'); load(); });
+  }
+  await guard(load);
+}
+
+// ---------- কনফিগ ফর্ম (config/app) ----------
+async function configPage(root, { title, desc, sections }) {
+  root.replaceChildren(h('h2', {}, title), h('p', { class: 'desc' }, desc || ''));
+  const snap = await getDoc(doc(db, 'config', 'app'));
+  const cur = snap.exists() ? snap.data() : {};
+  const inputs = {};
+  const cards = sections.map((s) => h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, s.title), s.note ? h('p', { class: 'desc' }, s.note) : null,
+    ...s.fields.map((f) => {
+      const v = getPath(cur, f.path);
+      let input;
+      if (f.type === 'checkbox') { input = h('input', { type: 'checkbox' }); input.checked = v === undefined ? !!f.default : !!v; return inputs[f.path] = input, h('label', { class: 'chk' }, input, f.label); }
+      if (f.type === 'textarea') { input = h('textarea', { rows: f.rows || 3 }); input.value = f.json ? JSON.stringify(v ?? f.default ?? [], null, 1) : (v ?? f.default ?? ''); }
+      else if (f.type === 'checks') {
+        const sel = new Set(v ?? f.default ?? []);
+        const boxes = f.options.map((o) => { const c = h('input', { type: 'checkbox', value: o.value }); c.checked = sel.has(o.value); return c; });
+        inputs[f.path] = { boxes };
+        return h('div', { class: 'fld' }, h('span', {}, f.label), ...boxes.map((c, i) => h('label', { class: 'chk' }, c, f.options[i].label)));
+      } else { input = h('input', { type: f.type === 'number' ? 'number' : 'text' }); input.value = v ?? f.default ?? ''; }
+      inputs[f.path] = input;
+      return h('label', { class: 'fld' }, h('span', {}, f.label), input, f.help ? h('small', {}, f.help) : null);
+    })));
+  const save = h('button', { class: 'btn', onclick: () => guard(async () => {
+    const data = {};
+    for (const s of sections) for (const f of s.fields) {
+      const el = inputs[f.path];
+      let val;
+      if (f.type === 'checkbox') val = el.checked;
+      else if (f.type === 'checks') val = el.boxes.filter((c) => c.checked).map((c) => c.value);
+      else if (f.type === 'number') val = Number(el.value || 0);
+      else if (f.json) { try { val = JSON.parse(el.value); } catch { throw new Error(`"${f.label}" সঠিক JSON নয়`); } }
+      else val = el.value.trim();
+      setPath(data, f.path, val);
+    }
+    await setDoc(doc(db, 'config', 'app'), data, { merge: true });
+    toast('সংরক্ষিত — অ্যাপে সাথে সাথে কার্যকর হবে');
+  }) }, 'সংরক্ষণ করুন');
+  root.append(...cards, save);
+}
+
+// ---------- পেজ: ড্যাশবোর্ড ----------
+async function dashboard(root) {
+  root.replaceChildren(h('h2', {}, 'ড্যাশবোর্ড'), h('p', { class: 'desc' }, 'অ্যাপের ইউজার ও ব্যবহারের সারসংক্ষেপ'));
+  const cnt = async (q) => (await getCountFromServer(q)).data().count;
+  const ago = (d) => Timestamp.fromDate(new Date(Date.now() - d * 864e5));
+  const users = collection(db, 'users');
+  const [total, a1, a7, a30, new7, fb, nt] = await Promise.all([
+    cnt(users), cnt(query(users, where('lastActive', '>=', ago(1)))), cnt(query(users, where('lastActive', '>=', ago(7)))),
+    cnt(query(users, where('lastActive', '>=', ago(30)))), cnt(query(users, where('createdAt', '>=', ago(7)))),
+    cnt(collection(db, 'feedback')), cnt(collection(db, 'notices')),
+  ]);
+  const stat = (v, l) => h('div', { class: 'stat' }, h('b', {}, n(v)), h('span', {}, l));
+  root.append(h('div', { class: 'grid' }, stat(total, 'মোট ইউজার (ডাউনলোড/ইনস্টল)'), stat(a1, 'গত ২৪ ঘণ্টায় সক্রিয়'), stat(a7, 'গত ৭ দিনে সক্রিয়'),
+    stat(a30, 'গত ৩০ দিনে সক্রিয়'), stat(new7, 'গত ৭ দিনে নতুন'), stat(fb, 'মতামত/বার্তা'), stat(nt, 'নোটিশ')));
+
+  const days = await getDocs(query(collection(db, 'stats_daily'), orderBy(documentId(), 'desc'), limit(14)));
+  const list = days.docs.map((d) => ({ id: d.id, ...d.data() })).reverse();
+  const max = Math.max(1, ...list.map((d) => d.opens || 0));
+  root.append(h('div', { class: 'card' }, h('b', {}, 'দৈনিক অ্যাপ খোলা (শেষ ১৪ দিন)'),
+    h('div', { class: 'bar' }, ...list.map((d) => h('div', { style: `height:${Math.max(3, ((d.opens || 0) / max) * 100)}%` }, h('small', {}, d.opens || 0)))),
+    h('div', { class: 'lab' }, ...list.map((d) => h('span', {}, d.id.slice(5))))));
+
+  const feats = await getDocs(collection(db, 'features'));
+  const titles = Object.fromEntries(feats.docs.map((d) => [d.id, d.data().title]));
+  const tot = {};
+  list.forEach((d) => Object.entries(d).forEach(([k, v]) => { if (k.startsWith('f_')) tot[k.slice(2)] = (tot[k.slice(2)] || 0) + v; }));
+  const top = Object.entries(tot).sort((a, b) => b[1] - a[1]).slice(0, 12);
+  const topMax = Math.max(1, ...top.map((t) => t[1]));
+  root.append(h('div', { class: 'card' }, h('b', {}, 'জনপ্রিয় ফিচার (শেষ ১৪ দিন)'),
+    top.length ? h('table', {}, ...top.map(([id, c]) => h('tr', {}, h('td', {}, titles[id] || id), h('td', { style: 'width:50%' }, h('div', { class: 'hbar' }, h('i', { style: `width:${(c / topMax) * 100}%` }))), h('td', {}, n(c)))))
+      : h('p', { class: 'desc' }, 'এখনো ডেটা নেই।')));
+
+  const us = await getDocs(query(users, orderBy('lastActive', 'desc'), limit(500)));
+  const ver = {};
+  us.docs.forEach((d) => { const v = d.data().version || '?'; ver[v] = (ver[v] || 0) + 1; });
+  root.append(h('div', { class: 'card' }, h('b', {}, 'অ্যাপ ভার্সন (সর্বশেষ সক্রিয় ৫০০ ইউজার)'),
+    h('table', {}, ...Object.entries(ver).sort((a, b) => b[1] - a[1]).map(([v, c]) => h('tr', {}, h('td', {}, v), h('td', {}, n(c)))))));
+}
+
+// ---------- পেজ: ফিচার ----------
+const DEFAULT_FEATURES = [
+  { id: 'quran', title: 'কুরআন', subtitle: 'বাংলা অর্থসহ', icon: 'menu_book', category: 'কুরআন', onHome: true, order: 1 },
+  { id: 'ayatul_kursi', title: 'আয়াতুল কুরসি', subtitle: 'সূরা বাকারা ২:২৫৫', icon: 'shield', category: 'কুরআন', onHome: true, order: 2 },
+  { id: 'qibla', title: 'কিবলা', subtitle: 'কম্পাস', icon: 'explore', category: 'নামাজ', onHome: true, order: 3 },
+  { id: 'prayer_times', title: 'নামাজের সময়', subtitle: 'দৈনিক ও মাসিক', icon: 'time', category: 'নামাজ', onHome: true, order: 4 },
+  { id: 'tasbih', title: 'তাসবীহ', subtitle: 'কাউন্টার', icon: 'touch_app', category: 'দোয়া ও আমল', onHome: true, order: 5 },
+  { id: 'calendar', title: 'ক্যালেন্ডার', subtitle: 'হিজরি ও বাংলা', icon: 'calendar', category: 'বিশেষ দিন', onHome: true, order: 6 },
+  { id: 'zakat', title: 'যাকাত হিসাব', subtitle: 'হিসাব করুন', icon: 'calculate', category: 'হিসাব-নিকাশ', onHome: true, order: 7 },
+  { id: 'notices', title: 'নোটিশ', subtitle: 'নতুন ঘোষণা', icon: 'notifications', category: 'অন্যান্য', onHome: false, order: 8 },
+  { id: 'duas', title: 'দোয়া সমূহ', subtitle: 'দৈনন্দিন দোয়া', icon: 'dua', category: 'দোয়া ও আমল', kind: 'list', onHome: false, order: 9 },
+  { id: 'names99', title: 'আসমাউল হুসনা', subtitle: '৯৯ নাম', icon: 'star', category: 'দোয়া ও আমল', kind: 'list', onHome: false, order: 10 },
+];
+const ICONS = ['menu_book', 'explore', 'touch_app', 'mosque', 'calendar', 'calculate', 'star', 'favorite', 'book', 'language', 'info', 'link', 'article', 'notifications', 'shield', 'dua', 'water', 'moon', 'time', 'list'];
+
+async function featuresPage(root) {
+  root.replaceChildren(h('h2', {}, 'ফিচার নিয়ন্ত্রণ'), h('p', { class: 'desc' }, 'যেকোনো ফিচার চালু/বন্ধ, ক্রম পরিবর্তন, নতুন ফিচার (লেখা-পাতা, তালিকা, লিংক) যোগ বা মুছুন — সাথে সাথে অ্যাপে কার্যকর।'));
+  const box = h('div', { class: 'card' });
+  root.append(box);
+  const fields = (isNew, kind) => [
+    { key: 'title', label: 'নাম', required: true },
+    { key: 'subtitle', label: 'ছোট বিবরণ' },
+    { key: 'category', label: 'বিভাগ', default: 'অন্যান্য', list: ['কুরআন', 'নামাজ', 'দোয়া ও আমল', 'হিসাব-নিকাশ', 'বিশেষ দিন', 'অন্যান্য'] },
+    { key: 'icon', label: 'আইকন', type: 'select', options: ICONS, default: 'star' },
+    ...(isNew ? [{ key: 'kind', label: 'ধরন', type: 'select', default: 'page', options: [
+      { value: 'page', label: 'লেখা-পাতা (একটি লেখা দেখাবে)' }, { value: 'list', label: 'তালিকা (দোয়া/নামের মতো অনেক আইটেম)' }, { value: 'link', label: 'লিংক (ব্রাউজারে খুলবে)' }] }] : []),
+    { key: 'body', label: 'লেখা / লিংকের URL', type: 'textarea', rows: 6, help: 'লেখা-পাতার জন্য পুরো লেখা; লিংকের জন্য https://... ঠিকানা; তালিকার জন্য ফাঁকা রাখুন।' },
+    { key: 'order', label: 'ক্রম (ছোট সংখ্যা আগে)', type: 'number', default: 50 },
+    { key: 'onHome', label: 'হোম স্ক্রিনে দেখাবে', type: 'checkbox' },
+    { key: 'enabled', label: 'চালু', type: 'checkbox', default: true },
+  ];
+  async function load() {
+    box.replaceChildren('লোড হচ্ছে...');
+    const snap = await getDocs(collection(db, 'features'));
+    const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.order ?? 100) - (b.order ?? 100));
+    const upd = (r, patch) => guard(async () => { await updateDoc(doc(db, 'features', r.id), patch); toast('হয়েছে'); });
+    const head = h('div', { class: 'row sp' }, h('b', {}, `মোট ${n(rows.length)}টি ফিচার`), h('div', { class: 'row' },
+      h('button', { class: 'btn ghost', onclick: seed }, 'ডিফল্ট ফিচার যোগ করুন'),
+      h('button', { class: 'btn gold', onclick: addNew }, '+ নতুন ফিচার')));
+    const table = h('table', {}, h('tr', {}, ...['চালু', 'নাম', 'বিভাগ', 'ধরন', 'হোমে', 'ক্রম', ''].map((t) => h('th', {}, t))),
+      ...rows.map((r) => {
+        const on = h('input', { type: 'checkbox', checked: r.enabled !== false, onchange: (e) => upd(r, { enabled: e.target.checked }) });
+        const home = h('input', { type: 'checkbox', checked: !!r.onHome, onchange: (e) => upd(r, { onHome: e.target.checked }) });
+        const ord = h('input', { class: 'in', type: 'number', style: 'width:70px', value: r.order ?? 100, onchange: (e) => upd(r, { order: Number(e.target.value) }) });
+        return h('tr', {}, h('td', {}, on), h('td', {}, h('b', {}, r.title), h('br'), h('small', {}, r.id)), h('td', {}, r.category), h('td', {}, h('span', { class: 'tag' }, r.kind || 'builtin')),
+          h('td', {}, home), h('td', {}, ord), h('td', { class: 'row' },
+            h('button', { class: 'btn ghost sm', onclick: () => edit(r) }, 'সম্পাদনা'),
+            r.kind === 'list' ? h('button', { class: 'btn gold sm', onclick: () => items(r) }, 'আইটেম') : null,
+            h('button', { class: 'btn bad sm', onclick: () => del(r) }, 'মুছুন')));
+      }));
+    box.replaceChildren(head, rows.length ? h('div', { class: 'tbl' }, table) : h('div', { class: 'warn' }, 'এখনো কোনো ফিচার সংরক্ষিত নেই — অ্যাপ এখন বিল্ট-ইন ডিফল্ট দেখাচ্ছে। "ডিফল্ট ফিচার যোগ করুন" চেপে সবগুলো এখানে আনুন, তারপর নিয়ন্ত্রণ করুন।'));
+  }
+  async function seed() {
+    await guard(async () => {
+      const snap = await getDocs(collection(db, 'features'));
+      const have = new Set(snap.docs.map((d) => d.id));
+      let c = 0;
+      for (const f of DEFAULT_FEATURES) if (!have.has(f.id)) { await setDoc(doc(db, 'features', f.id), { kind: 'builtin', enabled: true, ...f }); c++; }
+      toast(`${n(c)}টি যোগ হয়েছে`); load();
+    });
+  }
+  async function addNew() {
+    const v = await openForm({ title: 'নতুন ফিচার', fields: fields(true) });
+    if (!v) return;
+    await guard(async () => {
+      const id = (slug(v.title) || 'f') + '_' + Date.now().toString(36);
+      await setDoc(doc(db, 'features', id), v); toast('যোগ হয়েছে'); load();
+    });
+  }
+  async function edit(r) {
+    const v = await openForm({ title: 'ফিচার সম্পাদনা', fields: fields(false), values: r });
+    if (v) await guard(async () => { await updateDoc(doc(db, 'features', r.id), v); toast('সংরক্ষিত'); load(); });
+  }
+  async function del(r) {
+    if (!confirm(`"${r.title}" মুছবেন? (বিল্ট-ইন ফিচার মুছলে অ্যাপ থেকে সরে যাবে; ফিরিয়ে আনতে "ডিফল্ট ফিচার যোগ করুন" চাপুন)`)) return;
+    await guard(async () => { await deleteDoc(doc(db, 'features', r.id)); load(); });
+  }
+  function items(r) {
+    const modalRoot = h('div');
+    const bg = h('div', { class: 'modalbg' }, h('div', { class: 'modal', style: 'max-width:900px' },
+      h('div', { class: 'row sp' }, h('h3', {}, `${r.title} — আইটেম`), h('button', { class: 'btn ghost', onclick: () => bg.remove() }, 'বন্ধ')), modalRoot));
+    document.body.append(bg);
+    collectionPage(modalRoot, {
+      col: 'feature_items', title: '', where: ['featureId', '==', r.id], extraData: { featureId: r.id },
+      sort: (a, b) => (a.order ?? 0) - (b.order ?? 0),
+      newDefaults: { active: true, order: 0 },
+      columns: [{ key: 'order', label: 'ক্রম' }, { key: 'title', label: 'শিরোনাম' }, { key: 'arabic', label: 'আরবি' }, { key: 'body', label: 'বিবরণ' }, { key: 'active', label: 'চালু', render: (x) => (x.active === false ? 'না' : 'হ্যাঁ') }],
+      fields: [
+        { key: 'title', label: 'শিরোনাম (বাংলা)', required: true }, { key: 'arabic', label: 'আরবি টেক্সট', type: 'textarea', rows: 3 },
+        { key: 'subtitle', label: 'উচ্চারণ / সূত্র' }, { key: 'body', label: 'অর্থ / ব্যাখ্যা', type: 'textarea', rows: 5 },
+        { key: 'order', label: 'ক্রম', type: 'number' }, { key: 'active', label: 'চালু', type: 'checkbox', default: true },
+      ],
+    });
+  }
+  await guard(load);
+}
+
+// ---------- পেজ: কনটেন্ট ----------
+async function contentPage(root) {
+  root.replaceChildren(h('h2', {}, 'কনটেন্ট'), h('p', { class: 'desc' }, 'আজকের হাদিস ও ইসলামিক বিশেষ দিন। (দোয়া/৯৯ নাম: "ফিচার" পেজে সংশ্লিষ্ট ফিচারের "আইটেম" বোতাম)'));
+  const a = h('div'), b = h('div');
+  root.append(h('h3', {}, 'হাদিস'), a, h('h3', {}, 'ইসলামিক বিশেষ দিন'), b);
+  const months = ['১ মুহাররম', '২ সফর', '৩ রবিউল আউয়াল', '৪ রবিউস সানি', '৫ জমাদিউল আউয়াল', '৬ জমাদিউস সানি', '৭ রজব', "৮ শা'বান", '৯ রমজান', '১০ শাওয়াল', '১১ জিলকদ', '১২ জিলহজ'].map((m, i) => ({ value: i + 1, label: m }));
+  await collectionPage(a, {
+    col: 'hadiths', title: '', desc: 'প্রতিদিন একটি করে ঘুরে ঘুরে হোম স্ক্রিনে আসবে। সূত্র (বই, নম্বর) অবশ্যই যাচাই করে লিখুন।',
+    columns: [{ key: 'text', label: 'হাদিস' }, { key: 'source', label: 'সূত্র' }, { key: 'active', label: 'চালু', render: (x) => (x.active === false ? 'না' : 'হ্যাঁ') }],
+    newDefaults: { active: true },
+    fields: [{ key: 'collection', label: 'গ্রন্থ (যেমন: সহীহ বুখারী) — ফিল্টারে দেখাবে' }, { key: 'arabic', label: 'আরবি টেক্সট (ঐচ্ছিক, নির্ভরযোগ্য উৎস থেকে)', type: 'textarea', rows: 3 }, { key: 'text', label: 'হাদিসের বাংলা', type: 'textarea', rows: 5, required: true }, { key: 'narrator', label: 'বর্ণনাকারী' }, { key: 'source', label: 'সূত্র (যেমন: সহীহ বুখারী, হাদিস নং)', required: true }, { key: 'grade', label: 'মান (সহীহ / হাসান / ... — যাচাই করে লিখুন)' }, { key: 'active', label: 'চালু (যাচাই শেষে)', type: 'checkbox', default: true }],
+  });
+  await collectionPage(b, {
+    col: 'islamic_days', title: '', desc: 'হিজরি তারিখ ধরে প্রতি বছর নিজে থেকে হিসাব হয়ে অ্যাপের ক্যালেন্ডারে আসবে।',
+    sort: (x, y) => (x.hijriMonth - y.hijriMonth) || (x.hijriDay - y.hijriDay),
+    columns: [{ key: 'name', label: 'নাম' }, { key: 'hijriDay', label: 'হিজরি দিন' }, { key: 'hijriMonth', label: 'মাস (১-১২)' }, { key: 'note', label: 'নোট' }],
+    newDefaults: { active: true, hijriDay: 1, hijriMonth: 1 },
+    fields: [{ key: 'name', label: 'নাম', required: true }, { key: 'hijriMonth', label: 'হিজরি মাস', type: 'select', options: months, default: 1 }, { key: 'hijriDay', label: 'হিজরি তারিখ (১-৩০)', type: 'number' }, { key: 'note', label: 'সংক্ষিপ্ত নোট', type: 'textarea' }, { key: 'active', label: 'চালু', type: 'checkbox', default: true }],
+  });
+}
+
+// ---------- পেজ: প্রশ্নোত্তর ----------
+async function qaPage(root) {
+  root.replaceChildren(h('h2', {}, 'প্রশ্নোত্তর'), h('p', { class: 'desc' }, 'অ্যাপের "প্রশ্নোত্তর" ট্যাবে শুধু এখানে যুক্ত করা প্রশ্ন-উত্তর দেখা যাবে। নতুন প্রশ্ন পেলে যেকোনো সময় এখানে যোগ করুন। উত্তর যাচাই করে, সূত্রসহ লিখুন; খসড়া রাখতে "চালু" টিক তুলে রাখুন।'));
+  const box = h('div');
+  root.append(box);
+  await collectionPage(box, {
+    col: 'qa', title: '',
+    sort: (a, b) => (a.order ?? 0) - (b.order ?? 0),
+    newDefaults: { active: false, order: 0 },
+    columns: [{ key: 'order', label: 'ক্রম' }, { key: 'question', label: 'প্রশ্ন' }, { key: 'category', label: 'বিভাগ' }, { key: 'active', label: 'চালু', render: (x) => (x.active === false ? 'খসড়া' : 'চালু') }],
+    fields: [
+      { key: 'question', label: 'প্রশ্ন', type: 'textarea', rows: 3, required: true },
+      { key: 'answer', label: 'উত্তর', type: 'textarea', rows: 8, required: true },
+      { key: 'references', label: 'সূত্র (কুরআন/হাদিস/আলেমের নাম ইত্যাদি)', type: 'textarea', rows: 3 },
+      { key: 'category', label: 'বিভাগ (যেমন: নামাজ, রোজা, যাকাত)' },
+      { key: 'order', label: 'ক্রম', type: 'number' },
+      { key: 'active', label: 'চালু (অ্যাপে দেখাবে)', type: 'checkbox', default: false },
+    ],
+  });
+}
+
+// ---------- পেজ: নোটিফিকেশন ----------
+async function noticesPage(root) {
+  root.replaceChildren(h('h2', {}, 'নোটিশ ও নোটিফিকেশন'), h('p', { class: 'desc' }, 'নোটিশ অ্যাপের 🔔 তালিকায় যাবে। "পুশ" টিক দিলে সবার ফোনে নোটিফিকেশনও যাবে (Cloud Function সেটআপ থাকলে)।'));
+  const form = h('div', { class: 'card' });
+  const t = h('input', { class: 'in', type: 'text', placeholder: 'শিরোনাম' });
+  const b = h('textarea', { class: 'in', rows: 4, placeholder: 'বিস্তারিত' });
+  const p = h('input', { type: 'checkbox' });
+  form.append(h('div', { class: 'fld' }, t), h('div', { class: 'fld' }, b), h('label', { class: 'chk' }, p, 'পুশ নোটিফিকেশনও পাঠান (সবাইকে)'),
+    h('button', { class: 'btn', onclick: () => guard(async () => {
+      if (!t.value.trim() || !b.value.trim()) return toast('শিরোনাম ও বিবরণ দিন', true);
+      await addDoc(collection(db, 'notices'), { title: t.value.trim(), body: b.value.trim(), push: p.checked, createdAt: serverTimestamp() });
+      t.value = ''; b.value = ''; toast('প্রকাশিত হয়েছে'); list();
+    }) }, 'প্রকাশ করুন'));
+  const hist = h('div', { class: 'card' });
+  root.append(form, hist);
+  async function list() {
+    const snap = await getDocs(query(collection(db, 'notices'), orderBy('createdAt', 'desc'), limit(50)));
+    hist.replaceChildren(h('b', {}, 'পূর্বের নোটিশ'), h('div', { class: 'tbl' }, h('table', {},
+      ...snap.docs.map((d) => { const x = d.data(); return h('tr', {}, h('td', {}, h('b', {}, x.title), h('br'), x.body), h('td', {}, fmtDate(x.createdAt), x.push ? h('div', {}, h('span', { class: 'tag' }, x.pushedAt ? 'পুশ গেছে' : 'পুশ অপেক্ষমাণ')) : null),
+        h('td', {}, h('button', { class: 'btn bad sm', onclick: () => guard(async () => { if (confirm('মুছবেন?')) { await deleteDoc(d.ref); list(); } }) }, 'মুছুন'))); }))));
+  }
+  await guard(list);
+}
+
+// ---------- পেজ: অ্যাড ----------
+const adsPage = (root) => configPage(root, {
+  title: 'অ্যাড নিয়ন্ত্রণ', desc: 'Google AdMob এর অ্যাড ইউনিট আইডি বসিয়ে চালু করুন। বন্ধ রাখলে অ্যাপে কোনো অ্যাড আসবে না।',
+  sections: [{ title: 'AdMob', note: 'ফাঁকা বা টেস্ট আইডি থাকলে টেস্ট অ্যাড আসে। প্রকাশের আগে আসল আইডি দিন।', fields: [
+    { path: 'ads.enabled', label: 'অ্যাড চালু', type: 'checkbox', default: false },
+    { path: 'ads.bannerUnitId', label: 'ব্যানার অ্যাড ইউনিট আইডি', default: 'ca-app-pub-3940256099942544/6300978111' },
+    { path: 'ads.interstitialUnitId', label: 'ফুলস্ক্রিন (Interstitial) অ্যাড ইউনিট আইডি', default: 'ca-app-pub-3940256099942544/1033173712' },
+    { path: 'ads.interstitialEvery', label: 'প্রতি কয়বার সূরা খুললে ফুলস্ক্রিন অ্যাড (০ = বন্ধ)', type: 'number', default: 0 },
+    { path: 'ads.screens', label: 'কোন স্ক্রিনে ব্যানার দেখাবে', type: 'checks', default: ['home', 'quran', 'hadith', 'qa', 'more', 'reader'], options: [
+      { value: 'home', label: 'হোম' }, { value: 'quran', label: 'কুরআন তালিকা' }, { value: 'hadith', label: 'হাদিস' }, { value: 'qa', label: 'প্রশ্নোত্তর' }, { value: 'more', label: 'আরও' }, { value: 'reader', label: 'কুরআন পাঠ' }] },
+  ] }],
+});
+
+// ---------- পেজ: অ্যাপ কন্ট্রোল ----------
+const controlPage = (root) => configPage(root, {
+  title: 'অ্যাপ কন্ট্রোল', desc: 'অ্যাপের সাধারণ সেটিংস, ঘোষণা, আপডেট ও লিংক',
+  sections: [
+    { title: 'রক্ষণাবেক্ষণ মোড', note: 'চালু করলে সবার অ্যাপে শুধু বার্তা দেখাবে।', fields: [
+      { path: 'maintenance.enabled', label: 'রক্ষণাবেক্ষণ মোড চালু', type: 'checkbox' },
+      { path: 'maintenance.message', label: 'বার্তা', type: 'textarea', default: 'অ্যাপটি সাময়িকভাবে রক্ষণাবেক্ষণের কাজে আছে। একটু পরে আবার চেষ্টা করুন।' }] },
+    { title: 'আপডেট বাধ্যতামূলক করা', note: 'ন্যূনতম বিল্ড নম্বরের চেয়ে পুরনো অ্যাপে "আপডেট করুন" পর্দা আসবে (প্লে স্টোরের version code)।', fields: [
+      { path: 'minBuild', label: 'ন্যূনতম বিল্ড নম্বর (০ = বন্ধ)', type: 'number', default: 0 },
+      { path: 'latestBuild', label: 'সর্বশেষ বিল্ড নম্বর (তথ্যের জন্য)', type: 'number', default: 0 },
+      { path: 'updateUrl', label: 'প্লে স্টোর লিংক', help: 'https://play.google.com/store/apps/details?id=...' }] },
+    { title: 'হোম স্ক্রিনের ঘোষণা ব্যানার', fields: [
+      { path: 'announcement.enabled', label: 'ঘোষণা দেখান', type: 'checkbox' },
+      { path: 'announcement.text', label: 'ঘোষণার লেখা', type: 'textarea' },
+      { path: 'announcement.url', label: 'চাপলে যে লিংকে যাবে (ঐচ্ছিক)' }] },
+    { title: 'জুম্আর কার্ড (শুক্রবারে)', fields: [
+      { path: 'jummah.enabled', label: 'শুক্রবারে কার্ড দেখান', type: 'checkbox', default: true },
+      { path: 'jummah.title', label: 'শিরোনাম', default: 'আজ পবিত্র জুম্আ' },
+      { path: 'jummah.text', label: 'বার্তা', type: 'textarea', default: 'জুম্আর দিনের আমল ও দোয়া করতে ভুলবেন না।' }] },
+    { title: 'লিংক ও শেয়ার', fields: [
+      { path: 'links.playStore', label: 'প্লে স্টোরে অ্যাপের লিংক' }, { path: 'links.moreApps', label: '"আরও অ্যাপ" লিংক' },
+      { path: 'links.privacy', label: 'প্রাইভেসি পলিসির লিংক' }, { path: 'links.email', label: 'যোগাযোগের ইমেইল' },
+      { path: 'shareText', label: 'শেয়ার করার বার্তা', type: 'textarea' }] },
+    { title: 'আজকের হাদিস', fields: [
+      { path: 'hadithOverrideId', label: 'নির্দিষ্ট হাদিসের আইডি (ফাঁকা = প্রতিদিন ঘুরে ঘুরে)', help: 'কনটেন্ট পেজের হাদিস তালিকা থেকে ডকুমেন্ট আইডি কপি করতে হবে (Firebase Console এ দেখা যায়)।' }] },
+    { title: 'শব্দার্থ (Word by word) সোর্স', note: 'Quran.com / Quran Foundation API ব্যবহার করা হয়। API-এর কী লাগলে এখানে দিন; কাজ না করলে অ্যাপ নিজে থেকে শব্দার্থ লুকিয়ে ফেলে।', fields: [
+      { path: 'wbw.enabled', label: 'শব্দার্থ চালু', type: 'checkbox', default: true },
+      { path: 'wbw.baseUrl', label: 'API ঠিকানা', default: 'https://api.quran.com/api/v4' },
+      { path: 'wbw.clientId', label: 'Client ID (লাগলে)' }, { path: 'wbw.token', label: 'Access token (লাগলে)' }] },
+    { title: 'ক্বারী তালিকা', note: 'JSON: [{"id":"ar.alafasy","name":"নাম"}] — id অবশ্যই api.alquran.cloud এর অডিও এডিশন আইডি হতে হবে।', fields: [
+      { path: 'reciters', label: 'ক্বারী (JSON)', type: 'textarea', rows: 10, json: true, default: [
+        { id: 'ar.alafasy', name: 'মিশারী রাশিদ আল-আফাসী' }, { id: 'ar.abdulbasitmurattal', name: 'আব্দুল বাসিত আব্দুস সামাদ' }, { id: 'ar.abdurrahmaansudais', name: 'আব্দুর রহমান আস-সুদাইস' },
+        { id: 'ar.saoodshuraym', name: 'সাউদ আশ-শুরাইম' }, { id: 'ar.husary', name: 'মাহমুদ খলিল আল-হুসারী' }, { id: 'ar.minshawi', name: 'মুহাম্মাদ সিদ্দিক আল-মিনশাবী' },
+        { id: 'ar.hanirifai', name: 'হানি আর-রিফাই' }, { id: 'ar.shaatree', name: 'আবু বকর আশ-শাতেরী' }] }] },
+  ],
+});
+
+// ---------- পেজ: মতামত ----------
+const feedbackPage = (root) => collectionPage(root, {
+  col: 'feedback', title: 'ইউজারদের মতামত', desc: 'অ্যাপ থেকে আসা বার্তা', canAdd: false,
+  sort: (a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0),
+  columns: [{ key: 'createdAt', label: 'কখন', render: (r) => fmtDate(r.createdAt) }, { key: 'message', label: 'বার্তা', render: (r) => r.message }, { key: 'version', label: 'ভার্সন' }],
+});
+
+// ---------- পেজ: এডমিন ----------
+const adminsPage = async (root) => {
+  await collectionPage(root, {
+    col: 'admins', title: 'এডমিন ব্যবস্থাপনা', desc: `নতুন এডমিন যোগ করতে: তাকে Firebase Authentication এ ইউজার বানিয়ে তার UID এখানে দিন। আপনার UID: ${me.uid}`,
+    columns: [{ key: 'id', label: 'UID' }, { key: 'email', label: 'ইমেইল / নাম' }],
+    fields: [{ key: 'email', label: 'ইমেইল / নাম', required: true }],
+    canAdd: false,
+  });
+  root.append(h('div', { class: 'card' }, h('button', { class: 'btn gold', onclick: () => guard(async () => {
+    const v = await openForm({ title: 'নতুন এডমিন', fields: [{ key: 'uid', label: 'UID', required: true }, { key: 'email', label: 'ইমেইল / নাম', required: true }] });
+    if (!v) return;
+    await setDoc(doc(db, 'admins', v.uid), { email: v.email, addedAt: serverTimestamp() }); toast('যোগ হয়েছে'); route();
+  }) }, '+ এডমিন যোগ করুন')));
+};
+
+// ---------- রাউটার ----------
+const PAGES = [
+  ['dashboard', 'ড্যাশবোর্ড', dashboard], ['features', 'ফিচার', featuresPage], ['content', 'কনটেন্ট', contentPage], ['qa', 'প্রশ্নোত্তর', qaPage], ['notices', 'নোটিশ/পুশ', noticesPage],
+  ['ads', 'অ্যাড', adsPage], ['control', 'অ্যাপ কন্ট্রোল', controlPage], ['feedback', 'মতামত', feedbackPage], ['admins', 'এডমিন', adminsPage],
+];
+let mainEl;
+function route() {
+  const id = location.hash.slice(1) || 'dashboard';
+  const page = PAGES.find((p) => p[0] === id) || PAGES[0];
+  document.querySelectorAll('.side a').forEach((a) => a.classList.toggle('on', a.dataset.id === page[0]));
+  mainEl.replaceChildren('লোড হচ্ছে...');
+  guard(() => page[2](mainEl));
+}
+window.addEventListener('hashchange', () => me && route());
+
+function shell() {
+  mainEl = h('main');
+  app.replaceChildren(h('div', { class: 'layout' },
+    h('nav', { class: 'side' }, h('div', { class: 'brand' }, 'কুরআন - হাদিস - দীন'),
+      ...PAGES.map(([id, label]) => h('a', { 'data-id': id, onclick: () => (location.hash = id) }, label)),
+      h('button', { class: 'out', onclick: () => signOut(auth) }, 'লগ আউট')), mainEl));
+  route();
+}
+
+function loginView(msg) {
+  const e = h('input', { class: 'in', type: 'email', placeholder: 'ইমেইল', autocomplete: 'username' });
+  const p = h('input', { class: 'in', type: 'password', placeholder: 'পাসওয়ার্ড', autocomplete: 'current-password' });
+  const go = () => signInWithEmailAndPassword(auth, e.value.trim(), p.value).catch(() => toast('ইমেইল বা পাসওয়ার্ড ভুল', true));
+  p.addEventListener('keydown', (ev) => ev.key === 'Enter' && go());
+  app.replaceChildren(h('div', { class: 'center' }, h('div', { class: 'login' }, h('h1', {}, 'এডমিন প্যানেল'), h('p', { class: 'desc' }, 'কুরআন - হাদিস - দীন অ্যাপ নিয়ন্ত্রণ'),
+    msg ? h('div', { class: 'warn' }, msg) : null,
+    h('div', { class: 'fld' }, e), h('div', { class: 'fld' }, p), h('button', { class: 'btn', style: 'width:100%', onclick: go }, 'প্রবেশ করুন'))));
+}
+
+onAuthStateChanged(auth, async (u) => {
+  me = null;
+  if (!u) return loginView();
+  const ok = await getDoc(doc(db, 'admins', u.uid)).then((s) => s.exists()).catch(() => false);
+  if (!ok) {
+    await signOut(auth);
+    return loginView(`আপনি এডমিন নন। Firebase Console → Firestore → "admins" কালেকশনে Document ID = ${u.uid} দিয়ে একটি ডকুমেন্ট বানান (যেকোনো একটি ফিল্ড), তারপর আবার লগইন করুন।`);
+  }
+  me = u;
+  shell();
+});

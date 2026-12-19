@@ -1,0 +1,565 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../app.dart';
+import '../core/bn.dart';
+import '../core/hijri_util.dart';
+import '../core/theme.dart';
+import '../models/models.dart';
+import '../services/prayer_service.dart';
+import '../services/prefs.dart';
+import '../services/quran_service.dart';
+import '../services/remote.dart';
+import '../widgets/common.dart';
+import 'features_screen.dart';
+import 'notices_screen.dart';
+import 'prayer_screen.dart';
+import 'qibla_screen.dart';
+import 'reader_screen.dart';
+import 'settings_screen.dart';
+
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final hub = context.watch<RemoteHub>();
+    final s = context.watch<AppSettings>();
+    final homeFeatures = hub.activeFeatures.where((f) => f.onHome).take(8).toList();
+    final ann = hub.sub('announcement');
+    final jummah = hub.sub('jummah');
+    final isFriday = DateTime.now().weekday == DateTime.friday;
+    final hadith = hub.todaysHadith();
+
+    return Scaffold(
+      drawer: const _AppDrawer(),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          children: [
+            _Header(hub: hub, s: s),
+            const SizedBox(height: 12),
+            if (ann['enabled'] == true && ((ann['text'] ?? '') as String).isNotEmpty) ...[
+              _Announcement(text: ann['text'] as String, url: (ann['url'] ?? '') as String),
+              const SizedBox(height: 12),
+            ],
+            const PrayerHero(),
+            const SizedBox(height: 4),
+            const SectionTitle('সর্বশেষ পঠিত'),
+            const _LastReadCard(),
+            if (isFriday && jummah['enabled'] == true) ...[
+              const SizedBox(height: 16),
+              _JummahCard(title: (jummah['title'] ?? '') as String, text: (jummah['text'] ?? '') as String),
+            ],
+            SectionTitle(
+              'জরুরি আমল ও ফিচারসমূহ',
+              trailing: TextButton(
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FeaturesScreen())),
+                child: Text('সব দেখুন (${bn(hub.activeFeatures.length)})'),
+              ),
+            ),
+            GridView.count(
+              crossAxisCount: 4,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 8,
+              childAspectRatio: 0.78,
+              children: [for (final f in homeFeatures) FeatureTile(f: f)],
+            ),
+            if (hadith != null) ...[
+              const SectionTitle('আজকের হাদিস'),
+              _HadithCard(h: hadith),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({required this.hub, required this.s});
+  final RemoteHub hub;
+  final AppSettings s;
+  @override
+  Widget build(BuildContext context) {
+    final prayer = context.watch<PrayerService>();
+    final unread = hub.notices.where((n) => (n.at?.millisecondsSinceEpoch ?? 0) > s.lastSeenNotice).length;
+    return Row(
+      children: [
+        Builder(
+          builder: (ctx) => IconButton.filledTonal(
+            onPressed: () => Scaffold.of(ctx).openDrawer(),
+            icon: const Icon(Icons.menu_rounded),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(AppInfo.name, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, color: context.accent)),
+              Text(
+                '${prayer.place.split(',').first} • ${hijriString(DateTime.now(), s.hijriOffset)}',
+                style: TextStyle(fontSize: 12.5, color: context.softText),
+              ),
+            ],
+          ),
+        ),
+        Stack(
+          children: [
+            IconButton(
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NoticesScreen())),
+              icon: const Icon(Icons.notifications_none_rounded, size: 28),
+            ),
+            if (unread > 0)
+              Positioned(
+                right: 8,
+                top: 8,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                  decoration: BoxDecoration(color: Colors.redAccent, borderRadius: BorderRadius.circular(10)),
+                  child: Text(bn(unread), style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _Announcement extends StatelessWidget {
+  const _Announcement({required this.text, required this.url});
+  final String text, url;
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Brand.gold.withAlpha(40),
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: url.isEmpty ? null : () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                const Icon(Icons.campaign_rounded, color: Brand.goldDeep),
+                const SizedBox(width: 12),
+                Expanded(child: Text(text, style: const TextStyle(height: 1.45))),
+                if (url.isNotEmpty) const Icon(Icons.chevron_right_rounded),
+              ],
+            ),
+          ),
+        ),
+      );
+}
+
+// ------------------------------------------------------------------ হিরো কার্ড
+class PrayerHero extends StatefulWidget {
+  const PrayerHero({super.key});
+  @override
+  State<PrayerHero> createState() => _PrayerHeroState();
+}
+
+class _PrayerHeroState extends State<PrayerHero> {
+  Timer? _t;
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.watch<PrayerService>();
+    final s = context.watch<AppSettings>();
+    final now = DateTime.now();
+    final nx = p.next(now);
+    final t = p.today;
+    final cur = p.current(now);
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(28),
+      child: Container(
+        decoration: const BoxDecoration(gradient: Brand.heroGradient),
+        child: Stack(
+          children: [
+            Positioned.fill(child: CustomPaint(painter: PatternPainter(color: Brand.gold, opacity: 0.10))),
+            Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: InkWell(
+                          onTap: () => showLocationSheet(context),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.location_on_rounded, color: Brand.gold, size: 18),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(p.locating ? 'লোকেশন খোঁজা হচ্ছে...' : p.place,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      InkWell(
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QiblaScreen())),
+                        borderRadius: BorderRadius.circular(20),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: Colors.white12,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: Colors.white24),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.explore_rounded, color: Brand.gold, size: 16),
+                              const SizedBox(width: 4),
+                              Text('কিবলা ${bn(p.qiblaDirection.round())}°',
+                                  style: const TextStyle(color: Colors.white, fontSize: 12)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text('${bnDate(now)} • ${hijriString(now, s.hijriOffset)}',
+                      style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                  const SizedBox(height: 18),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('পরবর্তী ওয়াক্ত', style: TextStyle(color: Colors.white60, fontSize: 12)),
+                            Text(prNames[nx.prayer]!,
+                                style: const TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w800, height: 1.15)),
+                          ],
+                        ),
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(bnClock(nx.time),
+                              style: const TextStyle(color: Brand.gold, fontSize: 34, fontWeight: FontWeight.w800, height: 1.15)),
+                          Text(ampm(nx.time), style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w700)),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Icon(Icons.hourglass_bottom_rounded, color: Brand.gold, size: 16),
+                      const SizedBox(width: 6),
+                      Text('${bnCountdown(nx.time.difference(now))} বাকি',
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
+                    decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(18)),
+                    child: Row(
+                      children: [
+                        Expanded(child: _MiniTime(icon: Icons.wb_twilight_rounded, label: 'আজকের ইফতার', time: t.maghrib)),
+                        Container(width: 1, height: 34, color: Colors.white24),
+                        Expanded(child: _MiniTime(icon: Icons.nightlight_round, label: 'সাহরি শেষ', time: t.fajr, right: true)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      for (final pr in Pr.values)
+                        Expanded(
+                          child: _PrayerChip(
+                            pr: pr,
+                            time: t.of(pr),
+                            active: pr == cur,
+                            done: s.prayed(now, pr.name),
+                            started: !t.of(pr).isAfter(now),
+                            onTap: () => s.togglePrayed(now, pr.name),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MiniTime extends StatelessWidget {
+  const _MiniTime({required this.icon, required this.label, required this.time, this.right = false});
+  final IconData icon;
+  final String label;
+  final DateTime time;
+  final bool right;
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisAlignment: right ? MainAxisAlignment.end : MainAxisAlignment.start,
+        children: [
+          Icon(icon, color: Brand.gold, size: 22),
+          const SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: const TextStyle(color: Colors.white60, fontSize: 11)),
+              Text(bnTime(time), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+            ],
+          ),
+        ],
+      );
+}
+
+class _PrayerChip extends StatelessWidget {
+  const _PrayerChip({required this.pr, required this.time, required this.active, required this.done, required this.started, required this.onTap});
+  final Pr pr;
+  final DateTime time;
+  final bool active, done, started;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 3),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: started ? onTap : null,
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            decoration: BoxDecoration(
+              gradient: active ? Brand.goldGradient : null,
+              color: active ? null : Colors.white.withAlpha(20),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Column(
+              children: [
+                Text(prNames[pr]!,
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: active ? Brand.night : Colors.white70)),
+                const SizedBox(height: 4),
+                Text(bnClock(time),
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: active ? Brand.night : Colors.white)),
+                const SizedBox(height: 6),
+                Icon(
+                  done ? Icons.check_circle_rounded : (active ? Icons.schedule_rounded : Icons.radio_button_unchecked_rounded),
+                  size: 20,
+                  color: done ? (active ? Brand.night : Brand.gold) : (active ? Brand.night : Colors.white38),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+}
+
+// ------------------------------------------------------------------ সর্বশেষ পঠিত
+class _LastReadCard extends StatelessWidget {
+  const _LastReadCard();
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppSettings>();
+    final q = QuranService.instance;
+    final has = s.lastSurah > 0;
+    final meta = q.surah(has ? s.lastSurah : 1);
+    final ayah = has ? s.lastAyah : 1;
+    final progress = (ayah / meta.ayahs).clamp(0.0, 1.0);
+    return SoftCard(
+      accentLeft: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              AyahBadge(bn(meta.n), size: 42),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('সূরা ${meta.bn}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                    Text('${meta.meccan ? 'মাক্কী' : 'মাদানী'} • ${bn(meta.ayahs)} আয়াত', style: TextStyle(color: context.softText, fontSize: 12)),
+                  ],
+                ),
+              ),
+              Text(meta.ar, style: arabicStyle(26, color: context.accent).copyWith(height: 1.4)),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: Text(has ? 'সর্বশেষ পাঠ: আয়াত ${bn(ayah)}' : 'এখনো পড়া শুরু করেননি',
+                    style: const TextStyle(fontWeight: FontWeight.w600)),
+              ),
+              FilledButton.icon(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => ReaderScreen(surah: meta.n, ayah: has ? ayah : 1)),
+                ),
+                icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                label: Text(has ? 'চালিয়ে যান' : 'শুরু করুন'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(value: has ? progress : 0, minHeight: 8, color: Brand.gold, backgroundColor: Brand.gold.withAlpha(40)),
+          ),
+          const SizedBox(height: 6),
+          Text(has ? 'সূরা অগ্রগতি ${bn((progress * 100).round())}% • আরও ${bn(meta.ayahs - ayah)}টি আয়াত বাকি' : '',
+              style: TextStyle(color: context.softText, fontSize: 12)),
+        ],
+      ),
+    );
+  }
+}
+
+class _JummahCard extends StatelessWidget {
+  const _JummahCard({required this.title, required this.text});
+  final String title, text;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(gradient: Brand.goldGradient, borderRadius: BorderRadius.circular(22)),
+        child: Row(
+          children: [
+            const Icon(Icons.mosque_rounded, color: Brand.night, size: 34),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: const TextStyle(color: Brand.night, fontWeight: FontWeight.w800, fontSize: 18)),
+                  const SizedBox(height: 4),
+                  Text(text, style: const TextStyle(color: Brand.night, height: 1.45)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
+class _HadithCard extends StatelessWidget {
+  const _HadithCard({required this.h});
+  final Map<String, dynamic> h;
+  @override
+  Widget build(BuildContext context) {
+    final text = (h['text'] ?? '') as String;
+    final source = (h['source'] ?? '') as String;
+    final narrator = (h['narrator'] ?? '') as String;
+    return SoftCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const IconBadge(Icons.format_quote_rounded, size: 38, gold: true),
+              const SizedBox(width: 10),
+              const Expanded(child: Text('আজকের হাদিস', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+              IconButton(
+                onPressed: () => Share.share('$text\n— $source\n\n${AppInfo.name}'),
+                icon: const Icon(Icons.share_rounded, size: 20),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (narrator.isNotEmpty) Text(narrator, style: TextStyle(color: context.softText, fontSize: 13)),
+          const SizedBox(height: 6),
+          Text(text, style: const TextStyle(fontSize: 15.5, height: 1.7)),
+          if (source.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text('সূত্র: $source', style: TextStyle(color: context.accent, fontWeight: FontWeight.w700, fontSize: 13)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------------ ড্রয়ার
+class _AppDrawer extends StatelessWidget {
+  const _AppDrawer();
+  @override
+  Widget build(BuildContext context) {
+    final hub = context.watch<RemoteHub>();
+    final s = context.watch<AppSettings>();
+    void go(VoidCallback f) {
+      Navigator.pop(context);
+      f();
+    }
+
+    Widget item(IconData i, String t, String sub, VoidCallback f) => ListTile(
+          leading: IconBadge(i, size: 40),
+          title: Text(t, style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text(sub, style: const TextStyle(fontSize: 12)),
+          onTap: () => go(f),
+        );
+
+    return Drawer(
+      child: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          Container(
+            height: 190,
+            padding: const EdgeInsets.fromLTRB(20, 50, 20, 20),
+            decoration: const BoxDecoration(gradient: Brand.heroGradient),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                const Icon(Icons.menu_book_rounded, color: Brand.gold, size: 40),
+                const SizedBox(height: 10),
+                const Text(AppInfo.name, style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
+                const Text(AppInfo.credit, style: TextStyle(color: Colors.white70, fontSize: 12)),
+              ],
+            ),
+          ),
+          item(Icons.settings_rounded, 'সেটিংস', 'ফন্ট, অনুবাদ, আজান ও নোটিফিকেশন', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen()))),
+          item(Icons.nightlight_round, 'দিন / রাত মোড', 'বর্তমান: ${s.themeMode == ThemeMode.system ? 'ফোনের সেটিং' : s.themeMode == ThemeMode.dark ? 'রাত' : 'দিন'}', () {
+            s.themeMode = s.themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+          }),
+          item(Icons.access_time_rounded, 'নামাজের সময়সূচী', 'মাসিক সময়সূচী ও আজান', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerScreen()))),
+          item(Icons.notifications_rounded, 'নোটিশ', 'নতুন ঘোষণা', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NoticesScreen()))),
+          const Divider(),
+          item(Icons.share_rounded, 'অ্যাপ শেয়ার করুন', 'সাদকায়ে জারিয়ার নিয়তে বন্ধুদের পাঠান', () {
+            final url = hub.link('playStore');
+            Share.share('${hub.config['shareText']}${url.isNotEmpty ? '\n$url' : ''}');
+          }),
+          if (hub.link('playStore').isNotEmpty)
+            item(Icons.star_rate_rounded, 'রেটিং দিন', 'প্লে স্টোরে আপনার মতামত', () => launchUrl(Uri.parse(hub.link('playStore')), mode: LaunchMode.externalApplication)),
+          if (hub.link('moreApps').isNotEmpty)
+            item(Icons.apps_rounded, 'আরও অ্যাপ', 'আমাদের অন্যান্য অ্যাপ', () => launchUrl(Uri.parse(hub.link('moreApps')), mode: LaunchMode.externalApplication)),
+          item(Icons.mail_rounded, 'মতামত ও সমস্যা জানান', 'আমাদের লিখুন', () => showFeedbackDialog(context)),
+        ],
+      ),
+    );
+  }
+}
