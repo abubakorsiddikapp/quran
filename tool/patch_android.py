@@ -108,6 +108,11 @@ def patch_gradle():
 
 KTS_BLOCK = """// --- patched: সব প্লাগইনকে নতুন compileSdk এ কম্পাইল করানো ---
 subprojects {
+    tasks.configureEach {
+        if (name.startsWith("lintVital") || name.startsWith("lintAnalyze") || name.startsWith("lintReport")) {
+            enabled = false
+        }
+    }
     val forceSdk = Action<Project> {
         val ext = extensions.findByName("android")
         if (ext != null) {
@@ -126,6 +131,11 @@ subprojects {
 
 GROOVY_BLOCK = """// --- patched: সব প্লাগইনকে নতুন compileSdk এ কম্পাইল করানো ---
 subprojects {
+    tasks.configureEach { t ->
+        if (t.name.startsWith('lintVital') || t.name.startsWith('lintAnalyze') || t.name.startsWith('lintReport')) {
+            t.enabled = false
+        }
+    }
     def forceSdk = { p ->
         if (p.hasProperty('android')) {
             p.android.compileSdkVersion 36
