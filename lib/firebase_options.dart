@@ -4,11 +4,11 @@ import 'package:firebase_core/firebase_core.dart';
 /// এই পাঁচটি মান কপি করে বসান। (setup গাইডের ধাপ ২ দেখুন)
 /// মান না বসালেও অ্যাপ চলবে, তবে এডমিন প্যানেলের সাথে সংযোগ হবে না।
 class FirebaseKeys {
-  static const apiKey = 'PASTE_API_KEY';
+  static const apiKey = 'AIzaSyDLLZWjhcrdxqA22s5R9YY_cUFg-wo_1qY';
   static const appId = 'PASTE_APP_ID';
-  static const messagingSenderId = 'PASTE_SENDER_ID';
-  static const projectId = 'PASTE_PROJECT_ID';
-  static const storageBucket = 'PASTE_STORAGE_BUCKET';
+  static const messagingSenderId = '82651588508';
+  static const projectId = 'quran-app-26522';
+  static const storageBucket = 'quran-app-26522.firebasestorage.app';
 
   static bool get isConfigured =>
       !apiKey.startsWith('PASTE_') && !projectId.startsWith('PASTE_');
