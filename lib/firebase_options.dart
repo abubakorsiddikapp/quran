@@ -5,7 +5,7 @@ import 'package:firebase_core/firebase_core.dart';
 /// মান না বসালেও অ্যাপ চলবে, তবে এডমিন প্যানেলের সাথে সংযোগ হবে না।
 class FirebaseKeys {
   static const apiKey = 'AIzaSyDLLZWjhcrdxqA22s5R9YY_cUFg-wo_1qY';
-  static const appId = 'PASTE_APP_ID';
+  static const appId = '1:82651588508:android:1d26754f1e3247dbd74a59';
   static const messagingSenderId = '82651588508';
   static const projectId = 'quran-app-26522';
   static const storageBucket = 'quran-app-26522.firebasestorage.app';

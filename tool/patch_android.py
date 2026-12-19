@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """`flutter create` এর পরে চালান: অ্যান্ড্রয়েড প্রজেক্টে দরকারি সেটিংস বসায়।
-ENV: APP_ID (যেমন com.yourname.noorquran), APP_NAME, ADMOB_APP_ID (ঐচ্ছিক, না দিলে টেস্ট আইডি)
+ENV: APP_ID (যেমন com.siddik.quran), APP_NAME, ADMOB_APP_ID (ঐচ্ছিক, না দিলে টেস্ট আইডি)
 """
 import os
 import re
@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ANDROID = ROOT / "android"
 APP_ID = os.environ.get("APP_ID", "com.example.noorquran")
-APP_NAME = os.environ.get("APP_NAME", "কুরআন - হাদিস - দীন")
+APP_NAME = os.environ.get("APP_NAME", "দীন - কুরআন-হাদিস")
 ADMOB = os.environ.get("ADMOB_APP_ID", "ca-app-pub-3940256099942544~3347511713")  # Google test ID
 
 

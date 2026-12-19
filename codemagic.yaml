@@ -8,8 +8,8 @@ workflows:
       android_signing:
         - noor_keystore          # Codemagic > Code signing identities এ এই নামে keystore আপলোড করুন
       vars:
-        APP_ID: com.yourname.noorquran     # ← নিজের অনন্য প্যাকেজ নাম দিন (একবার দিলে আর বদলানো যায় না)
-        APP_NAME: "কুরআন - হাদিস - দীন"
+        APP_ID: com.siddik.quran     # ← নিজের অনন্য প্যাকেজ নাম দিন (একবার দিলে আর বদলানো যায় না)
+        APP_NAME: "দীন - কুরআন-হাদিস"
         ADMOB_APP_ID: ca-app-pub-3940256099942544~3347511713  # ← আপনার আসল AdMob App ID বসান
     scripts:
       - name: Android প্রজেক্ট তৈরি
@@ -35,8 +35,8 @@ workflows:
     environment:
       flutter: stable
       vars:
-        APP_ID: com.yourname.noorquran     # ← একই package name দিন
-        APP_NAME: "কুরআন - হাদিস - দীন"
+        APP_ID: com.siddik.quran     # ← একই package name দিন
+        APP_NAME: "দীন - কুরআন-হাদিস"
         ADMOB_APP_ID: ca-app-pub-3940256099942544~3347511713
     scripts:
       - name: Android প্রজেক্ট তৈরি
