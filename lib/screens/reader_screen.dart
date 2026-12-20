@@ -249,11 +249,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     onSelected: (v) => s.showWords = v,
                   ),
                 const SizedBox(width: 8),
-                if (false && _tlError != null)
-                  Padding
-                    padding: const EdgeInsets.only(right: 8),
-                    child: Text('উচ্চারণ লোড হয়নি: $_tlError', style: TextStyle(fontSize: 11, color: context.softText)),
-                  ),
                 if (_translit != null)
                   FilterChip(
                     label: const Text('উচ্চারণ'),
