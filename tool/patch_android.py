@@ -79,6 +79,8 @@ def patch_gradle():
             )
             g = re.sub(r"(\n\s*buildTypes\s*\{)", "\n" + sign + r"\1", g, count=1)
             g = g.replace('signingConfig = signingConfigs.getByName("debug")', 'signingConfig = signingConfigs.getByName("release")')
+        if "isMinifyEnabled" not in g:
+            g = re.sub(r"(\n\s*release\s*\{)", r"\1\n            isMinifyEnabled = false\n            isShrinkResources = false", g, count=1)
         kts.write_text(g, encoding="utf-8")
         print("build.gradle.kts patched")
     elif groovy.exists():
@@ -100,6 +102,8 @@ def patch_gradle():
             )
             g = re.sub(r"(\n\s*buildTypes\s*\{)", "\n" + sign + r"\1", g, count=1)
             g = g.replace("signingConfig signingConfigs.debug", "signingConfig signingConfigs.release")
+        if "minifyEnabled" not in g:
+            g = re.sub(r"(\n\s*release\s*\{)", r"\1\n            minifyEnabled false\n            shrinkResources false", g, count=1)
         groovy.write_text(g, encoding="utf-8")
         print("build.gradle patched")
     else:
