@@ -22,7 +22,7 @@ final Map<String, dynamic> defaultConfig = {
     'interstitialEvery': 0,
   },
   'wbw': {'enabled': true, 'baseUrl': 'https://api.quran.com/api/v4', 'clientId': '', 'token': ''},
-  'translit': {'enabled': true, 'urlTemplate': 'https://cdn.jsdelivr.net/gh/fbimposter33-hue/quran-api-by-shuvo@1/editions/ben-uccharon/{n}.min.json'},
+  'translit': {'enabled': false, 'urlTemplate': ''},
   'reciters': [
     {'id': 'ar.alafasy', 'name': 'মিশারী রাশিদ আল-আফাসী'},
     {'id': 'ar.abdulbasitmurattal', 'name': 'আব্দুল বাসিত আব্দুস সামাদ'},
