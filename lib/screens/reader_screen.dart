@@ -9,6 +9,7 @@ import '../core/bn.dart';
 import '../core/theme.dart';
 import '../models/models.dart';
 import '../services/ads.dart';
+import '../services/audio_cache.dart';
 import '../services/audio_controller.dart';
 import '../services/boot.dart';
 import '../services/prefs.dart';
@@ -344,6 +345,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
             icon: const Icon(Icons.play_arrow_rounded),
             label: const Text('পুরো সূরা শুনুন'),
           ),
+          const SizedBox(height: 4),
+          _OfflineButton(surah: widget.surah),
         ],
       ),
     );
@@ -521,4 +524,104 @@ class _AyahCard extends StatelessWidget {
 String _arDigits(int n) {
   const d = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
   return n.toString().split('').map((c) => d[int.parse(c)]).join();
+}
+
+/// অফলাইনের জন্য সূরার অডিও নামানো / মোছার বোতাম (বাজালে নিজে থেকেও নামে)।
+class _OfflineButton extends StatefulWidget {
+  const _OfflineButton({required this.surah});
+  final int surah;
+  @override
+  State<_OfflineButton> createState() => _OfflineButtonState();
+}
+
+class _OfflineButtonState extends State<_OfflineButton> {
+  final _cache = AudioCache.instance;
+  List<String>? _urls;
+  bool _complete = false;
+  bool _checking = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _cache.addListener(_refresh);
+    _refresh();
+  }
+
+  @override
+  void dispose() {
+    _cache.removeListener(_refresh);
+    super.dispose();
+  }
+
+  String _reciterName() {
+    final s = context.read<AppSettings>();
+    for (final r in context.read<RemoteHub>().reciters) {
+      if (r.id == s.reciter) return r.name;
+    }
+    return '';
+  }
+
+  String get _key => '${widget.surah}_${_reciterName()}';
+
+  Future<void> _refresh() async {
+    if (_checking || !mounted) return;
+    _checking = true;
+    try {
+      final s = context.read<AppSettings>();
+      _urls ??= await QuranService.instance.loadAudio(widget.surah, s.reciter);
+      final c = await _cache.isComplete(_urls!);
+      if (mounted) setState(() => _complete = c);
+    } catch (_) {
+      // নেট না থাকলে বোতাম দেখানো হবে, চাপলে আবার চেষ্টা হবে
+    } finally {
+      _checking = false;
+    }
+  }
+
+  Future<void> _download() async {
+    try {
+      final s = context.read<AppSettings>();
+      _urls ??= await QuranService.instance.loadAudio(widget.surah, s.reciter);
+      await _cache.downloadSurah(_key, _urls!);
+      await _refresh();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ডাউনলোড করা যায়নি। ইন্টারনেট দেখুন।')));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = _cache.progress[_key];
+    if (p != null) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Column(
+          children: [
+            LinearProgressIndicator(value: p, color: Brand.gold, backgroundColor: Colors.white24, minHeight: 4),
+            const SizedBox(height: 4),
+            Text('অডিও নামছে ${bn((p * 100).round())}%', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+          ],
+        ),
+      );
+    }
+    if (_complete) {
+      return TextButton.icon(
+        style: TextButton.styleFrom(foregroundColor: Colors.white70),
+        onPressed: () async {
+          if (_urls != null) await _cache.deleteSurah(_urls!);
+          await _refresh();
+        },
+        icon: const Icon(Icons.download_done_rounded, size: 18, color: Brand.gold),
+        label: const Text('অফলাইনে আছে • মুছুন'),
+      );
+    }
+    return TextButton.icon(
+      style: TextButton.styleFrom(foregroundColor: Colors.white70),
+      onPressed: _download,
+      icon: const Icon(Icons.download_rounded, size: 18),
+      label: const Text('অফলাইনের জন্য ডাউনলোড'),
+    );
+  }
 }

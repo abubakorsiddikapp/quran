@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import '../core/bn.dart';
+import 'audio_cache.dart';
 import 'quran_service.dart';
 
 /// তিলাওয়াত প্লেয়ার — আয়াত ধরে ধরে চলে, বর্তমান আয়াতের সূচক জানায়।
@@ -93,18 +94,26 @@ class AudioController extends ChangeNotifier {
       surah = s;
       _offset = bismillahUrl != null ? 1 : 0;
       index = start == 0 && bismillahUrl != null ? -1 : start;
+      final cache = AudioCache.instance;
+      Future<AudioSource> src(String url, MediaItem tag) async {
+        final f = await cache.cached(url);
+        return f != null ? AudioSource.file(f.path, tag: tag) : AudioSource.uri(Uri.parse(url), tag: tag);
+      }
+
       final children = <AudioSource>[
         if (bismillahUrl != null)
-          AudioSource.uri(Uri.parse(bismillahUrl),
-              tag: MediaItem(id: 'b_$s', title: 'বিসমিল্লাহ', album: 'সূরা $surahName', artist: reciterName)),
+          await src(bismillahUrl, MediaItem(id: 'b_$s', title: 'বিসমিল্লাহ', album: 'সূরা $surahName', artist: reciterName)),
         for (var i = 0; i < urls.length; i++)
-          AudioSource.uri(Uri.parse(urls[i]),
-              tag: MediaItem(id: 'a_${s}_$i', title: 'সূরা $surahName • আয়াত ${bn(i + 1)}', album: 'কুরআন', artist: reciterName)),
+          await src(urls[i],
+              MediaItem(id: 'a_${s}_$i', title: 'সূরা $surahName • আয়াত ${bn(i + 1)}', album: 'কুরআন', artist: reciterName)),
       ];
       final initial = (start == 0 && bismillahUrl != null) ? 0 : start + _offset;
       await player.setAudioSource(ConcatenatingAudioSource(children: children), initialIndex: initial);
       notifyListeners();
-      await player.play();
+      // বাজানো শুরু হলে পেছনে নিজে থেকে সূরার অডিও ফোনে নামতে থাকে (পরেরবার অফলাইনেও চলবে)
+      AudioCache.instance.downloadSurah('${s}_$reciterName', [if (bismillahUrl != null) bismillahUrl, ...urls]);
+      // await করা হয় না: play() সূরা শেষ না হওয়া পর্যন্ত ফেরে না, তাতে পরের সূরা আটকে যেত
+      player.play().catchError((_) {});
     } catch (e) {
       error = 'অডিও চালানো যায়নি। ইন্টারনেট ও ক্বারী নির্বাচন দেখুন।';
       playing = false;
