@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import '../core/bn.dart';
+import 'quran_service.dart';
 
 /// তিলাওয়াত প্লেয়ার — আয়াত ধরে ধরে চলে, বর্তমান আয়াতের সূচক জানায়।
 /// সূরা ফাতিহা ও তাওবা ছাড়া প্রতিটি সূরার শুরুতে বিসমিল্লাহর অডিও আলাদা করে বাজে
@@ -14,6 +15,15 @@ class AudioController extends ChangeNotifier {
   bool playing = false;
   String? error;
   int _offset = 0;
+  bool _advancing = false;
+  String Function()? _reciterId;
+  String Function(String id)? _reciterName;
+
+  /// নির্বাচিত ক্বারীর তথ্য জানার জন্য — সূরা শেষ হলে পরের সূরা নিজে চালাতে লাগে।
+  void configure({required String Function() reciterId, required String Function(String id) reciterName}) {
+    _reciterId = reciterId;
+    _reciterName = reciterName;
+  }
   StreamSubscription? _a, _b;
 
   AudioController() {
@@ -34,11 +44,40 @@ class AudioController extends ChangeNotifier {
       if (st.processingState == ProcessingState.completed) {
         playing = false;
         notifyListeners();
+        _autoNext();
       }
     });
   }
 
   bool isActive(int s) => surah == s;
+
+  /// একটি সূরা শেষ হলে পরের সূরা (১১৪ পর্যন্ত) নিজে থেকে শুরু হয়।
+  Future<void> _autoNext() async {
+    final s = surah;
+    if (_advancing || s == null || s >= 114 || _reciterId == null) return;
+    _advancing = true;
+    try {
+      await playSurahById(s + 1);
+    } catch (_) {
+      // নেট না থাকলে এখানেই থামে
+    } finally {
+      _advancing = false;
+    }
+  }
+
+  Future<void> playSurahById(int s, {int start = 0}) async {
+    final q = QuranService.instance;
+    final rid = _reciterId!();
+    final urls = await q.loadAudio(s, rid);
+    String? bis;
+    if (s != 1 && s != 9) {
+      try {
+        bis = (await q.loadAudio(1, rid)).first;
+      } catch (_) {}
+    }
+    await playSurah(s, urls,
+        start: start, bismillahUrl: bis, surahName: q.surah(s).bn, reciterName: _reciterName!(rid));
+  }
 
   /// [start] = আয়াতের সূচক (০ থেকে)। [bismillahUrl] থাকলে ও start == 0 হলে বিসমিল্লাহ দিয়ে শুরু হয়।
   Future<void> playSurah(

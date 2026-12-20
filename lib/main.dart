@@ -30,7 +30,18 @@ Future<void> main() async {
       ChangeNotifierProvider.value(value: settings),
       ChangeNotifierProvider.value(value: remote),
       ChangeNotifierProvider.value(value: prayer),
-      ChangeNotifierProvider(create: (_) => AudioController()),
+      ChangeNotifierProvider(
+        create: (_) => AudioController()
+          ..configure(
+            reciterId: () => settings.reciter,
+            reciterName: (id) {
+              for (final r in remote.reciters) {
+                if (r.id == id) return r.name;
+              }
+              return '';
+            },
+          ),
+      ),
     ],
     child: const NoorApp(),
   ));
