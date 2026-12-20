@@ -379,8 +379,8 @@ class _AyahCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: context.cardColor,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: highlighted ? Brand.gold : (context.isDark ? Colors.white10 : const Color(0x14000000)), width: highlighted ? 2 : 1),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: highlighted ? Brand.gold : Brand.hairline, width: highlighted ? 2 : 1),
         boxShadow: context.isDark ? null : const [BoxShadow(color: Color(0x0F0B4D3F), blurRadius: 16, offset: Offset(0, 5))],
       ),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),

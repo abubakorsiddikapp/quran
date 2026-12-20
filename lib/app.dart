@@ -121,7 +121,9 @@ class Shell extends StatelessWidget {
             BannerAdWidget(screen: _adKeys[tab]),
           ],
         ),
-        bottomNavigationBar: NavigationBar(
+        bottomNavigationBar: DecoratedBox(
+          decoration: const BoxDecoration(border: Border(top: BorderSide(color: Brand.hairline, width: 1))),
+          child: NavigationBar(
           selectedIndex: tab,
           onDestinationSelected: (i) => appTab.value = i,
           destinations: const [
@@ -131,7 +133,7 @@ class Shell extends StatelessWidget {
             NavigationDestination(icon: Icon(Icons.forum_outlined), selectedIcon: Icon(Icons.forum_rounded), label: 'প্রশ্নোত্তর'),
             NavigationDestination(icon: Icon(Icons.apps_outlined), selectedIcon: Icon(Icons.apps_rounded), label: 'আরও'),
           ],
-        ),
+        )),
       ),
     );
   }

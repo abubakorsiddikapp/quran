@@ -56,11 +56,11 @@ class SoftCard extends StatelessWidget {
       margin: margin,
       decoration: BoxDecoration(
         color: context.cardColor,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: dark ? Colors.white10 : const Color(0x14000000)),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: dark ? const Color(0x33D4A94C) : const Color(0x33D4A94C)),
         boxShadow: dark
-            ? null
-            : const [BoxShadow(color: Color(0x0F0B4D3F), blurRadius: 18, offset: Offset(0, 6))],
+            ? const [BoxShadow(color: Color(0x66000000), blurRadius: 18, offset: Offset(0, 8))]
+            : const [BoxShadow(color: Color(0x1A0B4D3F), blurRadius: 22, offset: Offset(0, 8))],
       ),
       clipBehavior: Clip.antiAlias,
       child: Material(
@@ -89,6 +89,12 @@ class SectionTitle extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(4, 20, 4, 10),
         child: Row(
           children: [
+            Container(
+              width: 4,
+              height: 18,
+              margin: const EdgeInsets.only(right: 8),
+              decoration: BoxDecoration(gradient: Brand.goldGradient, borderRadius: BorderRadius.circular(4)),
+            ),
             Expanded(
               child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
             ),
@@ -114,31 +120,57 @@ class IconBadge extends StatelessWidget {
         color: gold
             ? Brand.gold.withAlpha(45)
             : (dark ? Colors.white10 : Brand.emerald.withAlpha(22)),
+        border: Border.all(color: Brand.gold.withAlpha(gold ? 140 : 70)),
       ),
       child: Icon(icon, size: size * 0.5, color: gold ? Brand.goldDeep : context.accent),
     );
   }
 }
 
-/// আয়াত নম্বরের অষ্টভুজ ব্যাজ
+/// আয়াত/সূরা নম্বরের আট-কোণা তারার ব্যাজ
 class AyahBadge extends StatelessWidget {
-  const AyahBadge(this.text, {super.key, this.size = 38});
+  const AyahBadge(this.text, {super.key, this.size = 40});
   final String text;
   final double size;
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => SizedBox(
         width: size,
         height: size,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: Brand.gold.withAlpha(40),
-          borderRadius: BorderRadius.circular(size * 0.3),
-          border: Border.all(color: Brand.gold.withAlpha(120)),
+        child: CustomPaint(
+          painter: _StarBadgePainter(),
+          child: Center(
+            child: Text(text, style: TextStyle(fontSize: size * 0.34, fontWeight: FontWeight.w800, color: context.isDark ? Brand.gold : Brand.goldDeep)),
+          ),
         ),
-        child: Text(text, style: TextStyle(fontSize: size * 0.36, fontWeight: FontWeight.w800, color: Brand.goldDeep)),
       );
 }
 
+class _StarBadgePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.width / 2 - 1;
+    final path = Path();
+    for (var i = 0; i < 16; i++) {
+      final a = (math.pi / 8) * i - math.pi / 2;
+      final rad = i.isEven ? r : r * 0.80;
+      final pt = Offset(c.dx + rad * math.cos(a), c.dy + rad * math.sin(a));
+      i == 0 ? path.moveTo(pt.dx, pt.dy) : path.lineTo(pt.dx, pt.dy);
+    }
+    path.close();
+    canvas.drawPath(path, Paint()..color = Brand.gold.withAlpha(34));
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4
+        ..shader = Brand.goldGradient.createShader(Offset.zero & size),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _StarBadgePainter old) => false;
+}
 class EmptyState extends StatelessWidget {
   const EmptyState(this.icon, this.text, {super.key});
   final IconData icon;

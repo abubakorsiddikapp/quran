@@ -192,7 +192,7 @@ class _PrayerHeroState extends State<PrayerHero> {
     return ClipRRect(
       borderRadius: BorderRadius.circular(28),
       child: Container(
-        decoration: const BoxDecoration(gradient: Brand.heroGradient),
+        decoration: BoxDecoration(gradient: Brand.heroGradient, border: Border.all(color: Brand.gold.withAlpha(90), width: 1.2)),
         child: Stack(
           children: [
             Positioned.fill(child: CustomPaint(painter: PatternPainter(color: Brand.gold, opacity: 0.10))),
