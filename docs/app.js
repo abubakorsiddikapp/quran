@@ -427,10 +427,10 @@ const controlPage = (root) => configPage(root, {
     { title: 'বাংলা উচ্চারণ', note: 'যাচাই ও লাইসেন্স দেখার পর চালু করুন। URL এ সূরা নম্বরের জায়গায় {n} লিখুন। ডেটা না মিললে অ্যাপে অংশটি দেখাবে না।', fields: [
       { path: 'translit.enabled', label: 'উচ্চারণ চালু', type: 'checkbox', default: false },
       { path: 'translit.urlTemplate', label: 'URL (পুরো কুরআনের ফাইল, অথবা সূরাভিত্তিক হলে {n} = সূরা নম্বর)' }] },
-    { title: 'হাদিস গ্রন্থ', note: 'বই JSON: [{"id":"bukhari","name":"সহীহ বুখারী","ben":"ben-bukhari","ara":"ara-bukhari"}] — ben/ara হলো hadith-api এর এডিশন নাম। বই যোগ করার আগে লাইসেন্স ও অনুবাদ যাচাই করুন।', fields: [
+    { title: 'হাদিস গ্রন্থ', note: 'বই JSON: [{"id":"bukhari","name":"সহীহ বুখারী","ben":"ben-bukhari","ara":"ara-bukhari","sections":97}] — sections = অধ্যায় সংখ্যা; ben/ara হলো hadith-api এর এডিশন নাম। বই যোগ করার আগে লাইসেন্স ও অনুবাদ যাচাই করুন।', fields: [
       { path: 'hadithApi.baseUrl', label: 'ডেটা ঠিকানা (base URL)', default: 'https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1' },
       { path: 'hadithBooks', label: 'বই (JSON)', type: 'textarea', rows: 8, json: true, default: [
-        { id: 'bukhari', name: 'সহীহ বুখারী', ben: 'ben-bukhari', ara: 'ara-bukhari' }, { id: 'muslim', name: 'সহীহ মুসলিম', ben: 'ben-muslim', ara: 'ara-muslim' }] }] },
+        { id: 'bukhari', name: 'সহীহ বুখারী', ben: 'ben-bukhari', ara: 'ara-bukhari', sections: 97 }, { id: 'muslim', name: 'সহীহ মুসলিম', ben: 'ben-muslim', ara: 'ara-muslim', sections: 56 }] }] },
     { title: 'ক্বারী তালিকা', note: 'JSON: [{"id":"ar.alafasy","name":"নাম"}] — id অবশ্যই api.alquran.cloud এর অডিও এডিশন আইডি হতে হবে।', fields: [
       { path: 'reciters', label: 'ক্বারী (JSON)', type: 'textarea', rows: 10, json: true, default: [
         { id: 'ar.alafasy', name: 'মিশারী রাশিদ আল-আফাসী' }, { id: 'ar.abdulbasitmurattal', name: 'আব্দুল বাসিত আব্দুস সামাদ' }, { id: 'ar.abdurrahmaansudais', name: 'আব্দুর রহমান আস-সুদাইস' },

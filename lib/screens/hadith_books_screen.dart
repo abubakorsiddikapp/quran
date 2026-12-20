@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'dart:convert';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../core/theme.dart';
@@ -10,14 +12,35 @@ import '../widgets/common.dart';
 /// হাদিস গ্রন্থ — hadith-api (fawazahmed0) এর আরবি ও বাংলা এডিশন থেকে, অধ্যায় ধরে লোড হয়ে ফোনে ক্যাশ থাকে।
 /// টেক্সট অ্যাপে হাতে লেখা নেই; মান (গ্রেড) ডেটাতে থাকলে তবেই দেখানো হয়।
 class HBook {
-  HBook(this.id, this.name, this.ben, this.ara);
+  HBook(this.id, this.name, this.ben, this.ara, this.sections);
   final String id, name, ben, ara;
+  final int sections;
+}
+
+Future<Map<String, String>> _loadNames(String ben) async {
+  try {
+    final p = await SharedPreferences.getInstance();
+    final s = p.getString('hdn_$ben');
+    if (s == null) return {};
+    return (jsonDecode(s) as Map).map((k, v) => MapEntry('$k', '$v'));
+  } catch (_) {
+    return {};
+  }
+}
+
+Future<void> _saveName(String ben, int n, String name) async {
+  try {
+    final m = await _loadNames(ben);
+    m['$n'] = name;
+    final p = await SharedPreferences.getInstance();
+    await p.setString('hdn_$ben', jsonEncode(m));
+  } catch (_) {}
 }
 
 List<HBook> _books(RemoteHub hub) => ((hub.config['hadithBooks'] as List?) ?? [])
     .whereType<Map>()
     .where((m) => '${m['ben'] ?? ''}'.isNotEmpty)
-    .map((m) => HBook('${m['id'] ?? m['ben']}', '${m['name'] ?? m['ben']}', '${m['ben']}', '${m['ara'] ?? ''}'))
+    .map((m) => HBook('${m['id'] ?? m['ben']}', '${m['name'] ?? m['ben']}', '${m['ben']}', '${m['ara'] ?? ''}', int.tryParse('${m['sections'] ?? ''}') ?? 0))
     .toList();
 
 String _base(RemoteHub hub) =>
@@ -96,77 +119,48 @@ class SectionsScreen extends StatefulWidget {
 }
 
 class _SectionsScreenState extends State<SectionsScreen> {
-  List<MapEntry<int, String>>? _secs;
-  String? _err;
+  Map<String, String> _names = {};
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _refresh();
   }
 
-  Future<void> _load() async {
-    setState(() => _err = null);
-    try {
-      final hub = context.read<RemoteHub>();
-      final d = await QuranService.instance.fetchJsonCached('hd_${widget.book.ben}_1.json', _url(_base(hub), widget.book.ben, 1));
-      dynamic sec;
-      if (d is Map) {
-        final md = d['metadata'];
-        if (md is Map) sec = md['section'];
-      }
-      final list = <MapEntry<int, String>>[];
-      if (sec is Map) {
-        sec.forEach((k, v) {
-          final n = int.tryParse('$k');
-          if (n != null && '$v'.trim().isNotEmpty) list.add(MapEntry(n, '$v'.trim()));
-        });
-        list.sort((a, b) => a.key.compareTo(b.key));
-      }
-      if (list.isEmpty) throw Exception('অধ্যায়ের তালিকা পাওয়া যায়নি');
-      if (mounted) setState(() => _secs = list);
-    } catch (e) {
-      if (mounted) setState(() => _err = 'লোড করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।\n(${'$e'.replaceAll('Exception: ', '')})');
-    }
+  Future<void> _refresh() async {
+    final n = await _loadNames(widget.book.ben);
+    if (mounted) setState(() => _names = n);
   }
 
   @override
   Widget build(BuildContext context) {
+    final count = widget.book.sections > 0 ? widget.book.sections : 1;
     return Scaffold(
       appBar: AppBar(title: Text(widget.book.name)),
-      body: _err != null
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(_err!, textAlign: TextAlign.center),
-                  const SizedBox(height: 12),
-                  FilledButton(onPressed: _load, child: const Text('আবার চেষ্টা')),
-                ]),
+      body: ListView.builder(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        itemCount: count,
+        itemBuilder: (_, i) {
+          final n = i + 1;
+          final name = _names['$n'];
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: SoftCard(
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: AyahBadge('$n'),
+                title: Text(name ?? 'অধ্যায় $n', style: const TextStyle(fontWeight: FontWeight.w600)),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () async {
+                  await Navigator.push(
+                      context, MaterialPageRoute(builder: (_) => HadithListScreen(book: widget.book, section: n, title: name ?? 'অধ্যায় $n')));
+                  _refresh();
+                },
               ),
-            )
-          : _secs == null
-              ? const Center(child: CircularProgressIndicator())
-              : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                  itemCount: _secs!.length,
-                  itemBuilder: (_, i) {
-                    final s = _secs![i];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: SoftCard(
-                        child: ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: AyahBadge('${s.key}'),
-                          title: Text(s.value, style: const TextStyle(fontWeight: FontWeight.w600)),
-                          trailing: const Icon(Icons.chevron_right_rounded),
-                          onTap: () => Navigator.push(
-                              context, MaterialPageRoute(builder: (_) => HadithListScreen(book: widget.book, section: s.key, title: s.value))),
-                        ),
-                      ),
-                    );
-                  },
-                ),
+            ),
+          );
+        },
+      ),
     );
   }
 }
@@ -183,11 +177,25 @@ class HadithListScreen extends StatefulWidget {
 class _HadithListScreenState extends State<HadithListScreen> {
   List<Map<String, dynamic>>? _items;
   String? _err;
+  dynamic _meta;
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  void _saveSectionName(List<Map<String, dynamic>> _) {
+    final d = _meta;
+    if (d is Map) {
+      final md = d['metadata'];
+      if (md is Map) {
+        final sec = md['section'];
+        if (sec is Map && sec['${widget.section}'] != null) {
+          _saveName(widget.book.ben, widget.section, '${sec['${widget.section}']}');
+        }
+      }
+    }
   }
 
   List<Map<String, dynamic>> _list(dynamic d) {
@@ -203,7 +211,9 @@ class _HadithListScreenState extends State<HadithListScreen> {
       final hub = context.read<RemoteHub>();
       final base = _base(hub);
       final q = QuranService.instance;
-      final ben = _list(await q.fetchJsonCached('hd_${widget.book.ben}_${widget.section}.json', _url(base, widget.book.ben, widget.section)));
+      final raw = await q.fetchJsonCached('hd_${widget.book.ben}_${widget.section}.json', _url(base, widget.book.ben, widget.section));
+      _meta = raw;
+      final ben = _list(raw);
       var ara = <String, String>{};
       if (widget.book.ara.isNotEmpty) {
         try {
@@ -211,6 +221,7 @@ class _HadithListScreenState extends State<HadithListScreen> {
           ara = {for (final h in a) '${h['hadithnumber']}': '${h['text'] ?? ''}'};
         } catch (_) {}
       }
+      _saveSectionName(ben);
       for (final h in ben) {
         h['_ar'] = ara['${h['hadithnumber']}'] ?? '';
       }
