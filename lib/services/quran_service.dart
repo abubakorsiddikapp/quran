@@ -116,14 +116,30 @@ class QuranService {
     if (await f.exists()) {
       data = jsonDecode(await f.readAsString());
     } else {
-      final res = await http.get(Uri.parse(tpl.replaceAll('{n}', '$s'))).timeout(const Duration(seconds: 25));
-      if (res.statusCode != 200) throw Exception('HTTP ${res.statusCode}');
+      final res = await _getWithFallback(tpl.replaceAll('{n}', '$s'));
       data = jsonDecode(utf8.decode(res.bodyBytes));
     }
     final out = _extractTexts(data);
     if (out.length != ayahCount) throw Exception('mismatch');
     if (!await f.exists()) await f.writeAsString(jsonEncode(data));
     return out;
+  }
+
+  /// লিংক 404 হলে বিকল্প রূপ চেষ্টা: সংস্করণ-ট্যাগ (@1) বাদ দিয়ে, তারপর .min বাদ দিয়ে।
+  Future<http.Response> _getWithFallback(String url) async {
+    final tries = <String>{url, url.replaceFirst(RegExp(r'@[^/]+/'), '/'), url.replaceFirst('.min.json', '.json'),
+      url.replaceFirst(RegExp(r'@[^/]+/'), '/').replaceFirst('.min.json', '.json')}.toList();
+    Object? last;
+    for (final u in tries) {
+      try {
+        final res = await http.get(Uri.parse(u)).timeout(const Duration(seconds: 60));
+        if (res.statusCode == 200) return res;
+        last = 'HTTP ${res.statusCode}';
+      } catch (e) {
+        last = e;
+      }
+    }
+    throw Exception('$last');
   }
 
   Map<String, List<String>>? _tlWhole;
@@ -137,8 +153,7 @@ class QuranService {
         final j = jsonDecode(await f.readAsString()) as Map;
         m = j.map((k, v) => MapEntry(k as String, (v as List).map((e) => '$e').toList()));
       } else {
-        final res = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 60));
-        if (res.statusCode != 200) throw Exception('HTTP ${res.statusCode}');
+        final res = await _getWithFallback(url);
         final data = jsonDecode(utf8.decode(res.bodyBytes));
         dynamic list = data;
         if (data is Map) {
