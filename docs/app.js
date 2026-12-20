@@ -426,7 +426,7 @@ const controlPage = (root) => configPage(root, {
       { path: 'wbw.clientId', label: 'Client ID (লাগলে)' }, { path: 'wbw.token', label: 'Access token (লাগলে)' }] },
     { title: 'বাংলা উচ্চারণ', note: 'যাচাই ও লাইসেন্স দেখার পর চালু করুন। URL এ সূরা নম্বরের জায়গায় {n} লিখুন। ডেটা না মিললে অ্যাপে অংশটি দেখাবে না।', fields: [
       { path: 'translit.enabled', label: 'উচ্চারণ চালু', type: 'checkbox', default: true },
-      { path: 'translit.urlTemplate', label: 'URL ({n} = সূরা নম্বর)', default: 'https://cdn.jsdelivr.net/gh/fbimposter33-hue/quran-api-by-shuvo@1/editions/ben-uccharon/{n}.min.json' }] },
+      { path: 'translit.urlTemplate', label: 'URL (পুরো কুরআনের ফাইল, অথবা সূরাভিত্তিক হলে {n} = সূরা নম্বর)', default: 'https://cdn.jsdelivr.net/gh/fbimposter33-hue/quran-api-by-shuvo@1/editions/ben-uccharon.min.json' }] },
     { title: 'ক্বারী তালিকা', note: 'JSON: [{"id":"ar.alafasy","name":"নাম"}] — id অবশ্যই api.alquran.cloud এর অডিও এডিশন আইডি হতে হবে।', fields: [
       { path: 'reciters', label: 'ক্বারী (JSON)', type: 'textarea', rows: 10, json: true, default: [
         { id: 'ar.alafasy', name: 'মিশারী রাশিদ আল-আফাসী' }, { id: 'ar.abdulbasitmurattal', name: 'আব্দুল বাসিত আব্দুস সামাদ' }, { id: 'ar.abdurrahmaansudais', name: 'আব্দুর রহমান আস-সুদাইস' },

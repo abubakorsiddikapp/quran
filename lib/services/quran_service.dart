@@ -110,6 +110,7 @@ class QuranService {
   Future<List<String>> loadTranslit(int s, int ayahCount, Map<String, dynamic> cfg) async {
     final tpl = ((cfg['urlTemplate'] ?? '') as String).trim();
     if (tpl.isEmpty) throw Exception('no url');
+    if (!tpl.contains('{n}')) return _translitFromWhole(s, ayahCount, tpl);
     final f = await _file('tl_${s}_${tpl.hashCode}.json');
     dynamic data;
     if (await f.exists()) {
@@ -123,6 +124,45 @@ class QuranService {
     if (out.length != ayahCount) throw Exception('mismatch');
     if (!await f.exists()) await f.writeAsString(jsonEncode(data));
     return out;
+  }
+
+  Map<String, List<String>>? _tlWhole;
+
+  /// পুরো কুরআনের একটি ফাইল (URL এ {n} নেই): [{chapter, verse, text}] ধরনের তালিকা থেকে সূরা অনুযায়ী ভাগ করে ক্যাশ করা হয়।
+  Future<List<String>> _translitFromWhole(int s, int ayahCount, String url) async {
+    if (_tlWhole == null) {
+      final f = await _file('tl_all_${url.hashCode}.json');
+      Map<String, List<String>> m;
+      if (await f.exists()) {
+        final j = jsonDecode(await f.readAsString()) as Map;
+        m = j.map((k, v) => MapEntry(k as String, (v as List).map((e) => '$e').toList()));
+      } else {
+        final res = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 60));
+        if (res.statusCode != 200) throw Exception('HTTP ${res.statusCode}');
+        final data = jsonDecode(utf8.decode(res.bodyBytes));
+        dynamic list = data;
+        if (data is Map) {
+          list = data['quran'] ?? data['verses'] ?? data['data'] ?? data.values.firstWhere((v) => v is List, orElse: () => []);
+        }
+        m = {};
+        if (list is List) {
+          for (final e in list) {
+            if (e is! Map) continue;
+            final c = e['chapter'] ?? e['surah'] ?? e['sura'];
+            final v = e['text'] ?? e['transliteration'] ?? '';
+            if (c == null) continue;
+            m.putIfAbsent('$c', () => []).add(v is String ? v : '');
+          }
+        }
+        if (m.isEmpty) throw Exception('format');
+        await f.writeAsString(jsonEncode(m));
+      }
+      _tlWhole = m;
+    }
+    final r = _tlWhole!['$s'];
+    if (r == null) throw Exception('no surah');
+    if (r.length != ayahCount) throw Exception('mismatch ${r.length}/$ayahCount');
+    return r;
   }
 
   List<String> _extractTexts(dynamic d) {
