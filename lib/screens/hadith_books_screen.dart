@@ -12,8 +12,8 @@ import '../widgets/common.dart';
 /// হাদিস গ্রন্থ — hadith-api (fawazahmed0) এর আরবি ও বাংলা এডিশন থেকে, অধ্যায় ধরে লোড হয়ে ফোনে ক্যাশ থাকে।
 /// টেক্সট অ্যাপে হাতে লেখা নেই; মান (গ্রেড) ডেটাতে থাকলে তবেই দেখানো হয়।
 class HBook {
-  HBook(this.id, this.name, this.ben, this.ara, this.sections);
-  final String id, name, ben, ara;
+  HBook(this.id, this.name, this.ben, this.ara, this.sections, this.arName);
+  final String id, name, ben, ara, arName;
   final int sections;
 }
 
@@ -40,13 +40,57 @@ Future<void> _saveName(String ben, int n, String name) async {
 List<HBook> _books(RemoteHub hub) => ((hub.config['hadithBooks'] as List?) ?? [])
     .whereType<Map>()
     .where((m) => '${m['ben'] ?? ''}'.isNotEmpty)
-    .map((m) => HBook('${m['id'] ?? m['ben']}', '${m['name'] ?? m['ben']}', '${m['ben']}', '${m['ara'] ?? ''}', int.tryParse('${m['sections'] ?? ''}') ?? 0))
+    .map((m) => HBook('${m['id'] ?? m['ben']}', '${m['name'] ?? m['ben']}', '${m['ben']}', '${m['ara'] ?? ''}', int.tryParse('${m['sections'] ?? ''}') ?? 0, '${m['arName'] ?? ''}'))
     .toList();
 
 String _base(RemoteHub hub) =>
     (hub.sub('hadithApi')['baseUrl'] ?? 'https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1') as String;
 
 String _url(String base, String ed, int n) => '$base/editions/$ed/sections/$n.min.json';
+
+/// ওপরের নেভিগেশন: বই › অধ্যায়, সাথে ফেরার বোতাম
+class _Crumb extends StatelessWidget {
+  const _Crumb({required this.book, this.chapter});
+  final HBook book;
+  final String? chapter;
+  @override
+  Widget build(BuildContext context) {
+    final nav = Navigator.of(context);
+    Widget btn(String label, VoidCallback f) => Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: ActionChip(
+            avatar: const Icon(Icons.arrow_back_rounded, size: 16),
+            label: Text(label, style: const TextStyle(fontSize: 12.5)),
+            onPressed: f,
+          ),
+        );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(children: [
+            if (chapter != null) btn('অধ্যায় তালিকায় ফিরুন', () => nav.pop()),
+            btn('বই তালিকায় ফিরুন', () => nav.popUntil((r) => r.settings.name == 'hbooks' || r.isFirst)),
+          ]),
+        ),
+        const SizedBox(height: 6),
+        Row(children: [
+          Icon(Icons.auto_stories_rounded, size: 16, color: context.accent),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              chapter == null ? book.name : '${book.name}  ›  $chapter',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: context.accent),
+            ),
+          ),
+        ]),
+      ]),
+    );
+  }
+}
 
 class BooksEntryCard extends StatelessWidget {
   const BooksEntryCard({super.key});
@@ -59,7 +103,7 @@ class BooksEntryCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
       child: SoftCard(
         child: InkWell(
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BooksScreen())),
+          onTap: () => Navigator.push(context, MaterialPageRoute(settings: const RouteSettings(name: 'hbooks'), builder: (_) => const BooksScreen())),
           child: Row(children: [
             const IconBadge(Icons.menu_book_rounded),
             const SizedBox(width: 12),
@@ -87,19 +131,34 @@ class BooksScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          for (final b in books)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: SoftCard(
-                child: ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const IconBadge(Icons.auto_stories_rounded),
-                  title: Text(b.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SectionsScreen(book: b))),
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 1.35,
+            children: [
+              for (final b in books)
+                SoftCard(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SectionsScreen(book: b))),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (b.arName.isNotEmpty)
+                          Align(alignment: Alignment.centerRight, child: Text(b.arName, textDirection: TextDirection.rtl, style: arabicStyle(18, color: context.accent))),
+                        const Spacer(),
+                        Text(b.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                        if (b.sections > 0) Text('${b.sections}টি অধ্যায়', style: TextStyle(fontSize: 12, color: context.softText)),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            ),
+            ],
+          ),
           Padding(
             padding: const EdgeInsets.all(8),
             child: Text('ডেটা: hadith-api (ওপেন সোর্স)। অধ্যায় প্রথমবার খুললে ইন্টারনেট লাগে, পরে অফলাইনেও চলে।',
@@ -137,7 +196,9 @@ class _SectionsScreenState extends State<SectionsScreen> {
     final count = widget.book.sections > 0 ? widget.book.sections : 1;
     return Scaffold(
       appBar: AppBar(title: Text(widget.book.name)),
-      body: ListView.builder(
+      body: Column(children: [
+        _Crumb(book: widget.book),
+        Expanded(child: ListView.builder(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         itemCount: count,
         itemBuilder: (_, i) {
@@ -160,7 +221,8 @@ class _SectionsScreenState extends State<SectionsScreen> {
             ),
           );
         },
-      ),
+      )),
+      ]),
     );
   }
 }
@@ -178,6 +240,7 @@ class _HadithListScreenState extends State<HadithListScreen> {
   List<Map<String, dynamic>>? _items;
   String? _err;
   dynamic _meta;
+  String _q = '';
 
   @override
   void initState() {
@@ -249,11 +312,36 @@ class _HadithListScreenState extends State<HadithListScreen> {
             )
           : _items == null
               ? const Center(child: CircularProgressIndicator())
-              : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                  itemCount: _items!.length,
-                  itemBuilder: (_, i) => _Card(book: widget.book, h: _items![i]),
-                ),
+              : Builder(builder: (context) {
+                  final shown = _q.isEmpty
+                      ? _items!
+                      : _items!.where((h) => '${h['text']} ${h['_ar']} ${h['hadithnumber']}'.contains(_q)).toList();
+                  return Column(children: [
+                    _Crumb(book: widget.book, chapter: widget.title),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: TextField(
+                        onChanged: (v) => setState(() => _q = v.trim()),
+                        decoration: InputDecoration(
+                          hintText: 'এই অধ্যায়ে সার্চ করুন...',
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          filled: true,
+                          fillColor: context.cardColor,
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: shown.isEmpty
+                          ? const EmptyState(Icons.search_off_rounded, 'কিছু পাওয়া যায়নি।')
+                          : ListView.builder(
+                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                              itemCount: shown.length,
+                              itemBuilder: (_, i) => _Card(book: widget.book, h: shown[i]),
+                            ),
+                    ),
+                  ]);
+                }),
     );
   }
 }
@@ -285,6 +373,11 @@ class _Card extends StatelessWidget {
           Text(text, style: const TextStyle(fontSize: 15.5, height: 1.85)),
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(color: context.accent.withOpacity(0.15), borderRadius: BorderRadius.circular(8)),
+              child: Text('#$num', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: context.accent)),
+            ),
             Text(source, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: context.accent)),
             for (final g in grades)
               Container(
