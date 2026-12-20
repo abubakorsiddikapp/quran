@@ -110,7 +110,11 @@ class _SectionsScreenState extends State<SectionsScreen> {
     try {
       final hub = context.read<RemoteHub>();
       final d = await QuranService.instance.fetchJsonCached('hd_${widget.book.ben}_1.json', _url(_base(hub), widget.book.ben, 1));
-      final sec = (d is Map ? (d['metadata'] as Map?)?['section'] : null);
+      dynamic sec;
+      if (d is Map) {
+        final md = d['metadata'];
+        if (md is Map) sec = md['section'];
+      }
       final list = <MapEntry<int, String>>[];
       if (sec is Map) {
         sec.forEach((k, v) {
@@ -186,8 +190,12 @@ class _HadithListScreenState extends State<HadithListScreen> {
     _load();
   }
 
-  List<Map<String, dynamic>> _list(dynamic d) =>
-      ((d is Map ? d['hadiths'] : null) as List? ?? const []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+  List<Map<String, dynamic>> _list(dynamic d) {
+    dynamic raw;
+    if (d is Map) raw = d['hadiths'];
+    final l = raw is List ? raw : const [];
+    return l.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+  }
 
   Future<void> _load() async {
     setState(() => _err = null);
