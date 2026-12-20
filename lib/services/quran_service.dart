@@ -105,6 +105,42 @@ class QuranService {
     }
   }
 
+  // ---------- অনুবাদ নির্বাচন: Quran.com থেকে (যেমন তাইসিরুল কুরআন = রিসোর্স 161) ----------
+  Future<List<String>> loadTranslationById(int s, int id, int ayahCount, String base) async {
+    final f = await _file('tr_${id}_$s.json');
+    List<String> out;
+    if (await f.exists()) {
+      out = (jsonDecode(await f.readAsString()) as List).map((e) => '$e').toList();
+    } else {
+      out = [];
+      var page = 1;
+      while (true) {
+        final uri = Uri.parse('$base/verses/by_chapter/$s?translations=$id&fields=verse_key&per_page=50&page=$page');
+        final res = await http.get(uri).timeout(const Duration(seconds: 25));
+        if (res.statusCode != 200) throw Exception('HTTP ${res.statusCode}');
+        final j = jsonDecode(utf8.decode(res.bodyBytes));
+        for (final v in (j['verses'] as List)) {
+          final tr = (v['translations'] as List?) ?? const [];
+          out.add(tr.isEmpty ? '' : _cleanHtml('${tr.first['text'] ?? ''}'));
+        }
+        if (j['pagination']?['next_page'] == null) break;
+        page++;
+      }
+      if (out.length == ayahCount && out.every((e) => e.trim().isNotEmpty)) {
+        await f.writeAsString(jsonEncode(out));
+      }
+    }
+    if (out.length != ayahCount) throw Exception('mismatch');
+    return out;
+  }
+
+  String _cleanHtml(String s) => s
+      .replaceAll(RegExp(r'<sup[^>]*>.*?</sup>', dotAll: true), '')
+      .replaceAll(RegExp(r'<[^>]*>'), '')
+      .replaceAll('&nbsp;', ' ')
+      .replaceAll('&amp;', '&')
+      .trim();
+
   // ---------- বাংলা উচ্চারণ (অ্যাডমিন প্যানেলের URL থেকে; আমরা নিজে তৈরি করি না) ----------
   /// urlTemplate এ {n} = সূরা নম্বর। ফেরত তালিকার দৈর্ঘ্য আয়াত-সংখ্যার সমান না হলে ভুল মিলে যাওয়া এড়াতে বাতিল।
   Future<List<String>> loadTranslit(int s, int ayahCount, Map<String, dynamic> cfg) async {

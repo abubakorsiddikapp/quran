@@ -44,6 +44,13 @@ class AppSettings extends ChangeNotifier {
     _done();
   }
 
+  /// 'taisirul' (Quran.com 161) | 'muhiuddin' (Tanzil)
+  String get trSource => _p.getString('trSource') ?? 'taisirul';
+  set trSource(String v) {
+    _p.setString('trSource', v);
+    _done();
+  }
+
   bool get showTranslit => _p.getBool('showTl') ?? true;
   set showTranslit(bool v) {
     _p.setBool('showTl', v);

@@ -123,6 +123,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             );
           }),
+          tile(Icons.menu_book_rounded, 'অনুবাদের সংস্করণ', s.trSource == 'taisirul' ? 'তাইসিরুল কুরআন' : 'মুহিউদ্দীন খান',
+              trailing: const Icon(Icons.chevron_right_rounded), onTap: () {
+            showModalBottomSheet(
+              context: context,
+              showDragHandle: true,
+              builder: (ctx) => SafeArea(
+                child: ListView(shrinkWrap: true, children: [
+                  for (final o in const [['taisirul', 'তাইসিরুল কুরআন (তাওহীদ পাবলিকেশন্স)'], ['muhiuddin', 'মুহিউদ্দীন খান']])
+                    ListTile(
+                      title: Text(o[1]),
+                      trailing: s.trSource == o[0] ? Icon(Icons.check_circle_rounded, color: ctx.accent) : null,
+                      onTap: () {
+                        s.trSource = o[0];
+                        Navigator.pop(ctx);
+                      },
+                    ),
+                ]),
+              ),
+            );
+          }),
           tile(Icons.translate_rounded, 'বাংলা অনুবাদ', 'প্রতিটি আয়াতের নিচে অনুবাদ দেখান',
               trailing: Switch(value: s.showTranslation, onChanged: (v) => s.showTranslation = v)),
           if (hub.sub('wbw')['enabled'] == true)

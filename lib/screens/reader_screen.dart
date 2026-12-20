@@ -42,6 +42,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
   List<String>? _translit;
   bool _tlTried = false;
   String? _tlError;
+  List<String>? _alt;
+  bool _altTried = false;
 
   @override
   void initState() {
@@ -73,6 +75,18 @@ class _ReaderScreenState extends State<ReaderScreen> {
       if (mounted) {
         setState(() => _error = 'সূরাটি লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।\n(একবার লোড হলে পরে অফলাইনেও পড়া যাবে।)');
       }
+    }
+  }
+
+  Future<void> _loadAlt() async {
+    if (_altTried || _ayahs == null) return;
+    _altTried = true;
+    try {
+      final base = (context.read<RemoteHub>().sub('wbw')['baseUrl'] ?? 'https://api.quran.com/api/v4') as String;
+      final r = await _q.loadTranslationById(widget.surah, 161, _ayahs!.length, base);
+      if (mounted) setState(() => _alt = r);
+    } catch (_) {
+      // না পেলে মুহিউদ্দীন খানের অনুবাদই দেখানো হবে
     }
   }
 
@@ -194,6 +208,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
       });
     }
     if (_ayahs != null && wbwOn && s.showWords && _words == null) _loadWords();
+    if (_ayahs != null && s.trSource == 'taisirul' && _alt == null && !_altTried) _loadAlt();
 
     return Scaffold(
       appBar: AppBar(
@@ -335,6 +350,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
             meta: meta,
             ayah: a,
             words: words,
+            altText: (s.trSource == 'taisirul' && _alt != null && i - 1 < _alt!.length) ? _alt![i - 1] : null,
             translit: (_translit != null && i - 1 < _translit!.length && s.showTranslit) ? _translit![i - 1] : null,
             highlighted: playingThis,
             playing: playingThis && audio.playing,
@@ -390,6 +406,7 @@ class _AyahCard extends StatelessWidget {
     required this.ayah,
     required this.words,
     this.translit,
+    this.altText,
     required this.highlighted,
     required this.playing,
     required this.wordMode,
@@ -403,6 +420,7 @@ class _AyahCard extends StatelessWidget {
   final Ayah ayah;
   final List<WbwWord>? words;
   final String? translit;
+  final String? altText;
   final bool highlighted, playing;
   final VoidCallback onPlay;
 
@@ -410,7 +428,7 @@ class _AyahCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<AppSettings>();
     final marked = s.isBookmarked(surah, ayah.n);
-    final shareText = '${ayah.ar}\n\n${ayah.bn}\n\n— সূরা ${meta.bn} ${bn(surah)}:${bn(ayah.n)}\n${AppInfo.name}';
+    final shareText = '${ayah.ar}\n\n${altText ?? ayah.bn}\n\n— সূরা ${meta.bn} ${bn(surah)}:${bn(ayah.n)}\n${AppInfo.name}';
     return Container(
       decoration: BoxDecoration(
         color: context.cardColor,
@@ -472,7 +490,7 @@ class _AyahCard extends StatelessWidget {
                 color: Brand.gold.withAlpha(context.isDark ? 22 : 28),
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: Text(ayah.bn, style: const TextStyle(fontSize: 16, height: 1.7)),
+              child: Text(altText ?? ayah.bn, style: const TextStyle(fontSize: 16, height: 1.7)),
             ),
           ],
         ],
