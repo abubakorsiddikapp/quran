@@ -22,6 +22,7 @@ final Map<String, dynamic> defaultConfig = {
     'interstitialEvery': 0,
   },
   'wbw': {'enabled': true, 'baseUrl': 'https://api.quran.com/api/v4', 'clientId': '', 'token': ''},
+  'translit': {'enabled': false, 'urlTemplate': ''},
   'reciters': [
     {'id': 'ar.alafasy', 'name': 'মিশারী রাশিদ আল-আফাসী'},
     {'id': 'ar.abdulbasitmurattal', 'name': 'আব্দুল বাসিত আব্দুস সামাদ'},

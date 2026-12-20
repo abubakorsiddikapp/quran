@@ -39,6 +39,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
   int _lastAudioIdx = -1;
   Timer? _debounce;
   bool _wbwTried = false;
+  List<String>? _translit;
+  bool _tlTried = false;
 
   @override
   void initState() {
@@ -65,10 +67,23 @@ class _ReaderScreenState extends State<ReaderScreen> {
       if (!mounted) return;
       setState(() => _ayahs = a);
       _loadWords();
+      _loadTranslit();
     } catch (_) {
       if (mounted) {
         setState(() => _error = 'সূরাটি লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।\n(একবার লোড হলে পরে অফলাইনেও পড়া যাবে।)');
       }
+    }
+  }
+
+  Future<void> _loadTranslit() async {
+    final cfg = context.read<RemoteHub>().sub('translit');
+    if (cfg['enabled'] != true || _translit != null || _tlTried || _ayahs == null) return;
+    _tlTried = true;
+    try {
+      final t = await _q.loadTranslit(widget.surah, _ayahs!.length, cfg);
+      if (mounted) setState(() => _translit = t);
+    } catch (_) {
+      // উচ্চারণ না পেলে অংশটি লুকানো থাকবে
     }
   }
 
@@ -217,6 +232,13 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     onSelected: (v) => s.showWords = v,
                   ),
                 const SizedBox(width: 8),
+                if (_translit != null)
+                  FilterChip(
+                    label: const Text('উচ্চারণ'),
+                    selected: s.showTranslit,
+                    onSelected: (v) => s.showTranslit = v,
+                  ),
+                const SizedBox(width: 8),
                 FilterChip(
                   label: const Text('অনুবাদ'),
                   selected: s.showTranslation,
@@ -306,6 +328,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
             meta: meta,
             ayah: a,
             words: words,
+            translit: (_translit != null && i - 1 < _translit!.length && s.showTranslit) ? _translit![i - 1] : null,
             highlighted: playingThis,
             playing: playingThis && audio.playing,
             wordMode: s.readMode == 'word',
@@ -359,6 +382,7 @@ class _AyahCard extends StatelessWidget {
     required this.meta,
     required this.ayah,
     required this.words,
+    this.translit,
     required this.highlighted,
     required this.playing,
     required this.wordMode,
@@ -371,6 +395,7 @@ class _AyahCard extends StatelessWidget {
   final SurahMeta meta;
   final Ayah ayah;
   final List<WbwWord>? words;
+  final String? translit;
   final bool highlighted, playing;
   final VoidCallback onPlay;
 
@@ -421,6 +446,16 @@ class _AyahCard extends StatelessWidget {
               alignment: Alignment.centerRight,
               child: Text(ayah.ar, textDirection: TextDirection.rtl, textAlign: TextAlign.right, style: arabicStyle(s.arabicSize)),
             ),
+          if (translit != null && translit!.trim().isNotEmpty) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: Text(
+                translit!,
+                style: TextStyle(fontSize: 15, height: 1.7, fontStyle: FontStyle.italic, color: context.softText),
+              ),
+            ),
+          ],
           if (s.showTranslation) ...[
             const SizedBox(height: 10),
             Container(

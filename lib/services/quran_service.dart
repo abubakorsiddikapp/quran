@@ -105,6 +105,59 @@ class QuranService {
     }
   }
 
+  // ---------- বাংলা উচ্চারণ (অ্যাডমিন প্যানেলের URL থেকে; আমরা নিজে তৈরি করি না) ----------
+  /// urlTemplate এ {n} = সূরা নম্বর। ফেরত তালিকার দৈর্ঘ্য আয়াত-সংখ্যার সমান না হলে ভুল মিলে যাওয়া এড়াতে বাতিল।
+  Future<List<String>> loadTranslit(int s, int ayahCount, Map<String, dynamic> cfg) async {
+    final tpl = ((cfg['urlTemplate'] ?? '') as String).trim();
+    if (tpl.isEmpty) throw Exception('no url');
+    final f = await _file('tl_${s}_${tpl.hashCode}.json');
+    dynamic data;
+    if (await f.exists()) {
+      data = jsonDecode(await f.readAsString());
+    } else {
+      final res = await http.get(Uri.parse(tpl.replaceAll('{n}', '$s'))).timeout(const Duration(seconds: 25));
+      if (res.statusCode != 200) throw Exception('HTTP ${res.statusCode}');
+      data = jsonDecode(utf8.decode(res.bodyBytes));
+    }
+    final out = _extractTexts(data);
+    if (out.length != ayahCount) throw Exception('mismatch');
+    if (!await f.exists()) await f.writeAsString(jsonEncode(data));
+    return out;
+  }
+
+  List<String> _extractTexts(dynamic d) {
+    if (d is Map) {
+      for (final k in const ['chapter', 'verses', 'ayahs', 'data', 'result']) {
+        if (d[k] is List || d[k] is Map) {
+          final r = _extractTexts(d[k]);
+          if (r.isNotEmpty) return r;
+        }
+      }
+      for (final v in d.values) {
+        if (v is List) {
+          final r = _extractTexts(v);
+          if (r.isNotEmpty) return r;
+        }
+      }
+      return [];
+    }
+    if (d is List) {
+      final r = <String>[];
+      for (final e in d) {
+        if (e is String) {
+          r.add(e);
+        } else if (e is Map) {
+          final v = e['text'] ?? e['transliteration'] ?? e['uccharon'];
+          r.add(v is String ? v : '');
+        } else {
+          r.add('');
+        }
+      }
+      return r;
+    }
+    return [];
+  }
+
   // ---------- শব্দার্থ (word by word) ----------
   Future<List<List<WbwWord>>> loadWords(int s, Map<String, dynamic> cfg) async {
     final f = await _file('wbw_$s.json');

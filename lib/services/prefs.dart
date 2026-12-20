@@ -44,6 +44,12 @@ class AppSettings extends ChangeNotifier {
     _done();
   }
 
+  bool get showTranslit => _p.getBool('showTl') ?? true;
+  set showTranslit(bool v) {
+    _p.setBool('showTl', v);
+    _done();
+  }
+
   String get reciter => _p.getString('reciter') ?? 'ar.alafasy';
   set reciter(String v) {
     _p.setString('reciter', v);
