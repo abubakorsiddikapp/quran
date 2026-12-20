@@ -41,6 +41,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
   bool _wbwTried = false;
   List<String>? _translit;
   bool _tlTried = false;
+  String? _tlError;
 
   @override
   void initState() {
@@ -82,8 +83,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
     try {
       final t = await _q.loadTranslit(widget.surah, _ayahs!.length, cfg);
       if (mounted) setState(() => _translit = t);
-    } catch (_) {
-      // উচ্চারণ না পেলে অংশটি লুকানো থাকবে
+    } catch (e) {
+      // উচ্চারণ না পেলে অংশটি লুকানো থাকবে; কারণ হেডারে ছোট করে দেখানো হয়
+      if (mounted) setState(() => _tlError = e.toString().replaceAll('Exception: ', ''));
     }
   }
 
@@ -232,6 +234,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     onSelected: (v) => s.showWords = v,
                   ),
                 const SizedBox(width: 8),
+                if (_tlError != null)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Text('উচ্চারণ লোড হয়নি: $_tlError', style: TextStyle(fontSize: 11, color: context.softText)),
+                  ),
                 if (_translit != null)
                   FilterChip(
                     label: const Text('উচ্চারণ'),
