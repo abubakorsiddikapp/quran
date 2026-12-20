@@ -32,7 +32,7 @@ final Map<String, dynamic> defaultConfig = {
     {'id': 'ar.hanirifai', 'name': 'হানি আর-রিফাই'},
     {'id': 'ar.shaatree', 'name': 'আবু বকর আশ-শাতেরী'},
   ],
-  'links': {'playStore': '', 'moreApps': '', 'privacy': '', 'email': ''},
+  'links': {'playStore': '', 'downloadUrl': '', 'moreApps': '', 'privacy': '', 'email': ''},
   'shareText': 'বাংলা অর্থসহ কুরআন, নামাজের সময়, কিবলা ও আরও অনেক কিছু — এই অ্যাপটি ব্যবহার করে দেখুন।',
   'hadithOverrideId': '',
 };
@@ -139,6 +139,9 @@ class RemoteHub extends ChangeNotifier {
   int get latestBuild => ((config['latestBuild'] ?? 0) as num).toInt();
   String get updateUrl => (config['updateUrl'] ?? '') as String;
   String link(String k) => (sub('links')[k] ?? '') as String;
+
+  /// শেয়ারের লিংক: Play Store লিংক থাকলে সেটা, না থাকলে বিকল্প ডাউনলোড লিংক।
+  String get shareLink => link('playStore').isNotEmpty ? link('playStore') : link('downloadUrl');
 
   List<Reciter> get reciters => ((config['reciters'] as List?) ?? [])
       .map((e) => Reciter((e as Map)['id'] as String, e['name'] as String))

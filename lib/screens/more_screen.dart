@@ -53,7 +53,7 @@ class MoreScreen extends StatelessWidget {
           tile(Icons.notifications_rounded, 'নোটিশ', 'নতুন ঘোষণা', () => go(const NoticesScreen())),
           tile(Icons.settings_rounded, 'সেটিংস', 'থিম, ফন্ট, অনুবাদ, আজান', () => go(const SettingsScreen())),
           tile(Icons.share_rounded, 'অ্যাপ শেয়ার করুন', 'সাদকায়ে জারিয়ার নিয়তে বন্ধুদের পাঠান', () {
-            final url = hub.link('playStore');
+            final url = hub.shareLink;
             Share.share('${hub.config['shareText']}${url.isNotEmpty ? '\n$url' : ''}');
           }),
           tile(Icons.mail_rounded, 'মতামত ও সমস্যা জানান', 'আমাদের লিখুন', () => showFeedbackDialog(context)),

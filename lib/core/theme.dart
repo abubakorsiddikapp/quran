@@ -5,7 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 class AppInfo {
   static const name = 'দীন - কুরআন-হাদিস';
   static const nameEn = 'Deen - Quran & Hadith';
-  static const credit = 'Powered by SIDDIK';
+  static const credit = 'Powered by Abu Bakor Siddik';
   static const tagline = 'কুরআন, হাদিস ও দৈনন্দিন ইবাদতের নির্ভরযোগ্য সঙ্গী';
 }
 

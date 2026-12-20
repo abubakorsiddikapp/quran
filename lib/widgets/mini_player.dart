@@ -8,7 +8,8 @@ import '../services/quran_service.dart';
 
 /// তিলাওয়াত চলাকালীন সব স্ক্রিনের নিচে ছোট প্লেয়ার।
 class MiniPlayer extends StatelessWidget {
-  const MiniPlayer({super.key});
+  const MiniPlayer({super.key, this.openOnTap = true});
+  final bool openOnTap;
   @override
   Widget build(BuildContext context) {
     final a = context.watch<AudioController>();
@@ -17,10 +18,12 @@ class MiniPlayer extends StatelessWidget {
     return Material(
       color: context.isDark ? Brand.nightCard : Brand.emerald,
       child: InkWell(
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => ReaderScreen(surah: a.surah!, ayah: a.index + 1)),
-        ),
+        onTap: !openOnTap
+            ? null
+            : () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => ReaderScreen(surah: a.surah!, ayah: a.index < 0 ? 1 : a.index + 1)),
+                ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           child: Row(
@@ -33,7 +36,7 @@ class MiniPlayer extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text('সূরা ${meta.bn}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-                    Text('আয়াত ${bn(a.index + 1)}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                    Text(a.index < 0 ? 'বিসমিল্লাহ' : 'আয়াত ${bn(a.index + 1)}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
                   ],
                 ),
               ),

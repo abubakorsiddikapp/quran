@@ -415,7 +415,7 @@ const controlPage = (root) => configPage(root, {
       { path: 'jummah.title', label: 'শিরোনাম', default: 'আজ পবিত্র জুম্আ' },
       { path: 'jummah.text', label: 'বার্তা', type: 'textarea', default: 'জুম্আর দিনের আমল ও দোয়া করতে ভুলবেন না।' }] },
     { title: 'লিংক ও শেয়ার', fields: [
-      { path: 'links.playStore', label: 'প্লে স্টোরে অ্যাপের লিংক' }, { path: 'links.moreApps', label: '"আরও অ্যাপ" লিংক' },
+      { path: 'links.playStore', label: 'প্লে স্টোরে অ্যাপের লিংক (থাকলে শেয়ারে এটাই যাবে)' }, { path: 'links.downloadUrl', label: 'বিকল্প ডাউনলোড লিংক (প্লে স্টোর লিংক খালি থাকলে শেয়ারে যাবে)' }, { path: 'links.moreApps', label: '"আরও অ্যাপ" লিংক' },
       { path: 'links.privacy', label: 'প্রাইভেসি পলিসির লিংক' }, { path: 'links.email', label: 'যোগাযোগের ইমেইল' },
       { path: 'shareText', label: 'শেয়ার করার বার্তা', type: 'textarea' }] },
     { title: 'আজকের হাদিস', fields: [

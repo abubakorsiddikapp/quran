@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:just_audio/just_audio.dart';
 import 'package:provider/provider.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:share_plus/share_plus.dart';
@@ -14,6 +15,7 @@ import '../services/prefs.dart';
 import '../services/quran_service.dart';
 import '../services/remote.dart';
 import '../widgets/common.dart';
+import '../widgets/mini_player.dart';
 
 class ReaderScreen extends StatefulWidget {
   const ReaderScreen({super.key, required this.surah, this.ayah});
@@ -105,7 +107,20 @@ class _ReaderScreenState extends State<ReaderScreen> {
     }
     try {
       final urls = await _q.loadAudio(widget.surah, s.reciter);
-      await audio.playSurah(widget.surah, urls, start: zeroIndex);
+      String? bis;
+      if (widget.surah != 1 && widget.surah != 9) {
+        // সূরা ফাতিহার ১ম আয়াতই বিসমিল্লাহ — একই ক্বারীর সেই অডিও শুরুতে বাজানো হয়
+        try {
+          bis = (await _q.loadAudio(1, s.reciter)).first;
+        } catch (_) {}
+      }
+      final hub = context.read<RemoteHub>();
+      var reciterName = '';
+      for (final r in hub.reciters) {
+        if (r.id == s.reciter) reciterName = r.name;
+      }
+      await audio.playSurah(widget.surah, urls,
+          start: zeroIndex, bismillahUrl: bis, surahName: meta.bn, reciterName: reciterName);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -176,6 +191,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
           IconButton(tooltip: 'ক্বারী', onPressed: _pickReciter, icon: const Icon(Icons.headphones_rounded)),
         ],
       ),
+      bottomNavigationBar: const MiniPlayer(openOnTap: false),
       body: Column(
         children: [
           SingleChildScrollView(
@@ -183,6 +199,16 @@ class _ReaderScreenState extends State<ReaderScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: Row(
               children: [
+                for (final m in const [['ayah', 'আয়াত'], ['word', 'শব্দ'], ['page', 'পাঠ']])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      label: Text(m[1]),
+                      selected: s.readMode == m[0],
+                      onSelected: (_) => s.readMode = m[0],
+                    ),
+                  ),
+                const SizedBox(width: 4),
                 if (wbwOn)
                   FilterChip(
                     label: const Text('শব্দার্থ'),
@@ -230,6 +256,37 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final ayahs = _ayahs!;
     final start = (widget.ayah ?? 1).clamp(1, ayahs.length);
 
+    if (s.readMode == 'page') {
+      final spans = <InlineSpan>[];
+      for (final a in ayahs) {
+        spans.add(TextSpan(text: '${a.ar} '));
+        spans.add(TextSpan(
+          text: '\uFD3F${_arDigits(a.n)}\uFD3E ',
+          style: const TextStyle(color: Brand.goldDeep, fontWeight: FontWeight.w700),
+        ));
+      }
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          _header(context, audio),
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
+            decoration: BoxDecoration(
+              color: context.cardColor,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: Brand.gold.withAlpha(90)),
+            ),
+            child: Text.rich(
+              TextSpan(children: spans),
+              textDirection: TextDirection.rtl,
+              textAlign: TextAlign.justify,
+              style: arabicStyle(s.arabicSize).copyWith(height: 2.3),
+            ),
+          ),
+        ],
+      );
+    }
+
     return ScrollablePositionedList.builder(
       itemScrollController: _scroll,
       itemPositionsListener: _positions,
@@ -250,6 +307,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
             words: words,
             highlighted: playingThis,
             playing: playingThis && audio.playing,
+            wordMode: s.readMode == 'word',
+            player: audio.player,
             onPlay: () => _play(i - 1),
           ),
         );
@@ -262,7 +321,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(gradient: Brand.heroGradient, borderRadius: BorderRadius.circular(24)),
+      decoration: BoxDecoration(
+        gradient: Brand.heroGradient,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: (audio.isActive(widget.surah) && audio.index < 0) ? Brand.gold : Colors.transparent, width: 2),
+      ),
       child: Column(
         children: [
           Text(meta.ar, style: arabicStyle(34, color: Brand.gold).copyWith(height: 1.4)),
@@ -295,8 +358,12 @@ class _AyahCard extends StatelessWidget {
     required this.words,
     required this.highlighted,
     required this.playing,
+    required this.wordMode,
+    required this.player,
     required this.onPlay,
   });
+  final bool wordMode;
+  final AudioPlayer player;
   final int surah;
   final SurahMeta meta;
   final Ayah ayah;
@@ -344,25 +411,8 @@ class _AyahCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          if (words != null && words!.isNotEmpty)
-            Directionality(
-              textDirection: TextDirection.rtl,
-              child: Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 14,
-                runSpacing: 10,
-                children: [
-                  for (final w in words!)
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(w.ar, style: arabicStyle(s.arabicSize * 0.78).copyWith(height: 1.7)),
-                        Text(w.meaning, style: TextStyle(fontSize: 11.5, color: context.softText)),
-                      ],
-                    ),
-                ],
-              ),
-            )
+          if (wordMode || (words != null && words!.isNotEmpty))
+            _wordsView(context, s)
           else
             Align(
               alignment: Alignment.centerRight,
@@ -384,4 +434,89 @@ class _AyahCard extends StatelessWidget {
       ),
     );
   }
+
+  /// শব্দ ধরে দেখানো; তিলাওয়াত চলার সময় (শব্দ-মোডে) বর্তমান শব্দ হাইলাইট হয়।
+  /// সময়: আয়াতের অডিও-দৈর্ঘ্য শব্দের অক্ষর-সংখ্যা অনুপাতে ভাগ করা হয় (আনুমানিক)।
+  Widget _wordsView(BuildContext context, AppSettings s) {
+    final tokens = <String>[];
+    final meanings = <String>[];
+    if (words != null && words!.isNotEmpty) {
+      for (final w in words!) {
+        tokens.add(w.ar);
+        meanings.add(w.meaning);
+      }
+    } else {
+      for (final t in ayah.ar.split(RegExp(r'\s+'))) {
+        if (t.trim().isEmpty) continue;
+        tokens.add(t);
+        meanings.add('');
+      }
+    }
+    final showMeaning = words != null && words!.isNotEmpty && s.showWords;
+
+    Widget make(int active) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              for (var i = 0; i < tokens.length; i++)
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: i == active ? Brand.gold.withAlpha(110) : Colors.transparent,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(tokens[i], style: arabicStyle(s.arabicSize * (showMeaning ? 0.78 : 0.95)).copyWith(height: 1.7)),
+                      if (showMeaning) Text(meanings[i], style: TextStyle(fontSize: 11.5, color: context.softText)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        );
+
+    if (!(wordMode && highlighted && playing)) return make(-1);
+    final weights = [for (final t in tokens) _weight(t)];
+    final total = weights.fold<int>(0, (a, b) => a + b);
+    return StreamBuilder<Duration>(
+      stream: player.positionStream,
+      builder: (context, snap) {
+        final d = player.duration;
+        if (d == null || d.inMilliseconds == 0 || total == 0) return make(-1);
+        final frac = ((snap.data ?? Duration.zero).inMilliseconds / d.inMilliseconds).clamp(0.0, 0.999);
+        final target = frac * total;
+        var acc = 0;
+        var idx = tokens.length - 1;
+        for (var i = 0; i < weights.length; i++) {
+          acc += weights[i];
+          if (target < acc) {
+            idx = i;
+            break;
+          }
+        }
+        return make(idx);
+      },
+    );
+  }
+
+  static int _weight(String t) {
+    // হরকত/চিহ্ন বাদ দিয়ে শুধু অক্ষর গোনা
+    var n = 0;
+    for (final r in t.runes) {
+      final skip = (r >= 0x064B && r <= 0x065F) || r == 0x0670 || (r >= 0x06D6 && r <= 0x06ED);
+      if (!skip) n++;
+    }
+    return n < 1 ? 1 : n;
+  }
+}
+
+String _arDigits(int n) {
+  const d = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+  return n.toString().split('').map((c) => d[int.parse(c)]).join();
 }

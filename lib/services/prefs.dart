@@ -25,6 +25,13 @@ class AppSettings extends ChangeNotifier {
     _done();
   }
 
+  /// পাঠের ধরন: ayah (আয়াত হাইলাইট) | word (শব্দ হাইলাইট) | page (আলাদা পাঠের পাতা)
+  String get readMode => _p.getString('readMode') ?? 'ayah';
+  set readMode(String v) {
+    _p.setString('readMode', v);
+    notifyListeners();
+  }
+
   bool get showTranslation => _p.getBool('showTr') ?? true;
   set showTranslation(bool v) {
     _p.setBool('showTr', v);

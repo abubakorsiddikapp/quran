@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:just_audio_background/just_audio_background.dart';
 import 'package:provider/provider.dart';
 import 'app.dart';
 import 'services/ads.dart';
@@ -11,6 +12,13 @@ import 'services/remote.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await JustAudioBackground.init(
+      androidNotificationChannelId: 'com.siddik.quran.audio',
+      androidNotificationChannelName: 'তিলাওয়াত',
+      androidNotificationOngoing: true,
+    );
+  } catch (_) {}
   final settings = await AppSettings.load();
   await Boot.init();
   await QuranService.instance.loadMeta();

@@ -197,7 +197,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SectionTitle('সহায়তা'),
           tile(Icons.share_rounded, 'অ্যাপ শেয়ার করুন', 'সাদকায়ে জারিয়ার নিয়তে বন্ধুদের পাঠান', onTap: () {
-            final url = hub.link('playStore');
+            final url = hub.shareLink;
             Share.share('${hub.config['shareText']}${url.isNotEmpty ? '\n$url' : ''}');
           }),
           if (hub.link('playStore').isNotEmpty)

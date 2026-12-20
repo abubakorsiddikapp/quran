@@ -18,6 +18,7 @@ class _QuranListScreenState extends State<QuranListScreen> with SingleTickerProv
   late final TabController _tab = TabController(length: 3, vsync: this);
   String _q = '';
   String _type = 'all'; // all | M | D
+  bool _searching = false;
 
   @override
   void dispose() {
@@ -31,44 +32,61 @@ class _QuranListScreenState extends State<QuranListScreen> with SingleTickerProv
     final q = QuranService.instance;
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('আল-কুরআন'),
-            Text('সূরা সূচি', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: context.softText)),
-          ],
+        toolbarHeight: 52,
+        titleSpacing: 16,
+        title: _searching
+            ? TextField(
+                autofocus: true,
+                onChanged: (v) => setState(() => _q = v.trim()),
+                decoration: const InputDecoration(
+                  hintText: 'সূরার নাম বা নম্বর...',
+                  border: InputBorder.none,
+                  isDense: true,
+                ),
+              )
+            : const Text('আল-কুরআন', style: TextStyle(fontSize: 19)),
+        actions: [
+          IconButton(
+            tooltip: _searching ? 'বন্ধ' : 'খুঁজুন',
+            iconSize: 22,
+            visualDensity: VisualDensity.compact,
+            onPressed: () => setState(() {
+              _searching = !_searching;
+              if (!_searching) _q = '';
+            }),
+            icon: Icon(_searching ? Icons.close_rounded : Icons.search_rounded),
+          ),
+          PopupMenuButton<String>(
+            tooltip: 'ফিল্টার',
+            icon: Icon(Icons.filter_list_rounded, color: _type == 'all' ? null : Brand.gold),
+            onSelected: (v) => setState(() => _type = v),
+            itemBuilder: (_) => [
+              CheckedPopupMenuItem(value: 'all', checked: _type == 'all', child: const Text('সকল সূরা')),
+              CheckedPopupMenuItem(value: 'M', checked: _type == 'M', child: const Text('মাক্কী')),
+              CheckedPopupMenuItem(value: 'D', checked: _type == 'D', child: const Text('মাদানী')),
+            ],
+          ),
+          const SizedBox(width: 4),
+        ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(40),
+          child: SizedBox(
+            height: 40,
+            child: TabBar(
+              controller: _tab,
+              dividerColor: Colors.transparent,
+              labelStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              tabs: const [Tab(height: 38, text: 'সূরা'), Tab(height: 38, text: 'পারা'), Tab(height: 38, text: 'বুকমার্ক')],
+            ),
+          ),
         ),
       ),
-      body: Column(
+      body: TabBarView(
+        controller: _tab,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: TextField(
-              onChanged: (v) => setState(() => _q = v.trim()),
-              decoration: InputDecoration(
-                hintText: 'সূরার নাম বা নম্বর খুঁজুন...',
-                prefixIcon: const Icon(Icons.search_rounded),
-                filled: true,
-                fillColor: context.cardColor,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
-              ),
-            ),
-          ),
-          TabBar(
-            controller: _tab,
-            dividerColor: Colors.transparent,
-            tabs: const [Tab(text: 'সূরা'), Tab(text: 'পারা'), Tab(text: 'বুকমার্ক')],
-          ),
-          Expanded(
-            child: TabBarView(
-              controller: _tab,
-              children: [
-                _surahList(context, s, q),
-                _juzList(context, q),
-                _bookmarks(context, s, q),
-              ],
-            ),
-          ),
+          _surahList(context, s, q),
+          _juzList(context, q),
+          _bookmarks(context, s, q),
         ],
       ),
     );
@@ -81,21 +99,8 @@ class _QuranListScreenState extends State<QuranListScreen> with SingleTickerProv
       if (_q.isEmpty) return true;
       return m.bn.contains(_q) || m.ar.contains(_q) || m.meaning.contains(_q) || m.n.toString() == _q || bn(m.n) == _q;
     }).toList();
-    final mCount = q.surahs.where((m) => m.meccan).length;
     return Column(
       children: [
-        SizedBox(
-          height: 44,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            children: [
-              _chip('সকল সূরা', 'all'),
-              _chip('মাক্কী (${bn(mCount)})', 'M'),
-              _chip('মাদানী (${bn(q.surahs.length - mCount)})', 'D'),
-            ],
-          ),
-        ),
         Expanded(
           child: ListView.builder(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),

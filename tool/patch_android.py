@@ -27,12 +27,31 @@ def patch_manifest():
         "android.permission.RECEIVE_BOOT_COMPLETED",
         "android.permission.VIBRATE",
         "android.permission.WAKE_LOCK",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
     ]
     add = "".join(f'    <uses-permission android:name="{n}"/>\n' for n in perms if n not in x)
     if add:
         x = re.sub(r"(<manifest[^>]*>\s*)", lambda m: m.group(1) + "\n" + add, x, count=1)
 
     x = re.sub(r'android:label="[^"]*"', f'android:label="{APP_NAME}"', x, count=1)
+
+    if "com.ryanheise.audioservice.AudioService" not in x:
+        audio = (
+            '        <service android:name="com.ryanheise.audioservice.AudioService" android:foregroundServiceType="mediaPlayback" android:exported="true" tools:ignore="Instantiatable">\n'
+            '            <intent-filter>\n'
+            '                <action android:name="android.media.browse.MediaBrowserService"/>\n'
+            '            </intent-filter>\n'
+            '        </service>\n'
+            '        <receiver android:name="com.ryanheise.audioservice.MediaButtonReceiver" android:exported="true" tools:ignore="Instantiatable">\n'
+            '            <intent-filter>\n'
+            '                <action android:name="android.intent.action.MEDIA_BUTTON"/>\n'
+            '            </intent-filter>\n'
+            '        </receiver>\n'
+        )
+        if "xmlns:tools" not in x:
+            x = x.replace("<manifest ", '<manifest xmlns:tools="http://schemas.android.com/tools" ', 1)
+        x = re.sub(r"(<application[^>]*>\s*)", lambda m: m.group(1) + "\n" + audio, x, count=1)
 
     if "com.google.android.gms.ads.APPLICATION_ID" not in x:
         meta = f'        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="{ADMOB}"/>\n'
@@ -50,6 +69,23 @@ def patch_manifest():
         x = re.sub(r"(<application[^>]*>\s*)", lambda m: m.group(1) + "\n" + meta + receivers, x, count=1)
     p.write_text(x, encoding="utf-8")
     print("manifest patched")
+
+
+def patch_main_activity():
+    """just_audio_background: MainActivity কে AudioServiceActivity বানানো (নোটিফিকেশন কন্ট্রোলের জন্য)।"""
+    for f in (ANDROID / "app/src/main").rglob("MainActivity.*"):
+        t = f.read_text(encoding="utf-8")
+        if "AudioServiceActivity" in t:
+            return
+        if f.suffix == ".kt":
+            t = t.replace("import io.flutter.embedding.android.FlutterActivity", "import com.ryanheise.audioservice.AudioServiceActivity")
+            t = t.replace(": FlutterActivity()", ": AudioServiceActivity()")
+        elif f.suffix == ".java":
+            t = t.replace("import io.flutter.embedding.android.FlutterActivity;", "import com.ryanheise.audioservice.AudioServiceActivity;")
+            t = t.replace("extends FlutterActivity", "extends AudioServiceActivity")
+        f.write_text(t, encoding="utf-8")
+        print(f.name, "patched")
+        return
 
 
 def patch_gradle():
@@ -168,5 +204,6 @@ def patch_root_gradle():
 
 if __name__ == "__main__":
     patch_manifest()
+    patch_main_activity()
     patch_gradle()
     patch_root_gradle()

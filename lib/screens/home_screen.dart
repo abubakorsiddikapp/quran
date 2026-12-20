@@ -550,7 +550,7 @@ class _AppDrawer extends StatelessWidget {
           item(Icons.notifications_rounded, 'নোটিশ', 'নতুন ঘোষণা', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NoticesScreen()))),
           const Divider(),
           item(Icons.share_rounded, 'অ্যাপ শেয়ার করুন', 'সাদকায়ে জারিয়ার নিয়তে বন্ধুদের পাঠান', () {
-            final url = hub.link('playStore');
+            final url = hub.shareLink;
             Share.share('${hub.config['shareText']}${url.isNotEmpty ? '\n$url' : ''}');
           }),
           if (hub.link('playStore').isNotEmpty)
