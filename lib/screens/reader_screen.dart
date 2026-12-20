@@ -463,7 +463,7 @@ class _AyahCard extends StatelessWidget {
             children: [
               for (var i = 0; i < tokens.length; i++)
                 AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
+                  duration: const Duration(milliseconds: 60),
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
                     color: i == active ? Brand.gold.withAlpha(110) : Colors.transparent,
@@ -485,11 +485,13 @@ class _AyahCard extends StatelessWidget {
     final weights = [for (final t in tokens) _weight(t)];
     final total = weights.fold<int>(0, (a, b) => a + b);
     return StreamBuilder<Duration>(
-      stream: player.positionStream,
+      stream: player.createPositionStream(minPeriod: const Duration(milliseconds: 30), maxPeriod: const Duration(milliseconds: 60)),
       builder: (context, snap) {
         final d = player.duration;
         if (d == null || d.inMilliseconds == 0 || total == 0) return make(-1);
-        final frac = ((snap.data ?? Duration.zero).inMilliseconds / d.inMilliseconds).clamp(0.0, 0.999);
+        // সামান্য এগিয়ে ধরা (+১২০ms) এবং শেষের নীরবতা (~৩৫০ms) বাদ — যাতে হাইলাইট পিছিয়ে না পড়ে
+        final spoken = (d.inMilliseconds - 350).clamp(300, d.inMilliseconds);
+        final frac = (((snap.data ?? Duration.zero).inMilliseconds + 120) / spoken).clamp(0.0, 0.999);
         final target = frac * total;
         var acc = 0;
         var idx = tokens.length - 1;
