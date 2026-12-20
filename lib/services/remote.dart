@@ -23,6 +23,11 @@ final Map<String, dynamic> defaultConfig = {
   },
   'wbw': {'enabled': true, 'baseUrl': 'https://api.quran.com/api/v4', 'clientId': '', 'token': ''},
   'translit': {'enabled': false, 'urlTemplate': ''},
+  'hadithApi': {'baseUrl': 'https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1'},
+  'hadithBooks': [
+    {'id': 'bukhari', 'name': 'সহীহ বুখারী', 'ben': 'ben-bukhari', 'ara': 'ara-bukhari'},
+    {'id': 'muslim', 'name': 'সহীহ মুসলিম', 'ben': 'ben-muslim', 'ara': 'ara-muslim'},
+  ],
   'reciters': [
     {'id': 'ar.alafasy', 'name': 'মিশারী রাশিদ আল-আফাসী'},
     {'id': 'ar.abdulbasitmurattal', 'name': 'আব্দুল বাসিত আব্দুস সামাদ'},

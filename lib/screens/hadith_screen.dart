@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 import '../core/theme.dart';
 import '../services/remote.dart';
 import '../widgets/common.dart';
+import 'hadith_books_screen.dart';
 
 /// হাদিস লাইব্রেরি — এডমিন প্যানেলে যাচাইকৃত সূত্রসহ যুক্ত করা হাদিস।
 /// (পূর্ণ সংকলন ডেটা যাচাই ও লাইসেন্স দেখে পরবর্তী ধাপে যুক্ত হবে।)
@@ -34,7 +35,9 @@ class _HadithScreenState extends State<HadithScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('হাদিস')),
-      body: !hub.enabled
+      body: Column(children: [
+        const BooksEntryCard(),
+        Expanded(child: !hub.enabled
           ? const EmptyState(Icons.cloud_off_rounded, 'হাদিস দেখতে Firebase সংযোগ দরকার।')
           : all.isEmpty
               ? const EmptyState(Icons.auto_stories_rounded, 'হাদিস শীঘ্রই যুক্ত হবে।')
@@ -82,7 +85,8 @@ class _HadithScreenState extends State<HadithScreen> {
                             ),
                     ),
                   ],
-                ),
+                )),
+      ]),
     );
   }
 }

@@ -162,14 +162,25 @@ class QuranService {
   }
 
   /// লিংক 404 হলে বিকল্প রূপ চেষ্টা: সংস্করণ-ট্যাগ (@1) বাদ দিয়ে, তারপর .min বাদ দিয়ে।
+  /// অন্য সার্ভিসের জন্য: ক্যাশসহ JSON আনা।
+  Future<dynamic> fetchJsonCached(String cacheName, String url) async {
+    final f = await _file(cacheName);
+    if (await f.exists()) return jsonDecode(await f.readAsString());
+    final res = await _getWithFallback(url);
+    final body = utf8.decode(res.bodyBytes);
+    final data = jsonDecode(body);
+    await f.writeAsString(body);
+    return data;
+  }
+
   Future<http.Response> _getWithFallback(String url) async {
     final tries = <String>{url, url.replaceFirst(RegExp(r'@[^/]+/'), '/'), url.replaceFirst('.min.json', '.json'),
       url.replaceFirst(RegExp(r'@[^/]+/'), '/').replaceFirst('.min.json', '.json')}.toList();
     // jsDelivr বড় রিপো (৫০MB+) দেয় না — তাই GitHub raw দিয়েও চেষ্টা
-    final m = RegExp(r'cdn\.jsdelivr\.net/gh/([^/]+)/([^/@]+)(?:@[^/]+)?/(.+)$').firstMatch(url);
+    final m = RegExp(r'cdn\.jsdelivr\.net/gh/([^/]+)/([^/@]+)(?:@([^/]+))?/(.+)$').firstMatch(url);
     if (m != null) {
-      for (final br in const ['main', 'master']) {
-        final raw = 'https://raw.githubusercontent.com/${m[1]}/${m[2]}/$br/${m[3]}';
+      for (final br in [if (m[3] != null) m[3]!, 'main', 'master']) {
+        final raw = 'https://raw.githubusercontent.com/${m[1]}/${m[2]}/$br/${m[4]}';
         tries.add(raw);
         tries.add(raw.replaceFirst('.min.json', '.json'));
       }
