@@ -92,6 +92,37 @@ class _Crumb extends StatelessWidget {
   }
 }
 
+/// হাদিসের টেক্সট সাজানো: রাবী (সোনালি ব্যাকগ্রাউন্ড), সূত্র/তথ্যসূত্র (সবুজ), "আল্লাহর রাসূল" (গোলাপি)।
+/// শুধু রঙ বসে; টেক্সট বদলায় না।
+InlineSpan richHadith(BuildContext context, String text) {
+  const base = TextStyle(fontSize: 15.5, height: 1.9);
+  final green = context.isDark ? const Color(0xFF3DDC97) : const Color(0xFF0B7A55);
+  final pink = context.isDark ? const Color(0xFFFF9AA2) : const Color(0xFFC2185B);
+  final re = RegExp(
+      r'^[^।\n]{1,80}?(?= হতে (?:বর্ণিত|বর্ণনা))'
+      r'|\([^()]*(?:আধুনিক প্রকাশনী|ইসলামিক ফাউন্ডেশন|মুসলিম|আহমাদ|হাঃ|বুখারী)[^()]*\)'
+      r'|\([০-৯0-9][০-৯0-9, ।\-]{2,}\)'
+      r'|আল্লাহ্?র রাসূল');
+  final spans = <TextSpan>[];
+  var last = 0;
+  for (final m in re.allMatches(text)) {
+    if (m.start > last) spans.add(TextSpan(text: text.substring(last, m.start)));
+    final s = m.group(0)!;
+    TextStyle st;
+    if (m.start == 0 && !s.startsWith('(') && !s.startsWith('আল্লাহ')) {
+      st = TextStyle(fontWeight: FontWeight.w800, backgroundColor: context.accent.withOpacity(0.16));
+    } else if (s.startsWith('(')) {
+      st = TextStyle(color: green, fontWeight: FontWeight.w700, fontSize: 14);
+    } else {
+      st = TextStyle(color: pink, fontWeight: FontWeight.w700);
+    }
+    spans.add(TextSpan(text: s, style: st));
+    last = m.end;
+  }
+  if (last < text.length) spans.add(TextSpan(text: text.substring(last)));
+  return TextSpan(style: base, children: spans);
+}
+
 class BooksEntryCard extends StatelessWidget {
   const BooksEntryCard({super.key});
   @override
@@ -370,7 +401,7 @@ class _Card extends StatelessWidget {
             Align(alignment: Alignment.centerRight, child: Text(ar, textDirection: TextDirection.rtl, style: arabicStyle(21))),
             const SizedBox(height: 10),
           ],
-          Text(text, style: const TextStyle(fontSize: 15.5, height: 1.85)),
+          Text.rich(richHadith(context, text)),
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
             Container(
