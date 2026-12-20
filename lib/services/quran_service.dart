@@ -129,6 +129,15 @@ class QuranService {
   Future<http.Response> _getWithFallback(String url) async {
     final tries = <String>{url, url.replaceFirst(RegExp(r'@[^/]+/'), '/'), url.replaceFirst('.min.json', '.json'),
       url.replaceFirst(RegExp(r'@[^/]+/'), '/').replaceFirst('.min.json', '.json')}.toList();
+    // jsDelivr বড় রিপো (৫০MB+) দেয় না — তাই GitHub raw দিয়েও চেষ্টা
+    final m = RegExp(r'cdn\.jsdelivr\.net/gh/([^/]+)/([^/@]+)(?:@[^/]+)?/(.+)$').firstMatch(url);
+    if (m != null) {
+      for (final br in const ['main', 'master']) {
+        final raw = 'https://raw.githubusercontent.com/${m[1]}/${m[2]}/$br/${m[3]}';
+        tries.add(raw);
+        tries.add(raw.replaceFirst('.min.json', '.json'));
+      }
+    }
     Object? last;
     for (final u in tries) {
       try {
