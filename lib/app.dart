@@ -113,7 +113,12 @@ class Shell extends StatelessWidget {
   Widget build(BuildContext context) {
     return ValueListenableBuilder<int>(
       valueListenable: appTab,
-      builder: (context, tab, _) => Scaffold(
+      builder: (context, tab, _) => PopScope(
+        canPop: tab == 0,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) appTab.value = 0; // অন্য ট্যাব থেকে ব্যাক করলে হোমে ফেরা
+        },
+        child: Scaffold(
         body: Column(
           children: [
             Expanded(child: IndexedStack(index: tab, children: _screens)),
@@ -134,7 +139,7 @@ class Shell extends StatelessWidget {
             NavigationDestination(icon: Icon(Icons.apps_outlined), selectedIcon: Icon(Icons.apps_rounded), label: 'আরও'),
           ],
         )),
-      ),
+      )),
     );
   }
 }
