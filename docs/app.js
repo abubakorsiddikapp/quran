@@ -451,7 +451,8 @@ const controlPage = (root) => configPage(root, {
     { title: 'হাদিস গ্রন্থ', note: 'বই JSON: [{"id":"bukhari","name":"সহীহ বুখারী","ben":"ben-bukhari","ara":"ara-bukhari","sections":97}] — sections = অধ্যায় সংখ্যা; ben/ara হলো hadith-api এর এডিশন নাম। বই যোগ করার আগে লাইসেন্স ও অনুবাদ যাচাই করুন।', fields: [
       { path: 'hadithApi.baseUrl', label: 'ডেটা ঠিকানা (base URL)', default: 'https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1' },
       { path: 'hadithBooks', label: 'বই (JSON)', type: 'textarea', rows: 8, json: true, default: [
-        { id: 'bukhari', name: 'সহীহ বুখারী', ben: 'ben-bukhari', ara: 'ara-bukhari', sections: 97, arName: 'صحيح البخاري' }, { id: 'muslim', name: 'সহীহ মুসলিম', ben: 'ben-muslim', ara: 'ara-muslim', sections: 56, arName: 'صحيح مسلم' }] }] },
+        { id: 'bukhari', name: 'সহীহ বুখারী', ben: 'ben-bukhari', ara: 'ara-bukhari', sections: 97, arName: 'صحيح البخاري' }, { id: 'muslim', name: 'সহীহ মুসলিম', ben: 'ben-muslim', ara: 'ara-muslim', sections: 56, arName: 'صحيح مسلم' },
+        { id: 'tirmidhi', name: 'জামে তিরমিজি', ben: 'ben-tirmidhi', ara: 'ara-tirmidhi', sections: 50, arName: 'جامع الترمذي' }, { id: 'abudawud', name: 'সুনান আবু দাউদ', ben: 'ben-abudawud', ara: 'ara-abudawud', sections: 43, arName: 'سنن أبي داود' }] }] },
     { title: 'ক্বারী তালিকা', note: 'JSON: [{"id":"ar.alafasy","name":"নাম"}] — id অবশ্যই api.alquran.cloud এর অডিও এডিশন আইডি হতে হবে।', fields: [
       { path: 'reciters', label: 'ক্বারী (JSON)', type: 'textarea', rows: 10, json: true, default: [
         { id: 'ar.alafasy', name: 'মিশারী রাশিদ আল-আফাসী' }, { id: 'ar.abdulbasitmurattal', name: 'আব্দুল বাসিত আব্দুস সামাদ' }, { id: 'ar.abdurrahmaansudais', name: 'আব্দুর রহমান আস-সুদাইস' },
