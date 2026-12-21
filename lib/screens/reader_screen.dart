@@ -374,6 +374,14 @@ class _ReaderScreenState extends State<ReaderScreen> {
           Text('সূরা ${meta.bn} — ${meta.meaning}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16)),
           const SizedBox(height: 4),
           Text('${bn(meta.ayahs)} আয়াত • ${meta.meccan ? 'মাক্কী' : 'মাদানী'}', style: const TextStyle(color: Colors.white60, fontSize: 12)),
+          if (widget.surah == 1) ...[
+            const Divider(color: Colors.white24, height: 24),
+            Text('أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ',
+                textDirection: TextDirection.rtl, style: arabicStyle(26, color: Colors.white).copyWith(height: 1.6)),
+            const SizedBox(height: 4),
+            const Text('আমি বিতাড়িত শয়তান থেকে আল্লাহর কাছে আশ্রয় চাই।',
+                textAlign: TextAlign.center, style: TextStyle(color: Colors.white70, fontSize: 13)),
+          ],
           if (showBis) ...[
             const Divider(color: Colors.white24, height: 24),
             Text(_q.bismillah ?? QuranService.bismillahFallback,
