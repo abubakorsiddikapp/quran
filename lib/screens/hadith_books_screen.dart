@@ -347,6 +347,13 @@ class _HadithListScreenState extends State<HadithListScreen> {
     _load();
   }
 
+  // আরবি–বাংলা জোড়া লাগানো ও নম্বর দেখানো: arabicnumber (আরবি মূল নম্বর) থাকলে সেটাই, না থাকলে hadithnumber
+  static String _key(Map h) {
+    final a = '${h['arabicnumber'] ?? ''}';
+    if (a.isNotEmpty && a != '0' && a != 'null') return a;
+    return '${h['hadithnumber'] ?? ''}';
+  }
+
   List<Map<String, dynamic>> _list(dynamic d) {
     dynamic raw;
     if (d is Map) raw = d['hadiths'];
@@ -371,11 +378,11 @@ class _HadithListScreenState extends State<HadithListScreen> {
       if (widget.book.ara.isNotEmpty) {
         try {
           final a = _list(await q.fetchJsonCached('hd_${widget.book.ara}_${widget.section}.json', _url(base, widget.book.ara, widget.section)));
-          ara = {for (final h in a) '${h['hadithnumber']}': '${h['text'] ?? ''}'};
+          ara = {for (final h in a) _key(h): '${h['text'] ?? ''}'};
         } catch (_) {}
       }
       for (final h in ben) {
-        h['_ar'] = ara['${h['hadithnumber']}'] ?? '';
+        h['_ar'] = ara[_key(h)] ?? '';
       }
       if (ben.isEmpty) throw Exception('এই অধ্যায়ে হাদিস পাওয়া যায়নি');
       if (mounted) setState(() => _items = ben);
@@ -407,7 +414,9 @@ class _HadithListScreenState extends State<HadithListScreen> {
                   final nq = _norm(_q);
                   final shown = nq.isEmpty
                       ? _items!
-                      : _items!.where((h) => _norm('${h['hadithnumber'] ?? ''} ${h['text'] ?? ''} ${h['_ar'] ?? ''}').contains(nq)).toList();
+                      : RegExp(r'^[0-9]+$').hasMatch(nq)
+                          ? _items!.where((h) => _HadithListScreenState._key(h) == nq).toList() // শুধু সংখ্যা লিখলে সেই নম্বরের হাদিস
+                          : _items!.where((h) => _norm('${h['text'] ?? ''} ${h['_ar'] ?? ''}').contains(nq)).toList();
                   return ListView.builder(
                     padding: const EdgeInsets.only(bottom: 28),
                     itemCount: shown.length + 2,
@@ -451,7 +460,8 @@ class _Card extends StatelessWidget {
   Widget build(BuildContext context) {
     final ar = '${h['_ar'] ?? ''}'.trim();
     final text = '${h['text'] ?? ''}'.trim();
-    final numRaw = '${h['hadithnumber'] ?? ''}';
+    final an = '${h['arabicnumber'] ?? ''}';
+    final numRaw = (an.isNotEmpty && an != '0' && an != 'null') ? an : '${h['hadithnumber'] ?? ''}';
     final numBn = bn(numRaw);
     final grades = ((h['grades'] as List?) ?? const [])
         .whereType<Map>()
