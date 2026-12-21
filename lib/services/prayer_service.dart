@@ -196,7 +196,17 @@ class PrayerService extends ChangeNotifier {
       await _np.cancelAll();
       final now = DateTime.now();
       final withAdhan = s.adhanSound && await _adhanFile();
-      final details = NotificationDetails(
+      // ফজর বাদে বাকি ওয়াক্তে আজান (ফজরের আজান পরে যোগ হবে)
+      final plain = const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'prayer_times',
+          'নামাজের সময়',
+          channelDescription: 'ওয়াক্ত হলে স্মরণ করিয়ে দেয়',
+          importance: Importance.max,
+          priority: Priority.high,
+        ),
+      );
+      final adhanDetails = NotificationDetails(
         android: withAdhan
             ? const AndroidNotificationDetails(
                 'prayer_adhan_v1',
@@ -208,13 +218,7 @@ class PrayerService extends ChangeNotifier {
                 sound: RawResourceAndroidNotificationSound('adhan'),
                 audioAttributesUsage: AudioAttributesUsage.alarm,
               )
-            : const AndroidNotificationDetails(
-                'prayer_times',
-                'নামাজের সময়',
-                channelDescription: 'ওয়াক্ত হলে স্মরণ করিয়ে দেয়',
-                importance: Importance.max,
-                priority: Priority.high,
-              ),
+            : plain.android!,
       );
       for (var d = 0; d < 6; d++) {
         final t = timesFor(now.add(Duration(days: d)));
@@ -224,6 +228,7 @@ class PrayerService extends ChangeNotifier {
           if (!at.isAfter(now)) continue;
           final id = d * 10 + p.index;
           final when = tz.TZDateTime.from(at, tz.UTC);
+          final details = p == Pr.fajr ? plain : adhanDetails;
           final title = '${prNames[p]} নামাজের সময় হয়েছে';
           final body = 'এখন ${bnTime(at)} — $place';
           try {
