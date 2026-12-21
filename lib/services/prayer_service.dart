@@ -1,4 +1,5 @@
 import 'package:adhan/adhan.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:geocoding/geocoding.dart';
@@ -175,19 +176,45 @@ class PrayerService extends ChangeNotifier {
     }
   }
 
+  bool? _hasAdhanFile;
+
+  /// assets/adhan/adhan.mp3 থাকলে আজানের শব্দ নোটিফিকেশনে বাজবে (ফাইল না থাকলে সাধারণ শব্দ)।
+  Future<bool> _adhanFile() async {
+    if (_hasAdhanFile != null) return _hasAdhanFile!;
+    try {
+      await rootBundle.load('assets/adhan/adhan.mp3');
+      _hasAdhanFile = true;
+    } catch (_) {
+      _hasAdhanFile = false;
+    }
+    return _hasAdhanFile!;
+  }
+
   Future<void> scheduleAll() async {
     if (!_notifReady) return;
     try {
       await _np.cancelAll();
       final now = DateTime.now();
-      const details = NotificationDetails(
-        android: AndroidNotificationDetails(
-          'prayer_times',
-          'নামাজের সময়',
-          channelDescription: 'ওয়াক্ত হলে স্মরণ করিয়ে দেয়',
-          importance: Importance.max,
-          priority: Priority.high,
-        ),
+      final withAdhan = s.adhanSound && await _adhanFile();
+      final details = NotificationDetails(
+        android: withAdhan
+            ? const AndroidNotificationDetails(
+                'prayer_adhan_v1',
+                'আজান',
+                channelDescription: 'ওয়াক্ত হলে আজান বাজে',
+                importance: Importance.max,
+                priority: Priority.high,
+                playSound: true,
+                sound: RawResourceAndroidNotificationSound('adhan'),
+                audioAttributesUsage: AudioAttributesUsage.alarm,
+              )
+            : const AndroidNotificationDetails(
+                'prayer_times',
+                'নামাজের সময়',
+                channelDescription: 'ওয়াক্ত হলে স্মরণ করিয়ে দেয়',
+                importance: Importance.max,
+                priority: Priority.high,
+              ),
       );
       for (var d = 0; d < 6; d++) {
         final t = timesFor(now.add(Duration(days: d)));

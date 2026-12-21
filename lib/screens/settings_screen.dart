@@ -197,6 +197,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   p.scheduleAll();
                 },
               )),
+          tile(Icons.volume_up_rounded, 'ওয়াক্তে আজান', 'নামাজের সময় হলে নিজে থেকে আজান বাজবে',
+              trailing: Switch(
+                value: s.adhanSound,
+                onChanged: (v) {
+                  s.adhanSound = v;
+                  p.scheduleAll();
+                },
+              )),
           tile(Icons.calendar_month_rounded, 'হিজরি তারিখ সংশোধন', 'চাঁদ দেখার সাথে মেলাতে (বাংলাদেশে সাধারণত −১ দিন)',
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 IconButton(onPressed: () => s.hijriOffset = s.hijriOffset - 1, icon: const Icon(Icons.remove_circle_outline_rounded)),

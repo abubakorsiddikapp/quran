@@ -38,6 +38,13 @@ class AppSettings extends ChangeNotifier {
     _done();
   }
 
+  /// ওয়াক্ত হলে আজানের শব্দ বাজবে (assets/adhan/adhan.mp3 থাকলে)
+  bool get adhanSound => _p.getBool('adhanSound') ?? true;
+  set adhanSound(bool v) {
+    _p.setBool('adhanSound', v);
+    _done();
+  }
+
   bool get showWords => _p.getBool('showWords') ?? true;
   set showWords(bool v) {
     _p.setBool('showWords', v);

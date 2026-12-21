@@ -71,6 +71,18 @@ def patch_manifest():
     print("manifest patched")
 
 
+def patch_adhan_raw():
+    """assets/adhan/adhan.mp3 থাকলে নোটিফিকেশন শব্দের জন্য res/raw এ কপি করে।"""
+    src = ROOT / "assets/adhan/adhan.mp3"
+    if not src.exists():
+        print("adhan.mp3 নেই — সাধারণ নোটিফিকেশন শব্দ ব্যবহার হবে")
+        return
+    dst = ANDROID / "app/src/main/res/raw"
+    dst.mkdir(parents=True, exist_ok=True)
+    (dst / "adhan.mp3").write_bytes(src.read_bytes())
+    print("adhan.mp3 → res/raw")
+
+
 def patch_main_activity():
     """just_audio_background: MainActivity কে AudioServiceActivity বানানো (নোটিফিকেশন কন্ট্রোলের জন্য)।"""
     for f in (ANDROID / "app/src/main").rglob("MainActivity.*"):
@@ -204,6 +216,7 @@ def patch_root_gradle():
 
 if __name__ == "__main__":
     patch_manifest()
+    patch_adhan_raw()
     patch_main_activity()
     patch_gradle()
     patch_root_gradle()
