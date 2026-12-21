@@ -89,6 +89,25 @@ InlineSpan richHadith(BuildContext context, String text) {
   return TextSpan(style: base, children: spans);
 }
 
+/// সার্চের জন্য: হরকত বাদ, ইংরেজি/বাংলা সংখ্যা এক করা, ছোট হাতের অক্ষর, বাড়তি ফাঁকা বাদ।
+String _norm(String t) {
+  const bnD = '০১২৩৪৫৬৭৮৯';
+  final b = StringBuffer();
+  for (final r in t.runes) {
+    if ((r >= 0x064B && r <= 0x065F) || r == 0x0670 || r == 0x0640 || (r >= 0x06D6 && r <= 0x06ED)) continue;
+    final c = String.fromCharCode(r);
+    final i = bnD.indexOf(c);
+    b.write(i >= 0 ? '$i' : c);
+  }
+  return b
+      .toString()
+      .replaceAll(RegExp('[\u0623\u0625\u0622]'), '\u0627')
+      .replaceAll('\u0649', '\u064A')
+      .toLowerCase()
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+}
+
 /// ওপরের সুন্দর হিরো কার্ড
 class _Hero extends StatelessWidget {
   const _Hero({required this.arabic, required this.title, this.subtitle});
@@ -385,9 +404,10 @@ class _HadithListScreenState extends State<HadithListScreen> {
           : _items == null
               ? const Center(child: CircularProgressIndicator())
               : Builder(builder: (context) {
-                  final shown = _q.isEmpty
+                  final nq = _norm(_q);
+                  final shown = nq.isEmpty
                       ? _items!
-                      : _items!.where((h) => '${h['text']} ${h['_ar']} ${bn(h['hadithnumber'] ?? '')}'.contains(_q)).toList();
+                      : _items!.where((h) => _norm('${h['hadithnumber'] ?? ''} ${h['text'] ?? ''} ${h['_ar'] ?? ''}').contains(nq)).toList();
                   return ListView.builder(
                     padding: const EdgeInsets.only(bottom: 28),
                     itemCount: shown.length + 2,
