@@ -163,6 +163,33 @@ class QuranService {
 
   /// লিংক 404 হলে বিকল্প রূপ চেষ্টা: সংস্করণ-ট্যাগ (@1) বাদ দিয়ে, তারপর .min বাদ দিয়ে।
   /// অন্য সার্ভিসের জন্য: ক্যাশসহ JSON আনা।
+  /// Quran.com-এর আয়াত-ভিত্তিক তিলাওয়াতে শব্দ-সময় (segments): {আয়াত নং: [[শব্দ নং(১ থেকে), শুরু ms, শেষ ms], ...]}
+  /// না পেলে খালি ম্যাপ; তখন অ্যাপ আন্দাজি সময়ে হাইলাইট করে।
+  Future<Map<int, List<List<int>>>> loadSegments(int surah, int recitationId) async {
+    final out = <int, List<List<int>>>{};
+    final d = await fetchJsonCached('seg_${recitationId}_$surah.json',
+        'https://api.quran.com/api/v4/recitations/$recitationId/by_chapter/$surah?per_page=300&fields=segments');
+    final files = d is Map ? (d['audio_files'] as List? ?? const []) : const [];
+    for (final f in files) {
+      if (f is! Map) continue;
+      final key = '${f['verse_key'] ?? ''}'.split(':');
+      final n = key.length == 2 ? int.tryParse(key[1]) : null;
+      if (n == null) continue;
+      final raw = f['segments'];
+      if (raw is! List) continue;
+      final list = <List<int>>[];
+      for (final e in raw) {
+        if (e is! List || e.length < 3) continue;
+        final w = (e[0] as num?)?.toInt() ?? 0;
+        final a = (e[1] as num?)?.toInt() ?? -1;
+        final b = (e[2] as num?)?.toInt() ?? -1;
+        if (w >= 1 && a >= 0 && b > a) list.add([w, a, b]);
+      }
+      if (list.isNotEmpty) out[n] = list;
+    }
+    return out;
+  }
+
   Future<dynamic> fetchJsonCached(String cacheName, String url) async {
     final f = await _file(cacheName);
     if (await f.exists()) return jsonDecode(await f.readAsString());

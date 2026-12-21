@@ -34,6 +34,31 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   List<Ayah>? _ayahs;
   List<List<WbwWord>>? _words;
+  Map<int, List<List<int>>>? _segs;
+  bool _segTried = false;
+
+  // alquran.cloud ক্বারী → Quran.com আয়াত-তিলাওয়াত আইডি (শব্দ-সময়ের জন্য)
+  static const _recIds = {
+    'ar.abdulbasitmurattal': 2,
+    'ar.abdurrahmaansudais': 3,
+    'ar.shaatree': 4,
+    'ar.hanirifai': 5,
+    'ar.husary': 6,
+    'ar.alafasy': 7,
+    'ar.minshawi': 9,
+    'ar.saoodshuraym': 10,
+  };
+
+  Future<void> _loadSegs() async {
+    if (_segTried) return;
+    _segTried = true;
+    final id = _recIds[context.read<AppSettings>().reciter];
+    if (id == null) return;
+    try {
+      final m = await _q.loadSegments(widget.surah, id);
+      if (mounted && m.isNotEmpty) setState(() => _segs = m);
+    } catch (_) {}
+  }
   String? _error;
   int _pending = 1;
   int _lastAudioIdx = -1;
@@ -208,6 +233,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
       });
     }
     if (_ayahs != null && wbwOn && s.showWords && _words == null) _loadWords();
+    if (_ayahs != null && s.readMode == 'word' && !_segTried) _loadSegs();
     if (_ayahs != null && s.trSource == 'taisirul' && _alt == null && !_altTried) _loadAlt();
 
     return Scaffold(
@@ -345,6 +371,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
             meta: meta,
             ayah: a,
             words: words,
+            segs: _segs?[a.n],
             altText: (s.trSource == 'taisirul' && _alt != null && i - 1 < _alt!.length) ? _alt![i - 1] : null,
             translit: (_translit != null && i - 1 < _translit!.length && s.showTranslit) ? _translit![i - 1] : null,
             highlighted: playingThis,
@@ -410,6 +437,7 @@ class _AyahCard extends StatelessWidget {
     required this.meta,
     required this.ayah,
     required this.words,
+    this.segs,
     this.translit,
     this.altText,
     required this.highlighted,
@@ -424,6 +452,7 @@ class _AyahCard extends StatelessWidget {
   final SurahMeta meta;
   final Ayah ayah;
   final List<WbwWord>? words;
+  final List<List<int>>? segs;
   final String? translit;
   final String? altText;
   final bool highlighted, playing;
@@ -556,6 +585,28 @@ class _AyahCard extends StatelessWidget {
       stream: player.createPositionStream(minPeriod: const Duration(milliseconds: 30), maxPeriod: const Duration(milliseconds: 60)),
       builder: (context, snap) {
         final d = player.duration;
+        // আসল শব্দ-সময় (Quran.com) থাকলে সেটাই; অডিও-দৈর্ঘ্য না মিললে আন্দাজি পদ্ধতি
+        if (d != null && segs != null && segs!.isNotEmpty) {
+          final lastEnd = segs!.last[2];
+          final maxW = segs!.fold<int>(0, (m, e) => e[0] > m ? e[0] : m);
+          final fits = d.inMilliseconds >= lastEnd - 250 &&
+              d.inMilliseconds <= lastEnd + 1800 &&
+              maxW <= tokens.length + 1 &&
+              maxW >= tokens.length - 1;
+          if (fits) {
+            final pos = (snap.data ?? Duration.zero).inMilliseconds + 40;
+            var wi = -1;
+            for (final e in segs!) {
+              if (e[1] <= pos) {
+                wi = e[0] - 1;
+              } else {
+                break;
+              }
+            }
+            if (wi >= tokens.length) wi = tokens.length - 1;
+            return make(wi);
+          }
+        }
         if (d == null || d.inMilliseconds == 0 || total == 0) return make(-1);
         // সামান্য এগিয়ে ধরা (+১২০ms) এবং শেষের নীরবতা (~৩৫০ms) বাদ — যাতে হাইলাইট পিছিয়ে না পড়ে
         final spoken = (d.inMilliseconds - 350).clamp(300, d.inMilliseconds);
