@@ -177,6 +177,7 @@ class PrayerService extends ChangeNotifier {
   }
 
   bool? _hasAdhanFile;
+  bool? _hasFajrFile;
 
   /// assets/adhan/adhan.mp3 থাকলে আজানের শব্দ নোটিফিকেশনে বাজবে (ফাইল না থাকলে সাধারণ শব্দ)।
   Future<bool> _adhanFile() async {
@@ -190,13 +191,24 @@ class PrayerService extends ChangeNotifier {
     return _hasAdhanFile!;
   }
 
+  Future<bool> _fajrFile() async {
+    if (_hasFajrFile != null) return _hasFajrFile!;
+    try {
+      await rootBundle.load('assets/adhan/adhan_fajr.mp3');
+      _hasFajrFile = true;
+    } catch (_) {
+      _hasFajrFile = false;
+    }
+    return _hasFajrFile!;
+  }
+
   Future<void> scheduleAll() async {
     if (!_notifReady) return;
     try {
       await _np.cancelAll();
       final now = DateTime.now();
       final withAdhan = s.adhanSound && await _adhanFile();
-      // ফজর বাদে বাকি ওয়াক্তে আজান (ফজরের আজান পরে যোগ হবে)
+      final withFajr = s.adhanSound && await _fajrFile();
       final plain = const NotificationDetails(
         android: AndroidNotificationDetails(
           'prayer_times',
@@ -220,6 +232,20 @@ class PrayerService extends ChangeNotifier {
               )
             : plain.android!,
       );
+      final fajrDetails = withFajr
+          ? const NotificationDetails(
+              android: AndroidNotificationDetails(
+                'prayer_adhan_fajr_v1',
+                'ফজরের আজান',
+                channelDescription: 'ফজরের ওয়াক্তে আজান বাজে',
+                importance: Importance.max,
+                priority: Priority.high,
+                playSound: true,
+                sound: RawResourceAndroidNotificationSound('adhan_fajr'),
+                audioAttributesUsage: AudioAttributesUsage.alarm,
+              ),
+            )
+          : plain;
       for (var d = 0; d < 6; d++) {
         final t = timesFor(now.add(Duration(days: d)));
         for (final p in Pr.values) {
@@ -228,7 +254,7 @@ class PrayerService extends ChangeNotifier {
           if (!at.isAfter(now)) continue;
           final id = d * 10 + p.index;
           final when = tz.TZDateTime.from(at, tz.UTC);
-          final details = p == Pr.fajr ? plain : adhanDetails;
+          final details = p == Pr.fajr ? fajrDetails : adhanDetails;
           final title = '${prNames[p]} নামাজের সময় হয়েছে';
           final body = 'এখন ${bnTime(at)} — $place';
           try {

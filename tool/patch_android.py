@@ -72,15 +72,16 @@ def patch_manifest():
 
 
 def patch_adhan_raw():
-    """assets/adhan/adhan.mp3 থাকলে নোটিফিকেশন শব্দের জন্য res/raw এ কপি করে।"""
-    src = ROOT / "assets/adhan/adhan.mp3"
-    if not src.exists():
-        print("adhan.mp3 নেই — সাধারণ নোটিফিকেশন শব্দ ব্যবহার হবে")
-        return
+    """assets/adhan/ এর আজান ফাইল নোটিফিকেশন শব্দের জন্য res/raw এ কপি করে (adhan.mp3, adhan_fajr.mp3)।"""
     dst = ANDROID / "app/src/main/res/raw"
-    dst.mkdir(parents=True, exist_ok=True)
-    (dst / "adhan.mp3").write_bytes(src.read_bytes())
-    print("adhan.mp3 → res/raw")
+    for name in ("adhan.mp3", "adhan_fajr.mp3"):
+        src = ROOT / "assets/adhan" / name
+        if not src.exists():
+            print(name, "নেই — সাধারণ নোটিফিকেশন শব্দ ব্যবহার হবে")
+            continue
+        dst.mkdir(parents=True, exist_ok=True)
+        (dst / name).write_bytes(src.read_bytes())
+        print(name, "→ res/raw")
 
 
 def patch_main_activity():
