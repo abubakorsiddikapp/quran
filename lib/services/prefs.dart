@@ -73,9 +73,50 @@ class AppSettings extends ChangeNotifier {
   int get lastSurah => _p.getInt('lastSurah') ?? 0;
   int get lastAyah => _p.getInt('lastAyah') ?? 0;
   void setLastRead(int surah, int ayah) {
+    final sameSurah = surah == lastSurah;
+    final diff = ayah - lastAyah;
+    _countRead(sameSurah && diff > 0 && diff <= 40 ? diff : 1);
     _p.setInt('lastSurah', surah);
     _p.setInt('lastAyah', ayah);
     _done();
+  }
+
+  // ---- দৈনিক তিলাওয়াত লক্ষ্য ও ধারাবাহিকতা (শুধু ফোনে থাকে) ----
+  static String _dayKey(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  int get dailyGoal => _p.getInt('dailyGoal') ?? 10;
+  set dailyGoal(int v) {
+    _p.setInt('dailyGoal', v);
+    _done();
+  }
+
+  int get todayAyahs => _p.getString('todayKey') == _dayKey(DateTime.now()) ? (_p.getInt('todayCount') ?? 0) : 0;
+
+  List<String> get _readDays => _p.getStringList('readDays') ?? [];
+
+  void _countRead(int n) {
+    final k = _dayKey(DateTime.now());
+    final base = todayAyahs;
+    _p.setString('todayKey', k);
+    _p.setInt('todayCount', base + n);
+    final days = _readDays;
+    if (!days.contains(k)) {
+      days.add(k);
+      _p.setStringList('readDays', days.length > 400 ? days.sublist(days.length - 400) : days);
+    }
+  }
+
+  /// টানা কত দিন তিলাওয়াত হয়েছে (আজ বা গতকাল থেকে পেছনে গুনে)
+  int get streak {
+    final days = _readDays.toSet();
+    var d = DateTime.now();
+    if (!days.contains(_dayKey(d))) d = d.subtract(const Duration(days: 1));
+    var n = 0;
+    while (days.contains(_dayKey(d))) {
+      n++;
+      d = d.subtract(const Duration(days: 1));
+    }
+    return n;
   }
 
   Set<String> get bookmarks => (_p.getStringList('bookmarks') ?? []).toSet();

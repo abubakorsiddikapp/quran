@@ -63,6 +63,8 @@ class MiniPlayer extends StatelessWidget {
               _Progress(a: a),
               Row(children: [
                 const SpeedButton(compact: true),
+                const SizedBox(width: 6),
+                const SleepButton(),
                 const Spacer(),
                 IconButton(onPressed: a.previous, iconSize: 28, icon: const Icon(Icons.skip_previous_rounded, color: Colors.white)),
                 IconButton.filled(
@@ -139,6 +141,33 @@ class SpeedButton extends StatelessWidget {
           const SizedBox(width: 4),
           Text(speedLabel(a.speed), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5)),
         ]),
+      ),
+    );
+  }
+}
+
+/// স্লিপ টাইমার: নির্দিষ্ট সময় পর তিলাওয়াত নিজে থেমে যায়
+class SleepButton extends StatelessWidget {
+  const SleepButton({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final a = context.watch<AudioController>();
+    final on = a.sleepAt != null;
+    return PopupMenuButton<int>(
+      tooltip: 'স্লিপ টাইমার',
+      onSelected: (m) => a.setSleepTimer(m == 0 ? null : Duration(minutes: m)),
+      itemBuilder: (_) => [
+        if (on) const PopupMenuItem(value: 0, child: Text('টাইমার বন্ধ করুন')),
+        for (final m in const [10, 15, 30, 45, 60]) PopupMenuItem(value: m, child: Text('${bn(m)} মিনিট পর বন্ধ')),
+      ],
+      child: Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: on ? Brand.gold.withOpacity(0.25) : Colors.white.withOpacity(0.12),
+          shape: BoxShape.circle,
+          border: Border.all(color: Brand.gold.withOpacity(on ? 0.9 : 0.5)),
+        ),
+        child: Icon(on ? Icons.bedtime_rounded : Icons.bedtime_outlined, size: 18, color: Brand.gold),
       ),
     );
   }

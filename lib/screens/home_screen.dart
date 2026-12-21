@@ -14,6 +14,7 @@ import '../services/quran_service.dart';
 import '../services/remote.dart';
 import '../widgets/common.dart';
 import 'features_screen.dart';
+import 'library_screen.dart';
 import 'notices_screen.dart';
 import 'prayer_screen.dart';
 import 'qibla_screen.dart';
@@ -49,6 +50,8 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 4),
             const SectionTitle('সর্বশেষ পঠিত'),
             const _LastReadCard(),
+            const SizedBox(height: 12),
+            const _DailyGoalCard(),
             if (isFriday && jummah['enabled'] == true) ...[
               const SizedBox(height: 16),
               _JummahCard(title: (jummah['title'] ?? '') as String, text: (jummah['text'] ?? '') as String),
@@ -511,6 +514,75 @@ class _HadithCard extends StatelessWidget {
   }
 }
 
+// ------------------------------------------------------------------ দৈনিক লক্ষ্য
+class _DailyGoalCard extends StatelessWidget {
+  const _DailyGoalCard();
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppSettings>();
+    final goal = s.dailyGoal;
+    final done = s.todayAyahs;
+    final v = goal <= 0 ? 0.0 : (done / goal).clamp(0.0, 1.0);
+    final streak = s.streak;
+    return SoftCard(
+      onTap: () {
+        showModalBottomSheet(
+          context: context,
+          showDragHandle: true,
+          builder: (ctx) => SafeArea(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text('প্রতিদিনের লক্ষ্য (আয়াত)', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              ),
+              for (final g in const [5, 10, 20, 50, 100])
+                ListTile(
+                  title: Text('${bn(g)} আয়াত'),
+                  trailing: g == goal ? Icon(Icons.check_circle_rounded, color: ctx.accent) : null,
+                  onTap: () {
+                    s.dailyGoal = g;
+                    Navigator.pop(ctx);
+                  },
+                ),
+            ]),
+          ),
+        );
+      },
+      child: Row(children: [
+        SizedBox(
+          width: 62,
+          height: 62,
+          child: Stack(alignment: Alignment.center, children: [
+            SizedBox.expand(child: CircularProgressIndicator(value: v, strokeWidth: 6, backgroundColor: context.accent.withOpacity(0.15), color: Brand.gold)),
+            Icon(v >= 1 ? Icons.check_rounded : Icons.menu_book_rounded, color: context.accent),
+          ]),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('আজকের তিলাওয়াত', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            const SizedBox(height: 2),
+            Text(v >= 1 ? 'আলহামদুলিল্লাহ, আজকের লক্ষ্য পূর্ণ' : '${bn(done)} / ${bn(goal)} আয়াত পড়া হয়েছে',
+                style: TextStyle(color: context.softText, fontSize: 13)),
+          ]),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(color: Brand.gold.withOpacity(0.18), borderRadius: BorderRadius.circular(16)),
+          child: Column(children: [
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.local_fire_department_rounded, color: Brand.gold, size: 18),
+              const SizedBox(width: 2),
+              Text(bn(streak), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            ]),
+            Text('দিন টানা', style: TextStyle(fontSize: 10.5, color: context.softText)),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
 // ------------------------------------------------------------------ ড্রয়ার
 class _AppDrawer extends StatelessWidget {
   const _AppDrawer();
@@ -535,19 +607,28 @@ class _AppDrawer extends StatelessWidget {
         padding: EdgeInsets.zero,
         children: [
           Container(
-            height: 190,
-            padding: const EdgeInsets.fromLTRB(20, 50, 20, 20),
+            padding: const EdgeInsets.fromLTRB(20, 56, 20, 20),
             decoration: const BoxDecoration(gradient: Brand.heroGradient),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                const Icon(Icons.menu_book_rounded, color: Brand.gold, size: 40),
-                const SizedBox(height: 10),
-                const Text(AppInfo.name, style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
-                const Text(AppInfo.credit, style: TextStyle(color: Colors.white70, fontSize: 12)),
-              ],
-            ),
+            child: Row(children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: Image.asset('assets/icon/cover.png', width: 64, height: 64, fit: BoxFit.cover),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text(AppInfo.name, style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 2),
+                  const Text(AppInfo.credit, style: TextStyle(color: Colors.white70, fontSize: 12)),
+                  const SizedBox(height: 8),
+                  Row(children: [
+                    const Icon(Icons.local_fire_department_rounded, color: Brand.gold, size: 16),
+                    const SizedBox(width: 4),
+                    Text('${bn(s.streak)} দিন টানা তিলাওয়াত', style: const TextStyle(color: Brand.gold, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                  ]),
+                ]),
+              ),
+            ]),
           ),
           item(Icons.settings_rounded, 'সেটিংস', 'ফন্ট, অনুবাদ, আজান ও নোটিফিকেশন', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen()))),
           item(Icons.nightlight_round, 'দিন / রাত মোড', 'বর্তমান: ${s.themeMode == ThemeMode.system ? 'ফোনের সেটিং' : s.themeMode == ThemeMode.dark ? 'রাত' : 'দিন'}', () {
@@ -555,6 +636,8 @@ class _AppDrawer extends StatelessWidget {
           }),
           item(Icons.access_time_rounded, 'নামাজের সময়সূচী', 'মাসিক সময়সূচী ও আজান', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerScreen()))),
           item(Icons.notifications_rounded, 'নোটিশ', 'নতুন ঘোষণা', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NoticesScreen()))),
+          item(Icons.local_library_rounded, 'ইসলামিক বই', 'পড়ার জন্য বইয়ের সংগ্রহ', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LibraryScreen()))),
+          item(Icons.explore_rounded, 'কিবলা', 'কম্পাস', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QiblaScreen()))),
           const Divider(),
           item(Icons.share_rounded, 'অ্যাপ শেয়ার করুন', 'সাদকায়ে জারিয়ার নিয়তে বন্ধুদের পাঠান', () {
             final url = hub.shareLink;

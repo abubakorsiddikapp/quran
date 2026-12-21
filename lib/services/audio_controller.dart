@@ -81,6 +81,25 @@ class AudioController extends ChangeNotifier {
     });
   }
 
+  // ---- স্লিপ টাইমার ----
+  Timer? _sleep;
+  DateTime? sleepAt;
+
+  void setSleepTimer(Duration? d) {
+    _sleep?.cancel();
+    _sleep = null;
+    sleepAt = null;
+    if (d != null) {
+      sleepAt = DateTime.now().add(d);
+      _sleep = Timer(d, () {
+        sleepAt = null;
+        player.pause();
+        notifyListeners();
+      });
+    }
+    notifyListeners();
+  }
+
   Uri? _art;
 
   /// নোটিফিকেশন/লক-স্ক্রিনে বড় করে দেখানোর কভার (অ্যাপ আইকন)।
