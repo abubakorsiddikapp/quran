@@ -227,7 +227,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             tile(Icons.privacy_tip_rounded, 'প্রাইভেসি পলিসি', '', onTap: () => launchUrl(Uri.parse(hub.link('privacy')), mode: LaunchMode.externalApplication)),
           const SizedBox(height: 16),
           Center(
-            child: Text('${AppInfo.name} • সংস্করণ ${bn(Boot.version)}\nকুরআনের টেক্সট ও বাংলা অনুবাদ (মুহিউদ্দীন খান): Tanzil',
+            child: Text('${AppInfo.name} • সংস্করণ ${bn(Boot.version)}\nকুরআনের টেক্সট: Tanzil • অনুবাদ: তাইসিরুল কুরআন (Quran.com), মুহিউদ্দীন খান (Tanzil)\nহাদিস: hadith-api',
                 textAlign: TextAlign.center, style: TextStyle(color: context.softText, fontSize: 12, height: 1.6)),
           ),
         ],
