@@ -130,19 +130,52 @@ final List<MapEntry<List<String>, String>> _compiled = [
 ];
 
 /// ইংরেজি অধ্যায়-নামের বাংলা রূপ; না পেলে null।
-String? bnChapterName(String? english) {
+/// ইউজারের নিজের দেওয়া নাম: গ্রন্থ (ben আইডি) → অধ্যায় নম্বর → বাংলা নাম। ইংরেজি নামের কীওয়ার্ডের আগে এটাই কাজ করে।
+const Map<String, Map<int, String>> _byNumber = {
+  'ben-bukhari': {
+    39: 'কাফালা (জামিনদারি)',
+    44: 'বিবাদ-মীমাংশা (খুসুমাত)',
+    84: 'শপথ ভঙ্গের কাফফারা',
+    89: 'বল প্রয়োগে বাধ্যকরণ',
+  },
+  'ben-muslim': {
+    6: 'মুসাফিরের সালাত',
+    20: 'দাস মুক্তি',
+    26: 'মানত',
+    27: 'শপথ (কসম)',
+    28: 'কাসামা, কিসাস ও দিয়াত',
+    29: 'হুদুদ (দণ্ড বিধি)',
+    30: 'বিচার ফয়সালা',
+    31: 'লুকাতা (হারানো বস্তু)',
+    32: 'জিহাদ ও অভিযান',
+    40: 'শব্দ-ব্যবহারের শিষ্টাচার',
+    42: 'স্বপ্ন',
+    43: 'নবী (স)-এর ফাজায়েল',
+    44: 'সাহাবিগণের ফজিলত',
+    45: 'সদাচার ও আত্মীয়তার সম্পর্ক',
+    49: 'রিকাক (হৃদয় বিগলিতকারী)',
+    52: 'কিয়ামত, জান্নাত ও জাহান্নাম',
+    53: 'জান্নাতের বিবরণ ও নিয়ামত',
+  },
+};
+
+String? bnChapterName(String? english, {String? ben, int? n}) {
+  final fixed = (ben != null && n != null) ? _byNumber[ben]?[n] : null;
+  if (fixed != null) return fixed;
   if (english == null || english.trim().isEmpty) return null;
-  final n = ' ${_norm(english)} ';
+  final t = ' ${_norm(english)} ';
   for (final r in _compiled) {
     for (final k in r.key) {
-      if (n.contains(' ${_norm(k)} ') || (k.length > 5 && n.contains(_norm(k)))) return r.value;
+      if (t.contains(' ${_norm(k)} ') || (k.length > 5 && t.contains(_norm(k)))) return r.value;
     }
   }
   return null;
 }
 
 /// দেখানোর নাম: বাংলা থাকলে বাংলা, নাহলে ইংরেজি
-String chapterTitle(String? english, int n) {
+String chapterTitle(String? english, int n, {String? ben}) {
+  final b = bnChapterName(english, ben: ben, n: n);
+  if (b != null) return b;
   if (english == null || english.isEmpty) return '';
-  return bnChapterName(english) ?? english;
+  return english;
 }

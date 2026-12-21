@@ -294,7 +294,7 @@ class _SectionsScreenState extends State<SectionsScreen> {
           }
           final n = i - 1;
           final en = _names['$n'];
-          final bnName = bnChapterName(en);
+          final bnName = bnChapterName(en, ben: widget.book.ben, n: n);
           final title = bnName ?? en ?? 'অধ্যায় ${bn(n)}';
           return Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
@@ -312,7 +312,7 @@ class _SectionsScreenState extends State<SectionsScreen> {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, height: 1.4)),
-                      if (bnName != null && en != null)
+                      if (bnName != null && en != null && en != bnName)
                         Text(en, style: TextStyle(fontSize: 11.5, color: context.softText)),
                     ]),
                   ),
@@ -393,7 +393,7 @@ class _HadithListScreenState extends State<HadithListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final title = chapterTitle(_en, widget.section);
+    final title = chapterTitle(_en, widget.section, ben: widget.book.ben);
     final shownTitle = title.isEmpty ? 'অধ্যায় ${bn(widget.section)}' : title;
     return Scaffold(
       appBar: AppBar(title: Text(widget.book.name)),

@@ -84,6 +84,50 @@ def patch_adhan_raw():
         print(name, "→ res/raw")
 
 
+def patch_adhan_native():
+    """আজান ফোরগ্রাউন্ড সার্ভিস (Kotlin) বসায়: ম্যানিফেস্ট এন্ট্রি + MainActivity তে 'noor/adhan' চ্যানেল।"""
+    acts = list((ANDROID / "app/src/main").rglob("MainActivity.kt"))
+    if not acts:
+        print("MainActivity.kt নেই — আজান সার্ভিস বসানো হয়নি")
+        return
+    act = acts[0]
+    t = act.read_text(encoding="utf-8")
+    m = re.search(r"^package\s+([\w.]+)", t, re.M)
+    pkg = m.group(1) if m else APP_ID
+    for f in (ROOT / "tool/native").glob("*.kt"):
+        (act.parent / f.name).write_text(f.read_text(encoding="utf-8").replace("__PKG__", pkg), encoding="utf-8")
+    if "noor/adhan" not in t:
+        t = t.replace("import com.ryanheise.audioservice.AudioServiceActivity",
+                      "import com.ryanheise.audioservice.AudioServiceActivity\nimport io.flutter.embedding.engine.FlutterEngine\nimport io.flutter.plugin.common.MethodChannel", 1)
+        body = (
+            "{\n    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {\n"
+            "        super.configureFlutterEngine(flutterEngine)\n"
+            '        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "noor/adhan")\n'
+            "            .setMethodCallHandler { call, result -> AdhanScheduler.handle(this, call, result) }\n"
+            "    }\n}"
+        )
+        t, n = re.subn(r"(class MainActivity\s*:\s*AudioServiceActivity\(\))\s*(\{\s*\})?", lambda mm: mm.group(1) + " " + body, t, count=1)
+        if n == 0:
+            print("MainActivity প্যাচ হয়নি")
+        act.write_text(t, encoding="utf-8")
+    mf = ANDROID / "app/src/main/AndroidManifest.xml"
+    x = mf.read_text(encoding="utf-8")
+    if "AdhanService" not in x:
+        comp = (
+            '        <service android:name=".AdhanService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>\n'
+            '        <receiver android:name=".AdhanReceiver" android:exported="false"/>\n'
+            '        <receiver android:name=".AdhanBootReceiver" android:exported="true">\n'
+            '            <intent-filter>\n'
+            '                <action android:name="android.intent.action.BOOT_COMPLETED"/>\n'
+            '                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>\n'
+            '            </intent-filter>\n'
+            '        </receiver>\n'
+        )
+        x = re.sub(r"(<application[^>]*>\s*)", lambda mm: mm.group(1) + "\n" + comp, x, count=1)
+        mf.write_text(x, encoding="utf-8")
+    print("adhan native service patched, package", pkg)
+
+
 def patch_main_activity():
     """just_audio_background: MainActivity কে AudioServiceActivity বানানো (নোটিফিকেশন কন্ট্রোলের জন্য)।"""
     for f in (ANDROID / "app/src/main").rglob("MainActivity.*"):
@@ -219,5 +263,6 @@ if __name__ == "__main__":
     patch_manifest()
     patch_adhan_raw()
     patch_main_activity()
+    patch_adhan_native()
     patch_gradle()
     patch_root_gradle()

@@ -1,5 +1,5 @@
 import 'package:adhan/adhan.dart';
-import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/services.dart' show MethodChannel, rootBundle;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:geocoding/geocoding.dart';
@@ -271,6 +271,15 @@ class PrayerService extends ChangeNotifier {
     return _hasFajrFile!;
   }
 
+  static const _adhanCh = MethodChannel('noor/adhan');
+
+  /// চলমান আজান বন্ধ (নোটিফিকেশনের বাটনও একই কাজ করে)
+  Future<void> stopAdhan() async {
+    try {
+      await _adhanCh.invokeMethod('stop');
+    } catch (_) {}
+  }
+
   Future<void> scheduleAll() async {
     if (!_notifReady) return;
     try {
@@ -278,6 +287,10 @@ class PrayerService extends ChangeNotifier {
       for (var i = 0; i < 60; i++) {
         await _np.cancel(i);
       }
+      try {
+        await _adhanCh.invokeMethod('cancelAll');
+      } catch (_) {}
+      final nativeItems = <Map<String, Object>>[];
       final now = DateTime.now();
       final withAdhan = s.adhanSound && await _adhanFile();
       final withFajr = s.adhanSound && await _fajrFile();
@@ -329,6 +342,11 @@ class PrayerService extends ChangeNotifier {
           final details = p == Pr.fajr ? fajrDetails : adhanDetails;
           final title = '${prNames[p]} নামাজের সময় হয়েছে';
           final body = 'এখন ${bnTime(at)} — $place';
+          // আজান থাকলে নেটিভ সার্ভিসে (টানলে/খুললে থামে না); না থাকলে সাধারণ নোটিফিকেশন
+          if (p == Pr.fajr ? withFajr : withAdhan) {
+            nativeItems.add({'id': 2000 + id, 'at': at.millisecondsSinceEpoch, 'title': title, 'body': body, 'raw': p == Pr.fajr ? 'adhan_fajr' : 'adhan'});
+            continue;
+          }
           try {
             await _np.zonedSchedule(id, title, body, when, details,
                 androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
@@ -339,6 +357,24 @@ class PrayerService extends ChangeNotifier {
                 androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
                 uiLocalNotificationDateInterpretation:
                     UILocalNotificationDateInterpretation.absoluteTime);
+          }
+        }
+      }
+      if (nativeItems.isNotEmpty) {
+        try {
+          await _adhanCh.invokeMethod('schedule', {'items': nativeItems});
+        } catch (e) {
+          // নেটিভ সার্ভিস না পেলে আগের মতো নোটিফিকেশনের শব্দ
+          debugPrint('native adhan: $e');
+          for (final m in nativeItems) {
+            final at = DateTime.fromMillisecondsSinceEpoch(m['at'] as int);
+            final fajr = m['raw'] == 'adhan_fajr';
+            try {
+              await _np.zonedSchedule((m['id'] as int) - 2000, '${m['title']}', '${m['body']}', tz.TZDateTime.from(at, tz.UTC),
+                  fajr ? fajrDetails : adhanDetails,
+                  androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+                  uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime);
+            } catch (_) {}
           }
         }
       }

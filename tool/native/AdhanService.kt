@@ -1,0 +1,125 @@
+package __PKG__
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.media.AudioAttributes
+import android.media.MediaPlayer
+import android.os.Build
+import android.os.IBinder
+import android.os.PowerManager
+
+/// আজান বাজায় ফোরগ্রাউন্ড সার্ভিসে: নোটিফিকেশন টানলে/খুললে থামে না।
+/// ইউজার "আজান বন্ধ করুন" চাপলে (বা আজান শেষ হলে) তবেই থামে। অডিও ফোনেই থাকে, নেট লাগে না।
+class AdhanService : Service() {
+    private var player: MediaPlayer? = null
+    private var wake: PowerManager.WakeLock? = null
+
+    companion object {
+        const val ACTION_PLAY = "noor.adhan.PLAY"
+        const val ACTION_STOP = "noor.adhan.STOP"
+        const val CHANNEL = "adhan_playback_v1"
+        const val NOTIF_ID = 7001
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            stopAll()
+            return START_NOT_STICKY
+        }
+        val title = intent?.getStringExtra("title") ?: "নামাজের সময় হয়েছে"
+        val body = intent?.getStringExtra("body") ?: ""
+        val raw = intent?.getStringExtra("raw") ?: "adhan"
+        try {
+            val n = buildNotification(title, body)
+            if (Build.VERSION.SDK_INT >= 29) {
+                startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+            } else {
+                startForeground(NOTIF_ID, n)
+            }
+        } catch (e: Exception) {
+            // ফোরগ্রাউন্ড শুরু না হলেও অডিও চালানোর চেষ্টা করা হবে
+        }
+        play(raw)
+        return START_NOT_STICKY
+    }
+
+    private fun play(raw: String) {
+        try {
+            player?.release()
+            player = null
+            val id = resources.getIdentifier(raw, "raw", packageName)
+            if (id == 0) {
+                stopAll()
+                return
+            }
+            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+            wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "noor:adhan").apply { acquire(15 * 60 * 1000L) }
+            val afd = resources.openRawResourceFd(id)
+            val mp = MediaPlayer()
+            mp.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build()
+            )
+            mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+            afd.close()
+            mp.setOnCompletionListener { stopAll() }
+            mp.setOnErrorListener { _, _, _ -> stopAll(); true }
+            mp.prepare()
+            mp.start()
+            player = mp
+        } catch (e: Exception) {
+            stopAll()
+        }
+    }
+
+    private fun buildNotification(title: String, body: String): Notification {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= 26) {
+            val ch = NotificationChannel(CHANNEL, "আজান", NotificationManager.IMPORTANCE_HIGH)
+            ch.setSound(null, null)
+            ch.enableVibration(false)
+            nm.createNotificationChannel(ch)
+        }
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0)
+        val stopPi = PendingIntent.getService(this, 1, Intent(this, AdhanService::class.java).setAction(ACTION_STOP), flags)
+        val launch = packageManager.getLaunchIntentForPackage(packageName)
+        val openPi = if (launch != null) PendingIntent.getActivity(this, 2, launch, flags) else null
+        val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL) else Notification.Builder(this)
+        val icon = resources.getIdentifier("ic_launcher", "mipmap", packageName)
+        b.setSmallIcon(if (icon != 0) icon else android.R.drawable.ic_lock_idle_alarm)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setOngoing(true)
+            .setCategory(Notification.CATEGORY_ALARM)
+            .addAction(android.R.drawable.ic_media_pause, "আজান বন্ধ করুন", stopPi)
+        if (openPi != null) b.setContentIntent(openPi)
+        return b.build()
+    }
+
+    private fun stopAll() {
+        try { player?.stop() } catch (_: Exception) {}
+        try { player?.release() } catch (_: Exception) {}
+        player = null
+        try { if (wake?.isHeld == true) wake?.release() } catch (_: Exception) {}
+        wake = null
+        if (Build.VERSION.SDK_INT >= 24) stopForeground(Service.STOP_FOREGROUND_REMOVE) else stopForeground(true)
+        stopSelf()
+    }
+
+    override fun onDestroy() {
+        try { player?.release() } catch (_: Exception) {}
+        player = null
+        try { if (wake?.isHeld == true) wake?.release() } catch (_: Exception) {}
+        super.onDestroy()
+    }
+}
