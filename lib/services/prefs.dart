@@ -81,6 +81,12 @@ class AppSettings extends ChangeNotifier {
     _done();
   }
 
+  bool get onboarded => _p.getBool('onboarded') ?? false;
+  set onboarded(bool v) {
+    _p.setBool('onboarded', v);
+    _done();
+  }
+
   // ---- আজকের আয়াত নোটিফিকেশন ----
   bool get dailyAyahOn => _p.getBool('dailyAyahOn') ?? false;
   set dailyAyahOn(bool v) {

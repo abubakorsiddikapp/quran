@@ -105,6 +105,7 @@ class _Header extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Text('আসসালামু আলাইকুম', style: TextStyle(fontSize: 12, color: context.softText, letterSpacing: .3)),
               Text(AppInfo.name, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, color: context.accent)),
               Text(
                 '${prayer.place.split(',').first} • ${hijriString(DateTime.now(), s.hijriOffset)}',

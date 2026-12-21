@@ -201,12 +201,20 @@ class PrayerService extends ChangeNotifier {
   Future<void> scheduleDailyAyah() async {
     if (!_notifReady) return;
     try {
-      for (var d = 0; d < 8; d++) {
+      for (var d = 0; d < 31; d++) {
         await _np.cancel(1000 + d);
       }
       if (!s.dailyAyahOn) return;
+      final q = QuranService.instance;
+      // নেট থাকতেই দরকারি সূরাগুলো ফোনে নামিয়ে রাখি — যাতে পরে অফলাইনেও আয়াত আসে
+      for (final r in dailyRefs) {
+        final sn = int.parse(r.split(':').first);
+        try {
+          if (!await q.isCached(sn)) await q.loadText(sn);
+        } catch (_) {}
+      }
       final now = DateTime.now();
-      for (var d = 0; d < 7; d++) {
+      for (var d = 0; d < 30; d++) {
         final day = now.add(Duration(days: d));
         final at = DateTime(day.year, day.month, day.day, s.dailyAyahMin ~/ 60, s.dailyAyahMin % 60);
         if (!at.isAfter(now)) continue;
@@ -214,15 +222,23 @@ class PrayerService extends ChangeNotifier {
         final ref = dailyRefs[doy % dailyRefs.length].split(':');
         final sn = int.parse(ref[0]);
         final an = int.parse(ref[1]);
+        final meta = q.surah(sn);
+        final title = 'আজকের আয়াত • সূরা ${meta.bn} ${bn(sn)}:${bn(an)}';
+        var short = 'আজকের আয়াতটি পড়তে অ্যাপ খুলুন।';
+        var body = short;
         try {
-          final list = await QuranService.instance.loadText(sn);
+          final list = await q.loadText(sn);
           final a = list.firstWhere((x) => x.n == an);
-          final meta = QuranService.instance.surah(sn);
-          final body = '${a.ar}\n\n${a.bn}';
+          short = a.bn.length > 110 ? '${a.bn.substring(0, 110)}…' : a.bn;
+          body = '${a.ar}\n\n${a.bn}';
+        } catch (_) {
+          // টেক্সট না পেলে শুধু সূরা-আয়াত নম্বরসহ স্মরণ করানো হয় (কোনো টেক্সট বানানো হয় না)
+        }
+        try {
           await _np.zonedSchedule(
             1000 + d,
-            'আজকের আয়াত • সূরা ${meta.bn} ${bn(sn)}:${bn(an)}',
-            a.bn.length > 110 ? '${a.bn.substring(0, 110)}…' : a.bn,
+            title,
+            short,
             tz.TZDateTime.from(at, tz.UTC),
             NotificationDetails(
               android: AndroidNotificationDetails(

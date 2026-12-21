@@ -5,6 +5,7 @@ import 'core/theme.dart';
 import 'screens/hadith_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/more_screen.dart';
+import 'screens/onboarding_screen.dart';
 import 'screens/qa_screen.dart';
 import 'screens/quran_list_screen.dart';
 import 'services/ads.dart';
@@ -58,6 +59,7 @@ class Gate extends StatelessWidget {
         },
       );
     }
+    if (!context.watch<AppSettings>().onboarded) return const OnboardingScreen();
     return const Shell();
   }
 }
