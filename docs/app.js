@@ -338,6 +338,27 @@ async function contentPage(root) {
 }
 
 // ---------- পেজ: প্রশ্নোত্তর ----------
+async function booksPage(root) {
+  root.replaceChildren(h('h2', {}, 'ইসলামিক বই'), h('p', { class: 'desc' }, 'অ্যাপের আরও › ইসলামিক বই-এ যুক্ত বইগুলো দেখা যাবে। বইয়ের লিংকে (PDF বা ওয়েবসাইট) ক্লিক করলে ফোনের ব্রাউজারে খুলবে। শুধু সেই বই যুক্ত করুন, যেটা ছড়ানোর অনুমতি আছে বা যেটা উন্মুক্ত (পাবলিক ডোমেইন/লেখকের অনুমতিসহ)।'));
+  const box = h('div');
+  root.append(box);
+  await collectionPage(box, {
+    col: 'books', title: '',
+    sort: (a, b) => (a.order ?? 0) - (b.order ?? 0),
+    newDefaults: { active: false, order: 0 },
+    columns: [{ key: 'order', label: 'ক্রম' }, { key: 'title', label: 'বই' }, { key: 'author', label: 'লেখক' }, { key: 'active', label: 'চালু', render: (x) => (x.active === false ? 'খসড়া' : 'চালু') }],
+    fields: [
+      { key: 'title', label: 'বইয়ের নাম', required: true },
+      { key: 'author', label: 'লেখক' },
+      { key: 'category', label: 'বিভাগ (যেমন: আকীদা, ফিকহ, সীরাত)' },
+      { key: 'description', label: 'সংক্ষিপ্ত পরিচিতি', type: 'textarea', rows: 4 },
+      { key: 'url', label: 'বইয়ের লিংক (PDF/ওয়েবসাইট)', required: true },
+      { key: 'order', label: 'ক্রম', type: 'number' },
+      { key: 'active', label: 'চালু (অ্যাপে দেখাবে)', type: 'checkbox', default: false },
+    ],
+  });
+}
+
 async function qaPage(root) {
   root.replaceChildren(h('h2', {}, 'প্রশ্নোত্তর'), h('p', { class: 'desc' }, 'অ্যাপের "প্রশ্নোত্তর" ট্যাবে শুধু এখানে যুক্ত করা প্রশ্ন-উত্তর দেখা যাবে। নতুন প্রশ্ন পেলে যেকোনো সময় এখানে যোগ করুন। উত্তর যাচাই করে, সূত্রসহ লিখুন; খসড়া রাখতে "চালু" টিক তুলে রাখুন।'));
   const box = h('div');
@@ -463,7 +484,7 @@ const adminsPage = async (root) => {
 
 // ---------- রাউটার ----------
 const PAGES = [
-  ['dashboard', 'ড্যাশবোর্ড', dashboard], ['features', 'ফিচার', featuresPage], ['content', 'কনটেন্ট', contentPage], ['qa', 'প্রশ্নোত্তর', qaPage], ['notices', 'নোটিশ/পুশ', noticesPage],
+  ['dashboard', 'ড্যাশবোর্ড', dashboard], ['features', 'ফিচার', featuresPage], ['content', 'কনটেন্ট', contentPage], ['qa', 'প্রশ্নোত্তর', qaPage], ['books', 'ইসলামিক বই', booksPage], ['notices', 'নোটিশ/পুশ', noticesPage],
   ['ads', 'অ্যাড', adsPage], ['control', 'অ্যাপ কন্ট্রোল', controlPage], ['feedback', 'মতামত', feedbackPage], ['admins', 'এডমিন', adminsPage],
 ];
 let mainEl;

@@ -21,6 +21,7 @@ service cloud.firestore {
     match /islamic_days/{doc}  { allow read: if true; allow write: if isAdmin(); }
     match /notices/{doc}       { allow read: if true; allow write: if isAdmin(); }
     match /qa/{doc}            { allow read: if true; allow write: if isAdmin(); }
+    match /books/{doc}         { allow read: if true; allow write: if isAdmin(); }
 
     // ইউজার গণনা: প্রত্যেকে শুধু নিজের ডকুমেন্ট লিখতে পারে
     match /users/{uid} {
