@@ -13,6 +13,7 @@ import '../services/prefs.dart';
 import '../services/quran_service.dart';
 import '../services/remote.dart';
 import '../widgets/common.dart';
+import 'bookmarks_screen.dart';
 import 'features_screen.dart';
 import 'library_screen.dart';
 import 'notices_screen.dart';
@@ -636,6 +637,7 @@ class _AppDrawer extends StatelessWidget {
           }),
           item(Icons.access_time_rounded, 'নামাজের সময়সূচী', 'মাসিক সময়সূচী ও আজান', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerScreen()))),
           item(Icons.notifications_rounded, 'নোটিশ', 'নতুন ঘোষণা', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NoticesScreen()))),
+          item(Icons.bookmarks_rounded, 'সংরক্ষিত আয়াত', 'বুকমার্ক করা সব আয়াত', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BookmarksScreen()))),
           item(Icons.local_library_rounded, 'ইসলামিক বই', 'পড়ার জন্য বইয়ের সংগ্রহ', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LibraryScreen()))),
           item(Icons.explore_rounded, 'কিবলা', 'কম্পাস', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QiblaScreen()))),
           const Divider(),

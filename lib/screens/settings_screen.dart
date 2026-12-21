@@ -236,6 +236,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 Text(s.hijriOffset > 0 ? '+${bn(s.hijriOffset)}' : (s.hijriOffset < 0 ? '−${bn(-s.hijriOffset)}' : bn(0)), style: const TextStyle(fontWeight: FontWeight.w800)),
                 IconButton(onPressed: () => s.hijriOffset = s.hijriOffset + 1, icon: const Icon(Icons.add_circle_outline_rounded)),
               ])),
+          const SectionTitle('আজকের আয়াত'),
+          tile(Icons.auto_awesome_rounded, 'প্রতিদিন একটি আয়াত', 'নির্ধারিত সময়ে নোটিফিকেশনে আরবি ও বাংলা অনুবাদ',
+              trailing: Switch(
+                value: s.dailyAyahOn,
+                onChanged: (v) {
+                  s.dailyAyahOn = v;
+                  p.scheduleDailyAyah();
+                },
+              )),
+          if (s.dailyAyahOn)
+            tile(Icons.schedule_rounded, 'আয়াতের সময়', bnTime(DateTime(2000, 1, 1, s.dailyAyahMin ~/ 60, s.dailyAyahMin % 60)),
+                trailing: const Icon(Icons.chevron_right_rounded), onTap: () async {
+              final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: s.dailyAyahMin ~/ 60, minute: s.dailyAyahMin % 60));
+              if (t != null) {
+                s.dailyAyahMin = t.hour * 60 + t.minute;
+                p.scheduleDailyAyah();
+              }
+            }),
           const SectionTitle('থিম'),
           SoftCard(
             child: SegmentedButton<ThemeMode>(

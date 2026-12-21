@@ -9,6 +9,7 @@ import 'package:timezone/timezone.dart' as tz;
 import '../core/bn.dart';
 import 'districts.dart';
 import 'prefs.dart';
+import 'quran_service.dart';
 
 enum Pr { fajr, dhuhr, asr, maghrib, isha }
 
@@ -191,6 +192,58 @@ class PrayerService extends ChangeNotifier {
     return _hasAdhanFile!;
   }
 
+  /// আজকের আয়াত (নির্বাচিত তালিকা থেকে; পাঠ্য আসে অ্যাপের কুরআনের ডেটা থেকে, নিজে লেখা নয়)
+  static const dailyRefs = [
+    '2:255', '2:286', '13:28', '94:5', '94:6', '65:2', '65:3', '39:53', '2:152', '2:153', '2:186', '3:139',
+    '3:173', '9:51', '40:60', '2:216', '20:114', '14:7', '49:13', '16:128', '33:41', '2:201', '3:159',
+  ];
+
+  Future<void> scheduleDailyAyah() async {
+    if (!_notifReady) return;
+    try {
+      for (var d = 0; d < 8; d++) {
+        await _np.cancel(1000 + d);
+      }
+      if (!s.dailyAyahOn) return;
+      final now = DateTime.now();
+      for (var d = 0; d < 7; d++) {
+        final day = now.add(Duration(days: d));
+        final at = DateTime(day.year, day.month, day.day, s.dailyAyahMin ~/ 60, s.dailyAyahMin % 60);
+        if (!at.isAfter(now)) continue;
+        final doy = day.difference(DateTime(day.year, 1, 1)).inDays;
+        final ref = dailyRefs[doy % dailyRefs.length].split(':');
+        final sn = int.parse(ref[0]);
+        final an = int.parse(ref[1]);
+        try {
+          final list = await QuranService.instance.loadText(sn);
+          final a = list.firstWhere((x) => x.n == an);
+          final meta = QuranService.instance.surah(sn);
+          final body = '${a.ar}\n\n${a.bn}';
+          await _np.zonedSchedule(
+            1000 + d,
+            'আজকের আয়াত • সূরা ${meta.bn} ${bn(sn)}:${bn(an)}',
+            a.bn.length > 110 ? '${a.bn.substring(0, 110)}…' : a.bn,
+            tz.TZDateTime.from(at, tz.UTC),
+            NotificationDetails(
+              android: AndroidNotificationDetails(
+                'daily_ayah_v1',
+                'আজকের আয়াত',
+                channelDescription: 'প্রতিদিন একটি আয়াত',
+                importance: Importance.high,
+                priority: Priority.high,
+                styleInformation: BigTextStyleInformation(body),
+              ),
+            ),
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+            uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+          );
+        } catch (_) {}
+      }
+    } catch (e) {
+      debugPrint('daily ayah: $e');
+    }
+  }
+
   Future<bool> _fajrFile() async {
     if (_hasFajrFile != null) return _hasFajrFile!;
     try {
@@ -205,7 +258,10 @@ class PrayerService extends ChangeNotifier {
   Future<void> scheduleAll() async {
     if (!_notifReady) return;
     try {
-      await _np.cancelAll();
+      // শুধু নামাজের আইডি (০–৫৯) বাতিল; আজকের আয়াতের (১০০০+) নোটিফিকেশন আলাদা
+      for (var i = 0; i < 60; i++) {
+        await _np.cancel(i);
+      }
       final now = DateTime.now();
       final withAdhan = s.adhanSound && await _adhanFile();
       final withFajr = s.adhanSound && await _fajrFile();
@@ -273,5 +329,6 @@ class PrayerService extends ChangeNotifier {
     } catch (e) {
       debugPrint('schedule: $e');
     }
+    scheduleDailyAyah();
   }
 }

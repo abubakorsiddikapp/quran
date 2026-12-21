@@ -15,6 +15,7 @@ import '../services/boot.dart';
 import '../services/prefs.dart';
 import '../services/quran_service.dart';
 import '../services/remote.dart';
+import '../widgets/ayah_image.dart';
 import '../widgets/common.dart';
 import '../widgets/mini_player.dart';
 
@@ -486,7 +487,34 @@ class _AyahCard extends StatelessWidget {
                 },
                 icon: const Icon(Icons.copy_rounded, size: 20),
               ),
-              IconButton(onPressed: () => Share.share(shareText), icon: const Icon(Icons.share_rounded, size: 20)),
+              IconButton(
+                onPressed: () => showModalBottomSheet(
+                  context: context,
+                  showDragHandle: true,
+                  builder: (ctx) => SafeArea(
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      ListTile(
+                        leading: const IconBadge(Icons.notes_rounded, size: 40),
+                        title: const Text('লেখা শেয়ার', style: TextStyle(fontWeight: FontWeight.w700)),
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          Share.share(shareText);
+                        },
+                      ),
+                      ListTile(
+                        leading: const IconBadge(Icons.image_rounded, size: 40, gold: true),
+                        title: const Text('সুন্দর ছবি বানিয়ে শেয়ার', style: TextStyle(fontWeight: FontWeight.w700)),
+                        subtitle: const Text('তিনটি ডিজাইন থেকে বেছে নিন'),
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          showAyahImageSheet(context, surahName: meta.bn, surah: surah, ayah: ayah.n, arabic: ayah.ar, translation: altText ?? ayah.bn);
+                        },
+                      ),
+                    ]),
+                  ),
+                ),
+                icon: const Icon(Icons.share_rounded, size: 20),
+              ),
             ],
           ),
           const SizedBox(height: 8),

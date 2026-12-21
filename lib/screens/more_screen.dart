@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/theme.dart';
 import '../widgets/common.dart';
+import 'bookmarks_screen.dart';
 import 'calendar_screen.dart';
 import 'features_screen.dart';
 import 'library_screen.dart';
@@ -43,6 +44,7 @@ class MoreScreen extends StatelessWidget {
           tile(Icons.touch_app_rounded, 'তাসবীহ', 'ডিজিটাল কাউন্টার', () => go(const TasbihScreen())),
           tile(Icons.calendar_month_rounded, 'ক্যালেন্ডার', 'হিজরি ও বিশেষ দিন', () => go(const CalendarScreen())),
           tile(Icons.calculate_rounded, 'যাকাত হিসাব', 'সহজে হিসাব করুন', () => go(const ZakatScreen())),
+          tile(Icons.bookmarks_rounded, 'সংরক্ষিত আয়াত', 'বুকমার্ক করা সব আয়াত', () => go(const BookmarksScreen())),
           tile(Icons.local_library_rounded, 'ইসলামিক বই', 'পড়ার জন্য বইয়ের সংগ্রহ', () => go(const LibraryScreen())),
           tile(Icons.grid_view_rounded, 'সব ফিচার', 'দোয়া, আসমাউল হুসনা ও আরও', () => go(const FeaturesScreen())),
           const SizedBox(height: 16),

@@ -81,6 +81,20 @@ class AppSettings extends ChangeNotifier {
     _done();
   }
 
+  // ---- আজকের আয়াত নোটিফিকেশন ----
+  bool get dailyAyahOn => _p.getBool('dailyAyahOn') ?? false;
+  set dailyAyahOn(bool v) {
+    _p.setBool('dailyAyahOn', v);
+    _done();
+  }
+
+  /// মধ্যরাত থেকে মিনিট (ডিফল্ট সকাল ৮:০০)
+  int get dailyAyahMin => _p.getInt('dailyAyahMin') ?? 480;
+  set dailyAyahMin(int v) {
+    _p.setInt('dailyAyahMin', v);
+    _done();
+  }
+
   // ---- দৈনিক তিলাওয়াত লক্ষ্য ও ধারাবাহিকতা (শুধু ফোনে থাকে) ----
   static String _dayKey(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
