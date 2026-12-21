@@ -6,7 +6,7 @@ import '../screens/reader_screen.dart';
 import '../services/audio_controller.dart';
 import '../services/quran_service.dart';
 
-/// তিলাওয়াত চলাকালীন সব স্ক্রিনের নিচে ছোট প্লেয়ার।
+/// তিলাওয়াত চলাকালীন সব স্ক্রিনের নিচে প্রিমিয়াম প্লেয়ার: উপরে নাম ও ক্বারী, মাঝে অগ্রগতি, নিচে কন্ট্রোল।
 class MiniPlayer extends StatelessWidget {
   const MiniPlayer({super.key, this.openOnTap = true});
   final bool openOnTap;
@@ -15,44 +15,91 @@ class MiniPlayer extends StatelessWidget {
     final a = context.watch<AudioController>();
     if (a.surah == null) return const SizedBox.shrink();
     final meta = QuranService.instance.surah(a.surah!);
-    return Material(
-      color: context.isDark ? Brand.nightCard : Brand.emerald,
-      child: InkWell(
-        onTap: !openOnTap
-            ? null
-            : () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => ReaderScreen(surah: a.surah!, ayah: a.index < 0 ? 1 : a.index + 1)),
-                ),
+    final sub = a.index < 0 ? 'বিসমিল্লাহ' : 'আয়াত ${bn(a.index + 1)} / ${bn(meta.ayahs)}';
+    return Container(
+      decoration: BoxDecoration(
+        gradient: Brand.heroGradient,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+        border: Border(top: BorderSide(color: Brand.gold.withOpacity(0.55), width: 1.2)),
+        boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 14, offset: Offset(0, -3))],
+      ),
+      child: SafeArea(
+        top: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-          child: Row(
+          padding: const EdgeInsets.fromLTRB(16, 10, 8, 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.headphones_rounded, color: Brand.gold),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text('সূরা ${meta.bn}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-                    Text(a.index < 0 ? 'বিসমিল্লাহ' : 'আয়াত ${bn(a.index + 1)}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                  ],
+              InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: !openOnTap
+                    ? null
+                    : () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => ReaderScreen(surah: a.surah!, ayah: a.index < 0 ? 1 : a.index + 1)),
+                        ),
+                child: Row(children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: Brand.gold.withOpacity(0.18), border: Border.all(color: Brand.gold.withOpacity(0.6))),
+                    child: const Icon(Icons.graphic_eq_rounded, color: Brand.gold, size: 22),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('সূরা ${meta.bn}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16.5, height: 1.25)),
+                      Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
+                    ]),
+                  ),
+                  Text(meta.ar, style: arabicStyle(22, color: Brand.gold)),
+                  const SizedBox(width: 8),
+                ]),
+              ),
+              const SizedBox(height: 6),
+              _Progress(a: a),
+              Row(children: [
+                const SpeedButton(compact: true),
+                const Spacer(),
+                IconButton(onPressed: a.previous, iconSize: 28, icon: const Icon(Icons.skip_previous_rounded, color: Colors.white)),
+                IconButton.filled(
+                  iconSize: 32,
+                  style: IconButton.styleFrom(backgroundColor: Brand.gold, foregroundColor: Brand.night, fixedSize: const Size(54, 54)),
+                  onPressed: a.toggle,
+                  icon: Icon(a.playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
                 ),
-              ),
-              const SpeedButton(compact: true),
-              IconButton(onPressed: a.previous, icon: const Icon(Icons.skip_previous_rounded, color: Colors.white)),
-              IconButton.filled(
-                style: IconButton.styleFrom(backgroundColor: Brand.gold, foregroundColor: Brand.night),
-                onPressed: a.toggle,
-                icon: Icon(a.playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
-              ),
-              IconButton(onPressed: a.next, icon: const Icon(Icons.skip_next_rounded, color: Colors.white)),
-              IconButton(onPressed: a.stop, icon: const Icon(Icons.close_rounded, color: Colors.white70)),
+                IconButton(onPressed: a.next, iconSize: 28, icon: const Icon(Icons.skip_next_rounded, color: Colors.white)),
+                const Spacer(),
+                IconButton(onPressed: a.stop, icon: const Icon(Icons.close_rounded, color: Colors.white70)),
+              ]),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// বর্তমান আয়াতের অগ্রগতি (সরু বার)
+class _Progress extends StatelessWidget {
+  const _Progress({required this.a});
+  final AudioController a;
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<Duration>(
+      stream: a.player.createPositionStream(minPeriod: const Duration(milliseconds: 200), maxPeriod: const Duration(milliseconds: 400)),
+      builder: (context, snap) {
+        final d = a.player.duration?.inMilliseconds ?? 0;
+        final p = (snap.data ?? Duration.zero).inMilliseconds;
+        final v = d <= 0 ? 0.0 : (p / d).clamp(0.0, 1.0);
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(value: v, minHeight: 4, backgroundColor: Colors.white24, color: Brand.gold),
+        );
+      },
     );
   }
 }
