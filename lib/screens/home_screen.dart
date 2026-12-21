@@ -109,6 +109,13 @@ class _Header extends StatelessWidget {
             ],
           ),
         ),
+        IconButton.filledTonal(
+          tooltip: 'সেটিংস',
+          style: IconButton.styleFrom(backgroundColor: context.accent.withOpacity(0.14), foregroundColor: context.accent),
+          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
+          icon: const Icon(Icons.tune_rounded, size: 24),
+        ),
+        const SizedBox(width: 4),
         Stack(
           children: [
             IconButton(

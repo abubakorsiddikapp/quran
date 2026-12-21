@@ -103,6 +103,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
+          Container(
+            margin: const EdgeInsets.only(bottom: 6),
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              gradient: Brand.heroGradient,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: Brand.gold.withOpacity(0.35)),
+              boxShadow: [BoxShadow(color: Brand.emerald.withOpacity(0.25), blurRadius: 16, offset: const Offset(0, 6))],
+            ),
+            child: Row(children: [
+              Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: Brand.gold.withOpacity(0.18), border: Border.all(color: Brand.gold.withOpacity(0.6))),
+                child: const Icon(Icons.tune_rounded, color: Brand.gold),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text(AppInfo.name, style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
+                  Text('সংস্করণ ${bn(Boot.version)} • সব সেটিংস এক জায়গায়', style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
+                ]),
+              ),
+            ]),
+          ),
           const SectionTitle('কুরআন'),
           tile(Icons.record_voice_over_rounded, 'ক্বারী পরিবর্তন', reciterName, trailing: const Icon(Icons.chevron_right_rounded), onTap: () {
             showModalBottomSheet(
