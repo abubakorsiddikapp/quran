@@ -44,6 +44,7 @@ flutter:
   assets:
     - assets/data/
     - assets/adhan/
+    - assets/icon/cover.png
 
 flutter_launcher_icons:
   android: true

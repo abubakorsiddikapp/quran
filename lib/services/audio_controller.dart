@@ -1,5 +1,8 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
@@ -78,6 +81,23 @@ class AudioController extends ChangeNotifier {
     });
   }
 
+  Uri? _art;
+
+  /// নোটিফিকেশন/লক-স্ক্রিনে বড় করে দেখানোর কভার (অ্যাপ আইকন)।
+  Future<Uri?> _cover() async {
+    if (_art != null) return _art;
+    try {
+      final dir = await getApplicationSupportDirectory();
+      final f = File('${dir.path}/cover.png');
+      if (!await f.exists()) {
+        final b = await rootBundle.load('assets/icon/cover.png');
+        await f.writeAsBytes(b.buffer.asUint8List(), flush: true);
+      }
+      _art = Uri.file(f.path);
+    } catch (_) {}
+    return _art;
+  }
+
   bool isActive(int s) => surah == s;
 
   /// একটি সূরা শেষ হলে পরের সূরা (১১৪ পর্যন্ত) নিজে থেকে শুরু হয়।
@@ -123,6 +143,7 @@ class AudioController extends ChangeNotifier {
       _offset = bismillahUrl != null ? 1 : 0;
       index = start == 0 && bismillahUrl != null ? -1 : start;
       final cache = AudioCache.instance;
+      final art = await _cover();
       Future<AudioSource> src(String url, MediaItem tag) async {
         final f = await cache.cached(url);
         return f != null ? AudioSource.file(f.path, tag: tag) : AudioSource.uri(Uri.parse(url), tag: tag);
@@ -130,10 +151,10 @@ class AudioController extends ChangeNotifier {
 
       final children = <AudioSource>[
         if (bismillahUrl != null)
-          await src(bismillahUrl, MediaItem(id: 'b_$s', title: 'বিসমিল্লাহ', album: 'সূরা $surahName', artist: reciterName)),
+          await src(bismillahUrl, MediaItem(id: 'b_$s', title: 'বিসমিল্লাহ', album: 'সূরা $surahName', artist: reciterName, artUri: art)),
         for (var i = 0; i < urls.length; i++)
           await src(urls[i],
-              MediaItem(id: 'a_${s}_$i', title: 'সূরা $surahName • আয়াত ${bn(i + 1)}', album: 'কুরআন', artist: reciterName)),
+              MediaItem(id: 'a_${s}_$i', title: 'সূরা $surahName • আয়াত ${bn(i + 1)}', album: 'কুরআন', artist: reciterName, artUri: art)),
       ];
       final initial = (start == 0 && bismillahUrl != null) ? 0 : start + _offset;
       await player.setAudioSource(ConcatenatingAudioSource(children: children), initialIndex: initial);
