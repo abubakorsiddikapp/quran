@@ -40,6 +40,7 @@ class MiniPlayer extends StatelessWidget {
                   ],
                 ),
               ),
+              const SpeedButton(compact: true),
               IconButton(onPressed: a.previous, icon: const Icon(Icons.skip_previous_rounded, color: Colors.white)),
               IconButton.filled(
                 style: IconButton.styleFrom(backgroundColor: Brand.gold, foregroundColor: Brand.night),
@@ -51,6 +52,46 @@ class MiniPlayer extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+String speedLabel(double v) => '${bn(v.toString().replaceAll(RegExp(r'\.0$'), ''))}x';
+
+/// তিলাওয়াতের গতি বাছাই (ধীরে / স্বাভাবিক / দ্রুত)
+class SpeedButton extends StatelessWidget {
+  const SpeedButton({super.key, this.compact = false});
+  final bool compact;
+  @override
+  Widget build(BuildContext context) {
+    final a = context.watch<AudioController>();
+    return PopupMenuButton<double>(
+      tooltip: 'গতি',
+      onSelected: a.setSpeed,
+      itemBuilder: (_) => [
+        for (final v in AudioController.speeds)
+          PopupMenuItem(
+            value: v,
+            child: Row(children: [
+              Icon(v == a.speed ? Icons.check_circle_rounded : Icons.circle_outlined, size: 18),
+              const SizedBox(width: 10),
+              Text(v == 1.0 ? 'স্বাভাবিক' : speedLabel(v)),
+            ]),
+          ),
+      ],
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 14, vertical: compact ? 4 : 8),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.12),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Brand.gold.withOpacity(0.6)),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.speed_rounded, size: 16, color: Brand.gold),
+          const SizedBox(width: 4),
+          Text(speedLabel(a.speed), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5)),
+        ]),
       ),
     );
   }

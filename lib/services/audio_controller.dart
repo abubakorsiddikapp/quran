@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import '../core/bn.dart';
@@ -27,7 +28,34 @@ class AudioController extends ChangeNotifier {
   }
   StreamSubscription? _a, _b;
 
+  /// তিলাওয়াতের গতি (০.৫x – ২x); ফোনে মনে রাখা হয়।
+  double speed = 1.0;
+  static const speeds = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
+
+  Future<void> setSpeed(double v) async {
+    speed = v;
+    notifyListeners();
+    try {
+      await player.setSpeed(v);
+    } catch (_) {}
+    try {
+      (await SharedPreferences.getInstance()).setDouble('audioSpeed', v);
+    } catch (_) {}
+  }
+
+  Future<void> _loadSpeed() async {
+    try {
+      final v = (await SharedPreferences.getInstance()).getDouble('audioSpeed');
+      if (v != null && v != speed) {
+        speed = v;
+        await player.setSpeed(v);
+        notifyListeners();
+      }
+    } catch (_) {}
+  }
+
   AudioController() {
+    _loadSpeed();
     _a = player.currentIndexStream.listen((i) {
       if (i == null) return;
       final ai = i - _offset;

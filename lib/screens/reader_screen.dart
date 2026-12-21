@@ -394,6 +394,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
             icon: const Icon(Icons.play_arrow_rounded),
             label: const Text('পুরো সূরা শুনুন'),
           ),
+          const SizedBox(height: 8),
+          const SpeedButton(),
           const SizedBox(height: 4),
           _OfflineButton(surah: widget.surah),
         ],
