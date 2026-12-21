@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ANDROID = ROOT / "android"
 APP_ID = os.environ.get("APP_ID", "com.example.noorquran")
-APP_NAME = os.environ.get("APP_NAME", "দীন - কুরআন-হাদিস")
+APP_NAME = os.environ.get("APP_NAME", "কুরআন - হাদিস")
 ADMOB = os.environ.get("ADMOB_APP_ID", "ca-app-pub-3940256099942544~3347511713")  # Google test ID
 
 

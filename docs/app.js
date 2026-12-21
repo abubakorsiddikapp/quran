@@ -500,7 +500,7 @@ window.addEventListener('hashchange', () => me && route());
 function shell() {
   mainEl = h('main');
   app.replaceChildren(h('div', { class: 'layout' },
-    h('nav', { class: 'side' }, h('div', { class: 'brand' }, 'দীন - কুরআন-হাদিস'),
+    h('nav', { class: 'side' }, h('div', { class: 'brand' }, 'কুরআন - হাদিস'),
       ...PAGES.map(([id, label]) => h('a', { 'data-id': id, onclick: () => (location.hash = id) }, label)),
       h('button', { class: 'out', onclick: () => signOut(auth) }, 'লগ আউট')), mainEl));
   route();
@@ -511,7 +511,7 @@ function loginView(msg) {
   const p = h('input', { class: 'in', type: 'password', placeholder: 'পাসওয়ার্ড', autocomplete: 'current-password' });
   const go = () => signInWithEmailAndPassword(auth, e.value.trim(), p.value).catch(() => toast('ইমেইল বা পাসওয়ার্ড ভুল', true));
   p.addEventListener('keydown', (ev) => ev.key === 'Enter' && go());
-  app.replaceChildren(h('div', { class: 'center' }, h('div', { class: 'login' }, h('h1', {}, 'এডমিন প্যানেল'), h('p', { class: 'desc' }, 'দীন - কুরআন-হাদিস অ্যাপ নিয়ন্ত্রণ'),
+  app.replaceChildren(h('div', { class: 'center' }, h('div', { class: 'login' }, h('h1', {}, 'এডমিন প্যানেল'), h('p', { class: 'desc' }, 'কুরআন - হাদিস অ্যাপ নিয়ন্ত্রণ'),
     msg ? h('div', { class: 'warn' }, msg) : null,
     h('div', { class: 'fld' }, e), h('div', { class: 'fld' }, p), h('button', { class: 'btn', style: 'width:100%', onclick: go }, 'প্রবেশ করুন'))));
 }
