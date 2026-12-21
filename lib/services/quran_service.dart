@@ -78,7 +78,41 @@ class QuranService {
   }
 
   /// প্রতিটি আয়াতের অডিও URL (নির্বাচিত ক্বারী অনুযায়ী)।
+  static const qcRecitations = {
+    'ar.abdulbasitmurattal': 2,
+    'ar.abdurrahmaansudais': 3,
+    'ar.shaatree': 4,
+    'ar.hanirifai': 5,
+    'ar.husary': 6,
+    'ar.alafasy': 7,
+    'ar.minshawi': 9,
+    'ar.saoodshuraym': 10,
+  };
+  final Map<String, QcAudio?> _qc = {};
+
+  /// Quran.com অডিও + শব্দ-সময় (থাকলে); একবার চেষ্টা হয়, না পেলে null।
+  Future<QcAudio?> qcFor(int s, String reciterId) async {
+    final id = qcRecitations[reciterId];
+    if (id == null) return null;
+    final k = '$s-$reciterId';
+    if (_qc.containsKey(k)) return _qc[k];
+    QcAudio? r;
+    try {
+      r = await loadQcAudio(s, id, surah(s).ayahs);
+    } catch (_) {
+      r = null;
+    }
+    _qc[k] = r;
+    return r;
+  }
+
   Future<List<String>> loadAudio(int s, String reciterId) async {
+    final qc = await qcFor(s, reciterId);
+    if (qc != null) return qc.urls;
+    return _loadAudioFallback(s, reciterId);
+  }
+
+  Future<List<String>> _loadAudioFallback(int s, String reciterId) async {
     final f = await _file('audio_${s}_$reciterId.json');
     String raw;
     if (await f.exists()) {
@@ -163,31 +197,50 @@ class QuranService {
 
   /// লিংক 404 হলে বিকল্প রূপ চেষ্টা: সংস্করণ-ট্যাগ (@1) বাদ দিয়ে, তারপর .min বাদ দিয়ে।
   /// অন্য সার্ভিসের জন্য: ক্যাশসহ JSON আনা।
-  /// Quran.com-এর আয়াত-ভিত্তিক তিলাওয়াতে শব্দ-সময় (segments): {আয়াত নং: [[শব্দ নং(১ থেকে), শুরু ms, শেষ ms], ...]}
-  /// না পেলে খালি ম্যাপ; তখন অ্যাপ আন্দাজি সময়ে হাইলাইট করে।
-  Future<Map<int, List<List<int>>>> loadSegments(int surah, int recitationId) async {
-    final out = <int, List<List<int>>>{};
-    final d = await fetchJsonCached('seg_${recitationId}_$surah.json',
-        'https://api.quran.com/api/v4/recitations/$recitationId/by_chapter/$surah?per_page=300&fields=segments');
-    final files = d is Map ? (d['audio_files'] as List? ?? const []) : const [];
-    for (final f in files) {
-      if (f is! Map) continue;
-      final key = '${f['verse_key'] ?? ''}'.split(':');
-      final n = key.length == 2 ? int.tryParse(key[1]) : null;
-      if (n == null) continue;
-      final raw = f['segments'];
-      if (raw is! List) continue;
-      final list = <List<int>>[];
-      for (final e in raw) {
-        if (e is! List || e.length < 3) continue;
-        final w = (e[0] as num?)?.toInt() ?? 0;
-        final a = (e[1] as num?)?.toInt() ?? -1;
-        final b = (e[2] as num?)?.toInt() ?? -1;
-        if (w >= 1 && a >= 0 && b > a) list.add([w, a, b]);
+  /// Quran.com-এর আয়াত-ভিত্তিক তিলাওয়াত: প্রতি আয়াতের অডিও লিংক + শব্দ-সময় ([শব্দ নং (১ থেকে), শুরু ms, শেষ ms])।
+  /// একই ফাইলের সময় ব্যবহার হয় বলে হাইলাইট নির্ভুল মেলে। না পেলে null (তখন আগের অডিও ও আন্দাজি সময়)।
+  Future<QcAudio?> loadQcAudio(int surah, int recitationId, int ayahCount) async {
+    final d = await fetchJsonCached('qc2_${recitationId}_$surah.json',
+        'https://api.quran.com/api/v4/verses/by_chapter/$surah?audio=$recitationId&per_page=300&fields=verse_key');
+    final urls = <int, String>{};
+    final segs = <int, List<List<int>>>{};
+    void take(String? vk, dynamic a) {
+      if (a is! Map || vk == null) return;
+      final parts = vk.split(':');
+      final n = parts.length == 2 ? int.tryParse(parts[1]) : null;
+      if (n == null) return;
+      var u = '${a['url'] ?? ''}';
+      if (u.isEmpty) return;
+      if (u.startsWith('//')) {
+        u = 'https:$u';
+      } else if (!u.startsWith('http')) {
+        u = 'https://verses.quran.com/${u.replaceFirst(RegExp(r'^/+'), '')}';
       }
-      if (list.isNotEmpty) out[n] = list;
+      urls[n] = u;
+      final raw = a['segments'];
+      if (raw is List) {
+        final list = <List<int>>[];
+        for (final e in raw) {
+          if (e is! List || e.length < 3) continue;
+          final w = (e[0] as num?)?.toInt() ?? 0;
+          final st = (e[1] as num?)?.toInt() ?? -1;
+          final en = (e[2] as num?)?.toInt() ?? -1;
+          if (w >= 1 && st >= 0 && en > st) list.add([w, st, en]);
+        }
+        if (list.isNotEmpty) segs[n] = list;
+      }
     }
-    return out;
+
+    if (d is Map) {
+      for (final v in (d['verses'] as List? ?? const [])) {
+        if (v is Map) take('${v['verse_key'] ?? ''}', v['audio']);
+      }
+      for (final f in (d['audio_files'] as List? ?? const [])) {
+        if (f is Map) take('${f['verse_key'] ?? ''}', f);
+      }
+    }
+    if (urls.length != ayahCount || segs.length < ayahCount * 0.9) return null;
+    return QcAudio([for (var n = 1; n <= ayahCount; n++) urls[n] ?? ''], segs);
   }
 
   Future<dynamic> fetchJsonCached(String cacheName, String url) async {
@@ -337,4 +390,10 @@ class QuranService {
         .map((v) => (v as List).map((w) => WbwWord(w['a'] as String, w['m'] as String)).toList())
         .toList();
   }
+}
+
+class QcAudio {
+  QcAudio(this.urls, this.segs);
+  final List<String> urls;
+  final Map<int, List<List<int>>> segs;
 }

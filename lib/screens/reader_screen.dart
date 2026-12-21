@@ -36,27 +36,15 @@ class _ReaderScreenState extends State<ReaderScreen> {
   List<List<WbwWord>>? _words;
   Map<int, List<List<int>>>? _segs;
   bool _segTried = false;
-
-  // alquran.cloud ক্বারী → Quran.com আয়াত-তিলাওয়াত আইডি (শব্দ-সময়ের জন্য)
-  static const _recIds = {
-    'ar.abdulbasitmurattal': 2,
-    'ar.abdurrahmaansudais': 3,
-    'ar.shaatree': 4,
-    'ar.hanirifai': 5,
-    'ar.husary': 6,
-    'ar.alafasy': 7,
-    'ar.minshawi': 9,
-    'ar.saoodshuraym': 10,
-  };
+  String? _segFor;
 
   Future<void> _loadSegs() async {
     if (_segTried) return;
     _segTried = true;
-    final id = _recIds[context.read<AppSettings>().reciter];
-    if (id == null) return;
+    _segFor = context.read<AppSettings>().reciter;
     try {
-      final m = await _q.loadSegments(widget.surah, id);
-      if (mounted && m.isNotEmpty) setState(() => _segs = m);
+      final qc = await _q.qcFor(widget.surah, context.read<AppSettings>().reciter);
+      if (mounted && qc != null) setState(() => _segs = qc.segs);
     } catch (_) {}
   }
   String? _error;
@@ -233,6 +221,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
       });
     }
     if (_ayahs != null && wbwOn && s.showWords && _words == null) _loadWords();
+    if (_segTried && _segFor != s.reciter) {
+      _segTried = false;
+      _segs = null;
+    }
     if (_ayahs != null && s.readMode == 'word' && !_segTried) _loadSegs();
     if (_ayahs != null && s.trSource == 'taisirul' && _alt == null && !_altTried) _loadAlt();
 
