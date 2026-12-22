@@ -208,7 +208,7 @@ class AudioController extends ChangeNotifier {
         final f = await cache.cached(urls[i]);
         children.add(f != null ? AudioSource.file(f.path, tag: tag) : AudioSource.uri(Uri.parse(urls[i]), tag: tag));
       }
-      await player.setAudioSource(ConcatenatingAudioSource(children), initialIndex: 0);
+      await player.setAudioSource(ConcatenatingAudioSource(children: children), initialIndex: 0);
       notifyListeners();
       player.play().catchError((_) {});
     } catch (e) {
