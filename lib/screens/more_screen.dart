@@ -11,6 +11,7 @@ import 'library_screen.dart';
 import 'topics_screen.dart';
 import 'prayer_tracker_screen.dart';
 import 'khatm_screen.dart';
+import 'mirath_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// আরও — সব ফিচার এক জায়গায়, আলাদা আলাদা সেকশনে (খোঁজা ও বিভাগ বাছাইসহ)।
@@ -99,6 +100,11 @@ class _MoreScreenState extends State<MoreScreen> {
               Expanded(child: _mine(context, Icons.category_rounded, 'বিষয়ভিত্তিক আয়াত', 'বিষয় ধরে পড়ুন', const TopicsScreen())),
               const SizedBox(width: 10),
               Expanded(child: _mine(context, Icons.event_available_rounded, 'খতম পরিকল্পনা', 'দিনের ভাগ', const KhatmScreen())),
+            ]),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(child: _mine(context, Icons.balance_rounded, 'মীরাস ক্যালকুলেটর', 'উত্তরাধিকার হিসাব', const MirathScreen())),
+              const Expanded(child: SizedBox()),
             ]),
             const SizedBox(height: 10),
             Row(children: [
