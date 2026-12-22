@@ -202,17 +202,21 @@ class SleepButton extends StatelessWidget {
       itemBuilder: (_) => [
         if (on) const PopupMenuItem(value: 0, child: Text('টাইমার বন্ধ করুন')),
         for (final m in const [10, 15, 30, 45, 60]) PopupMenuItem(value: m, child: Text('${bn(m)} মিনিট পর বন্ধ')),
-        const PopupMenuItem(value: -1, child: Row(children: [Icon(Icons.edit_rounded, size: 18), SizedBox(width: 10), Text('নিজের সময় দিন...')])),
+        const PopupMenuItem(value: -1, child: Row(children: [Icon(Icons.edit_rounded, size: 18), SizedBox(width: 10), Text('নিজের সময় লিখুন (মিনিট)')])),
       ],
       child: mini
           ? Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
               decoration: BoxDecoration(
                 color: on ? Brand.gold.withOpacity(0.25) : Colors.white.withOpacity(0.12),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: Brand.gold.withOpacity(on ? 0.95 : 0.6)),
               ),
-              child: Icon(on ? Icons.bedtime_rounded : Icons.bedtime_outlined, size: 14, color: Brand.gold),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(on ? Icons.bedtime_rounded : Icons.bedtime_outlined, size: 13, color: Brand.gold),
+                const SizedBox(width: 3),
+                Text('টাইমার', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 11)),
+              ]),
             )
           : Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
