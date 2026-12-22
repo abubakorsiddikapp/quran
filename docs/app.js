@@ -152,6 +152,22 @@ async function configPage(root, { title, desc, sections }) {
       const v = getPath(cur, f.path);
       let input;
       if (f.type === 'checkbox') { input = h('input', { type: 'checkbox' }); input.checked = v === undefined ? !!f.default : !!v; return inputs[f.path] = input, h('label', { class: 'chk' }, input, f.label); }
+      if (f.type === 'booklist') {
+        // সেভ করা বই + ডিফল্ট বই (যেটা তালিকায় নেই) মিলিয়ে দেখানো হয়
+        const saved = Array.isArray(v) ? v : [];
+        const ids = new Set(saved.map((b) => b.id || b.ben));
+        const books = [...saved, ...f.default.filter((b) => !ids.has(b.id))].map((b) => ({ ...b }));
+        const box = h('div', { class: 'fld' }, h('span', {}, f.label));
+        const draw = () => {
+          box.replaceChildren(h('span', {}, f.label), ...books.map((b, i) => h('div', { style: 'display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)' },
+            h('b', { style: 'flex:1;' + (b.hidden ? 'opacity:.5;text-decoration:line-through' : '') }, b.name || b.id),
+            h('small', {}, b.hidden ? 'লুকানো' : 'দেখানো হচ্ছে'),
+            h('button', { class: 'btn sm ' + (b.hidden ? '' : 'bad'), type: 'button', onclick: () => { b.hidden = !b.hidden; draw(); } }, b.hidden ? 'আবার রাখুন' : 'লুকান'))));
+        };
+        draw();
+        inputs[f.path] = { getBooks: () => books };
+        return box;
+      }
       if (f.type === 'textarea') { input = h('textarea', { rows: f.rows || 3 }); input.value = f.json ? JSON.stringify(v ?? f.default ?? [], null, 1) : (v ?? f.default ?? ''); }
       else if (f.type === 'checks') {
         const sel = new Set(v ?? f.default ?? []);
@@ -169,6 +185,7 @@ async function configPage(root, { title, desc, sections }) {
       let val;
       if (f.type === 'checkbox') val = el.checked;
       else if (f.type === 'checks') val = el.boxes.filter((c) => c.checked).map((c) => c.value);
+      else if (f.type === 'booklist') val = el.getBooks().map((b) => { const o = { ...b }; if (!o.hidden) delete o.hidden; return o; });
       else if (f.type === 'number') val = Number(el.value || 0);
       else if (f.json) { try { val = JSON.parse(el.value); } catch { throw new Error(`"${f.label}" সঠিক JSON নয়`); } }
       else val = el.value.trim();
@@ -448,9 +465,9 @@ const controlPage = (root) => configPage(root, {
     { title: 'বাংলা উচ্চারণ', note: 'যাচাই ও লাইসেন্স দেখার পর চালু করুন। URL এ সূরা নম্বরের জায়গায় {n} লিখুন। ডেটা না মিললে অ্যাপে অংশটি দেখাবে না।', fields: [
       { path: 'translit.enabled', label: 'উচ্চারণ চালু', type: 'checkbox', default: false },
       { path: 'translit.urlTemplate', label: 'URL (পুরো কুরআনের ফাইল, অথবা সূরাভিত্তিক হলে {n} = সূরা নম্বর)' }] },
-    { title: 'হাদিস গ্রন্থ', note: 'বই JSON: [{"id":"bukhari","name":"সহীহ বুখারী","ben":"ben-bukhari","ara":"ara-bukhari","sections":97}] — sections = অধ্যায় সংখ্যা; ben/ara হলো hadith-api এর এডিশন নাম। বই যোগ করার আগে লাইসেন্স ও অনুবাদ যাচাই করুন।', fields: [
+    { title: 'হাদিস গ্রন্থ', note: 'প্রতিটি বইয়ের পাশের বাটনে চাপলে বইটি অ্যাপ থেকে লুকাবে বা আবার দেখাবে — তারপর নিচের \"সংরক্ষণ করুন\" চাপুন। নতুন বই যোগ করতে চাইলে বইয়ের তথ্য (id, name, ben, ara, sections) কোডে/ডিফল্টে যোগ করতে হয়; বই যোগ করার আগে লাইসেন্স ও অনুবাদ যাচাই করুন।', fields: [
       { path: 'hadithApi.baseUrl', label: 'ডেটা ঠিকানা (base URL)', default: 'https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1' },
-      { path: 'hadithBooks', label: 'বই (JSON)', type: 'textarea', rows: 8, json: true, default: [
+      { path: 'hadithBooks', label: 'হাদিসের বই — লুকান / আবার রাখুন', type: 'booklist', default: [
         { id: 'bukhari', name: 'সহীহ বুখারী', ben: 'ben-bukhari', ara: 'ara-bukhari', sections: 97, arName: 'صحيح البخاري' }, { id: 'muslim', name: 'সহীহ মুসলিম', ben: 'ben-muslim', ara: 'ara-muslim', sections: 56, arName: 'صحيح مسلم' },
         { id: 'tirmidhi', name: 'জামে তিরমিজি', ben: 'ben-tirmidhi', ara: 'ara-tirmidhi', sections: 50, arName: 'جامع الترمذي' }, { id: 'abudawud', name: 'সুনান আবু দাউদ', ben: 'ben-abudawud', ara: 'ara-abudawud', sections: 43, arName: 'سنن أبي داود' }] }] },
     { title: 'ক্বারী তালিকা', note: 'JSON: [{"id":"ar.alafasy","name":"নাম"}] — id অবশ্যই api.alquran.cloud এর অডিও এডিশন আইডি হতে হবে।', fields: [
