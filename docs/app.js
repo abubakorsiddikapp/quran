@@ -465,7 +465,7 @@ const controlPage = (root) => configPage(root, {
     { title: 'বাংলা উচ্চারণ', note: 'যাচাই ও লাইসেন্স দেখার পর চালু করুন। URL এ সূরা নম্বরের জায়গায় {n} লিখুন। ডেটা না মিললে অ্যাপে অংশটি দেখাবে না।', fields: [
       { path: 'translit.enabled', label: 'উচ্চারণ চালু', type: 'checkbox', default: false },
       { path: 'translit.urlTemplate', label: 'URL (পুরো কুরআনের ফাইল, অথবা সূরাভিত্তিক হলে {n} = সূরা নম্বর)' }] },
-    { title: 'হাদিস গ্রন্থ', note: 'প্রতিটি বইয়ের পাশের বাটনে চাপলে বইটি অ্যাপ থেকে লুকাবে বা আবার দেখাবে — তারপর নিচের \"সংরক্ষণ করুন\" চাপুন। নতুন বই যোগ করতে চাইলে বইয়ের তথ্য (id, name, ben, ara, sections) কোডে/ডিফল্টে যোগ করতে হয়; বই যোগ করার আগে লাইসেন্স ও অনুবাদ যাচাই করুন।', fields: [
+    { title: 'হাদিস গ্রন্থ', note: 'প্রতিটি বইয়ের পাশের বাটনে চাপলে বইটি অ্যাপ থেকে লুকাবে বা আবার দেখাবে — তারপর নিচের সংরক্ষণ বাটন চাপুন। নতুন বই যোগ করতে হলে কোডে বইয়ের তথ্য (id, name, ben, ara, sections) যোগ করতে হয়; তার আগে লাইসেন্স ও অনুবাদ যাচাই করুন।', fields: [
       { path: 'hadithApi.baseUrl', label: 'ডেটা ঠিকানা (base URL)', default: 'https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1' },
       { path: 'hadithBooks', label: 'হাদিসের বই — লুকান / আবার রাখুন', type: 'booklist', default: [
         { id: 'bukhari', name: 'সহীহ বুখারী', ben: 'ben-bukhari', ara: 'ara-bukhari', sections: 97, arName: 'صحيح البخاري' }, { id: 'muslim', name: 'সহীহ মুসলিম', ben: 'ben-muslim', ara: 'ara-muslim', sections: 56, arName: 'صحيح مسلم' },
