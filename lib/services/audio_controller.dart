@@ -218,6 +218,34 @@ class AudioController extends ChangeNotifier {
     }
   }
 
+  /// সেটিংস থেকে আজান শুনে দেখা (অ্যাপের ভেতরের ফাইল থেকে)।
+  String? previewing;
+  Future<void> previewAdhan(String asset, String title) async {
+    if (previewing == asset && player.playing) {
+      await stop();
+      previewing = null;
+      notifyListeners();
+      return;
+    }
+    try {
+      _hifz = true;
+      surah = null;
+      _offset = 0;
+      previewing = asset;
+      await player.setAudioSource(AudioSource.asset(asset, tag: MediaItem(id: 'adhan_$asset', title: title, album: 'আজান', artUri: await _cover())));
+      notifyListeners();
+      player.play().then((_) {
+        if (previewing == asset) {
+          previewing = null;
+          notifyListeners();
+        }
+      }).catchError((_) {});
+    } catch (_) {
+      previewing = null;
+      notifyListeners();
+    }
+  }
+
   Future<void> toggle() async {
     if (player.playing) {
       await player.pause();

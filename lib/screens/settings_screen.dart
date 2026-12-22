@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/audio_controller.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -230,6 +231,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   p.scheduleAll();
                 },
               )),
+          tile(
+            Icons.headphones_rounded,
+            'আজান শুনে দেখুন',
+            'সেটিংস থেকেই শুনুন',
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              TextButton.icon(
+                onPressed: () => context.read<AudioController>().previewAdhan('assets/adhan/adhan.mp3', 'আজান'),
+                icon: Icon(context.watch<AudioController>().previewing == 'assets/adhan/adhan.mp3' ? Icons.stop_rounded : Icons.play_arrow_rounded),
+                label: const Text('আজান'),
+              ),
+              TextButton.icon(
+                onPressed: () => context.read<AudioController>().previewAdhan('assets/adhan/adhan_fajr.mp3', 'ফজরের আজান'),
+                icon: Icon(context.watch<AudioController>().previewing == 'assets/adhan/adhan_fajr.mp3' ? Icons.stop_rounded : Icons.play_arrow_rounded),
+                label: const Text('ফজর'),
+              ),
+            ]),
+          ),
           tile(Icons.calendar_month_rounded, 'হিজরি তারিখ সংশোধন', 'চাঁদ দেখার সাথে মেলাতে (বাংলাদেশে সাধারণত −১ দিন)',
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 IconButton(onPressed: () => s.hijriOffset = s.hijriOffset - 1, icon: const Icon(Icons.remove_circle_outline_rounded)),
