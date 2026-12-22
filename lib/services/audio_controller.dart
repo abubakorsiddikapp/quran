@@ -21,6 +21,8 @@ class AudioController extends ChangeNotifier {
   String? error;
   int _offset = 0;
   bool _advancing = false;
+  bool _hifz = false;
+  bool get hifz => _hifz;
   String Function()? _reciterId;
   String Function(String id)? _reciterName;
 
@@ -122,7 +124,7 @@ class AudioController extends ChangeNotifier {
   /// একটি সূরা শেষ হলে পরের সূরা (১১৪ পর্যন্ত) নিজে থেকে শুরু হয়।
   Future<void> _autoNext() async {
     final s = surah;
-    if (_advancing || s == null || s >= 114 || _reciterId == null) return;
+    if (_hifz || _advancing || s == null || s >= 114 || _reciterId == null) return;
     _advancing = true;
     try {
       await playSurahById(s + 1);
@@ -158,6 +160,7 @@ class AudioController extends ChangeNotifier {
   }) async {
     try {
       error = null;
+      _hifz = false;
       surah = s;
       _offset = bismillahUrl != null ? 1 : 0;
       index = start == 0 && bismillahUrl != null ? -1 : start;
@@ -184,6 +187,32 @@ class AudioController extends ChangeNotifier {
       player.play().catchError((_) {});
     } catch (e) {
       error = 'অডিও চালানো যায়নি। ইন্টারনেট ও ক্বারী নির্বাচন দেখুন।';
+      playing = false;
+      notifyListeners();
+    }
+  }
+
+  /// হিফজ মোড: নির্দিষ্ট আয়াতগুলো (পুনরাবৃত্তিসহ) পরপর বাজায়। [ayahs] ও [urls] একই দৈর্ঘ্যের।
+  Future<void> playSequence(List<int> ayahs, List<String> urls, {required String title, String reciterName = ''}) async {
+    try {
+      error = null;
+      _hifz = true;
+      surah = null;
+      _offset = 0;
+      index = 0;
+      final cache = AudioCache.instance;
+      final art = await _cover();
+      final children = <AudioSource>[];
+      for (var i = 0; i < urls.length; i++) {
+        final tag = MediaItem(id: 'h_${DateTime.now().microsecondsSinceEpoch}_$i', title: '$title • আয়াত ${bn(ayahs[i])}', album: 'হিফজ মোড', artist: reciterName, artUri: art);
+        final f = await cache.cached(urls[i]);
+        children.add(f != null ? AudioSource.file(f.path, tag: tag) : AudioSource.uri(Uri.parse(urls[i]), tag: tag));
+      }
+      await player.setAudioSource(ConcatenatingAudioSource(children), initialIndex: 0);
+      notifyListeners();
+      player.play().catchError((_) {});
+    } catch (e) {
+      error = 'অডিও চালানো যায়নি। ইন্টারনেট দেখুন।';
       playing = false;
       notifyListeners();
     }
