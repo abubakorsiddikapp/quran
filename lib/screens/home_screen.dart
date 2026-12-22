@@ -60,7 +60,7 @@ class HomeScreen extends StatelessWidget {
             SectionTitle(
               'জরুরি আমল ও ফিচারসমূহ',
               trailing: TextButton(
-                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FeaturesScreen())),
+                onPressed: () => appTab.value = 4,
                 child: Text('সব দেখুন (${bn(hub.activeFeatures.length)})'),
               ),
             ),
