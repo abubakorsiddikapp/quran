@@ -40,12 +40,18 @@ Future<void> _saveNames(String ben, Map<String, String> add) async {
   } catch (_) {}
 }
 
-List<HBook> _books(RemoteHub hub) => ((hub.config['hadithBooks'] as List?) ?? [])
-    .whereType<Map>()
-    .where((m) => '${m['ben'] ?? ''}'.isNotEmpty)
-    .map((m) => HBook('${m['id'] ?? m['ben']}', '${m['name'] ?? m['ben']}', '${m['ben']}', '${m['ara'] ?? ''}',
-        int.tryParse('${m['sections'] ?? ''}') ?? 0, '${m['arName'] ?? ''}'))
-    .toList();
+List<HBook> _books(RemoteHub hub) {
+  final saved = ((hub.config['hadithBooks'] as List?) ?? []).whereType<Map>().toList();
+  final ids = saved.map((m) => '${m['id'] ?? m['ben']}').toSet();
+  // অ্যাডমিন প্যানেলে আগে সেভ করা তালিকায় নতুন বই না থাকলেও অ্যাপের ডিফল্ট বইগুলো যোগ হবে
+  // (কোনো বই লুকাতে চাইলে সেই বইয়ে "hidden": true দিন)
+  final extra = ((defaultConfig['hadithBooks'] as List?) ?? []).whereType<Map>().where((m) => !ids.contains('${m['id']}'));
+  return [...saved, ...extra]
+      .where((m) => '${m['ben'] ?? ''}'.isNotEmpty && m['hidden'] != true)
+      .map((m) => HBook('${m['id'] ?? m['ben']}', '${m['name'] ?? m['ben']}', '${m['ben']}', '${m['ara'] ?? ''}',
+          int.tryParse('${m['sections'] ?? ''}') ?? 0, '${m['arName'] ?? ''}'))
+      .toList();
+}
 
 String _base(RemoteHub hub) =>
     (hub.sub('hadithApi')['baseUrl'] ?? 'https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1') as String;
