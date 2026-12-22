@@ -28,10 +28,9 @@ class MiniPlayer extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _Progress(a: a),
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 6, 2, 6),
-              child: Row(children: [
+              padding: const EdgeInsets.fromLTRB(12, 10, 4, 8),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                 InkWell(
                   borderRadius: BorderRadius.circular(12),
                   onTap: !openOnTap
@@ -41,37 +40,34 @@ class MiniPlayer extends StatelessWidget {
                             MaterialPageRoute(builder: (_) => ReaderScreen(surah: a.surah!, ayah: a.index < 0 ? 1 : a.index + 1)),
                           ),
                   child: Container(
-                    width: 38,
-                    height: 38,
+                    width: 42,
+                    height: 42,
                     decoration: BoxDecoration(shape: BoxShape.circle, color: Brand.gold.withOpacity(0.18), border: Border.all(color: Brand.gold.withOpacity(0.6))),
-                    child: const Icon(Icons.graphic_eq_rounded, color: Brand.gold, size: 20),
+                    child: const Icon(Icons.graphic_eq_rounded, color: Brand.gold, size: 22),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                    Text('সূরা ${meta.bn}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15, height: 1.2)),
-                    const SizedBox(height: 4),
-                    Row(children: [
-                      Flexible(child: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 11.5))),
-                      const SizedBox(width: 6),
-                      const SpeedButton(mini: true),
-                      const SizedBox(width: 5),
-                      const SleepButton(mini: true),
-                    ]),
+                    Text('সূরা ${meta.bn}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16, height: 1.2)),
+                    const SizedBox(height: 2),
+                    Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                    const SizedBox(height: 6),
+                    const Row(children: [SpeedButton(mini: true), SizedBox(width: 6), SleepButton(mini: true)]),
                   ]),
                 ),
-                IconButton(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 34, minHeight: 40), onPressed: a.previous, iconSize: 28, icon: const Icon(Icons.skip_previous_rounded, color: Colors.white)),
+                IconButton(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 36, minHeight: 44), onPressed: a.previous, iconSize: 30, icon: const Icon(Icons.skip_previous_rounded, color: Colors.white)),
                 IconButton.filled(
-                  iconSize: 28,
-                  style: IconButton.styleFrom(backgroundColor: Brand.gold, foregroundColor: Brand.night, fixedSize: const Size(44, 44), padding: EdgeInsets.zero),
+                  iconSize: 30,
+                  style: IconButton.styleFrom(backgroundColor: Brand.gold, foregroundColor: Brand.night, fixedSize: const Size(50, 50), padding: EdgeInsets.zero),
                   onPressed: a.toggle,
                   icon: Icon(a.playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
                 ),
-                IconButton(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 34, minHeight: 40), onPressed: a.next, iconSize: 28, icon: const Icon(Icons.skip_next_rounded, color: Colors.white)),
-                IconButton(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 32, minHeight: 40), onPressed: a.stop, tooltip: 'বন্ধ করুন', iconSize: 20, icon: const Icon(Icons.close_rounded, color: Colors.white70)),
+                IconButton(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 36, minHeight: 44), onPressed: a.next, iconSize: 30, icon: const Icon(Icons.skip_next_rounded, color: Colors.white)),
+                IconButton(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 34, minHeight: 44), onPressed: a.stop, tooltip: 'বন্ধ করুন', iconSize: 22, icon: const Icon(Icons.close_rounded, color: Colors.white70)),
               ]),
             ),
+            _Progress(a: a),
           ],
         ),
       ),
@@ -91,9 +87,20 @@ class _Progress extends StatelessWidget {
         final d = a.player.duration?.inMilliseconds ?? 0;
         final p = (snap.data ?? Duration.zero).inMilliseconds;
         final v = d <= 0 ? 0.0 : (p / d).clamp(0.0, 1.0);
-        return ClipRRect(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
-          child: LinearProgressIndicator(value: v, minHeight: 3, backgroundColor: Colors.white24, color: Brand.gold),
+        return SizedBox(
+          height: 4,
+          child: LayoutBuilder(builder: (context, c) => Stack(children: [
+                Container(color: Colors.white24),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 350),
+                  curve: Curves.easeOut,
+                  width: c.maxWidth * v,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(colors: [Brand.gold, Color(0xFFF3D98B)]),
+                    boxShadow: [BoxShadow(color: Brand.gold.withOpacity(0.6), blurRadius: 6)],
+                  ),
+                ),
+              ])),
         );
       },
     );
