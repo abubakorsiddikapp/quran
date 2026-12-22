@@ -160,10 +160,47 @@ class SleepButton extends StatelessWidget {
     final on = a.sleepAt != null;
     return PopupMenuButton<int>(
       tooltip: 'স্লিপ টাইমার',
-      onSelected: (m) => a.setSleepTimer(m == 0 ? null : Duration(minutes: m)),
+      onSelected: (m) async {
+        if (m == -1) {
+          final c = TextEditingController();
+          final v = await showDialog<int>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('নিজের টাইমার'),
+              content: TextField(
+                controller: c,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'কত মিনিট পর বন্ধ হবে?', hintText: 'যেমন: ২০', suffixText: 'মিনিট'),
+              ),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('বাতিল')),
+                FilledButton(
+                  onPressed: () {
+                    const bnD = '০১২৩৪৫৬৭৮৯';
+                    final t = c.text.trim().split('').map((ch) => bnD.contains(ch) ? '${bnD.indexOf(ch)}' : ch).join();
+                    final n = int.tryParse(t);
+                    Navigator.pop(ctx, (n != null && n > 0) ? (n > 720 ? 720 : n) : null);
+                  },
+                  child: const Text('চালু করুন'),
+                ),
+              ],
+            ),
+          );
+          if (v != null) {
+            a.setSleepTimer(Duration(minutes: v));
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${bn(v)} মিনিট পর তিলাওয়াত বন্ধ হবে')));
+            }
+          }
+          return;
+        }
+        a.setSleepTimer(m == 0 ? null : Duration(minutes: m));
+      },
       itemBuilder: (_) => [
         if (on) const PopupMenuItem(value: 0, child: Text('টাইমার বন্ধ করুন')),
         for (final m in const [10, 15, 30, 45, 60]) PopupMenuItem(value: m, child: Text('${bn(m)} মিনিট পর বন্ধ')),
+        const PopupMenuItem(value: -1, child: Row(children: [Icon(Icons.edit_rounded, size: 18), SizedBox(width: 10), Text('নিজের সময় দিন...')])),
       ],
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
