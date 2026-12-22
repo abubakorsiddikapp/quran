@@ -117,7 +117,7 @@ class _Header extends StatelessWidget {
         IconButton(
           tooltip: 'সেটিংস',
           onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
-          icon: const Icon(Icons.settings_rounded),
+          icon: const Icon(Icons.settings_outlined, size: 28),
         ),
         const SizedBox(width: 4),
         Stack(
