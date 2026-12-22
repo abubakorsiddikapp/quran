@@ -11,6 +11,7 @@ import 'library_screen.dart';
 import 'topics_screen.dart';
 import 'prayer_tracker_screen.dart';
 import 'khatm_screen.dart';
+import 'words_screen.dart';
 import 'mirath_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -104,7 +105,8 @@ class _MoreScreenState extends State<MoreScreen> {
             const SizedBox(height: 10),
             Row(children: [
               Expanded(child: _mine(context, Icons.balance_rounded, 'মীরাস ক্যালকুলেটর', 'উত্তরাধিকার হিসাব', const MirathScreen())),
-              const Expanded(child: SizedBox()),
+              const SizedBox(width: 10),
+              Expanded(child: _mine(context, Icons.translate_rounded, 'কুরআনের শব্দ শিখি', '৩০০ শব্দ', const WordsScreen())),
             ]),
             const SizedBox(height: 10),
             Row(children: [
