@@ -8,6 +8,10 @@ import '../widgets/common.dart';
 import 'bookmarks_screen.dart';
 import 'features_screen.dart';
 import 'library_screen.dart';
+import 'topics_screen.dart';
+import 'prayer_tracker_screen.dart';
+import 'khatm_screen.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// আরও — সব ফিচার এক জায়গায়, আলাদা আলাদা সেকশনে (খোঁজা ও বিভাগ বাছাইসহ)।
 class MoreScreen extends StatefulWidget {
@@ -89,6 +93,36 @@ class _MoreScreenState extends State<MoreScreen> {
               Expanded(child: _mine(context, Icons.bookmarks_rounded, 'সংরক্ষিত আয়াত', 'বুকমার্ক', const BookmarksScreen())),
               const SizedBox(width: 10),
               Expanded(child: _mine(context, Icons.local_library_rounded, 'ইসলামিক বই', 'বইয়ের সংগ্রহ', const LibraryScreen())),
+            ]),
+            const SectionTitle('কুরআন ও আমল'),
+            Row(children: [
+              Expanded(child: _mine(context, Icons.category_rounded, 'বিষয়ভিত্তিক আয়াত', 'বিষয় ধরে পড়ুন', const TopicsScreen())),
+              const SizedBox(width: 10),
+              Expanded(child: _mine(context, Icons.event_available_rounded, 'খতম পরিকল্পনা', 'দিনের ভাগ', const KhatmScreen())),
+            ]),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(child: _mine(context, Icons.checklist_rounded, 'নামাজ ট্র্যাকার', 'ওয়াক্তের হিসাব', const PrayerTrackerScreen())),
+              const SizedBox(width: 10),
+              Expanded(
+                child: SoftCard(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  onTap: () async {
+                    final ok = await launchUrl(Uri.parse('geo:0,0?q=mosque'), mode: LaunchMode.externalApplication).catchError((_) => false);
+                    if (!ok) await launchUrl(Uri.parse('https://www.google.com/maps/search/mosque'), mode: LaunchMode.externalApplication);
+                  },
+                  child: Row(children: [
+                    const IconBadge(Icons.place_rounded, size: 42),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Text('মসজিদ আশেপাশে', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w800)),
+                        Text('ম্যাপে খুঁজুন', style: TextStyle(fontSize: 11.5, color: context.softText)),
+                      ]),
+                    ),
+                  ]),
+                ),
+              ),
             ]),
           ],
           if (shown.isEmpty) const SizedBox(height: 300, child: EmptyState(Icons.search_off_rounded, 'কিছু পাওয়া যায়নি')),
