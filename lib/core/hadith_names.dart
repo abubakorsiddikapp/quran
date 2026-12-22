@@ -160,8 +160,11 @@ const Map<String, Map<int, String>> _byNumber = {
 };
 
 String? bnChapterName(String? english, {String? ben, int? n}) {
-  final fixed = (ben != null && n != null) ? _byNumber[ben]?[n] : null;
-  if (fixed != null) return fixed;
+  if (ben != null && n != null) {
+    final m = _byNumber[ben];
+    final fixed = m == null ? null : m[n];
+    if (fixed != null) return fixed;
+  }
   if (english == null || english.trim().isEmpty) return null;
   final t = ' ${_norm(english)} ';
   for (final r in _compiled) {
