@@ -18,6 +18,9 @@ import 'widgets/mini_player.dart';
 /// ট্যাব বদলানোর জন্য (হোম থেকে "সব ফিচার" ইত্যাদিতে যেতে)
 final ValueNotifier<int> appTab = ValueNotifier<int>(0);
 
+/// হোম থেকে "আরও" ট্যাবে কোন বিভাগ খুলবে (null = কিছু না)
+final ValueNotifier<String?> moreCategory = ValueNotifier<String?>(null);
+
 class NoorApp extends StatelessWidget {
   const NoorApp({super.key});
   @override

@@ -21,11 +21,8 @@ import 'prayer_screen.dart';
 import 'qibla_screen.dart';
 import 'reader_screen.dart';
 import 'settings_screen.dart';
-import 'hifz_screen.dart';
-import 'khatm_screen.dart';
+import 'prayer_tracker_screen.dart';
 import 'tasbih_screen.dart';
-import 'zakat_screen.dart';
-import 'calendar_screen.dart';
 import '../widgets/ayah_image.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -54,14 +51,16 @@ class HomeScreen extends StatelessWidget {
               const SizedBox(height: 12),
             ],
             const PrayerHero(),
-            const SizedBox(height: 14),
-            const _QuickActions(),
-            const SectionTitle('আজকের আয়াত'),
-            const _AyahOfDay(),
+            const SizedBox(height: 12),
+            const _SectionStrip(),
+            const SizedBox(height: 12),
+            const _SixGrid(),
             const SectionTitle('সর্বশেষ পঠিত'),
             const _LastReadCard(),
             const SizedBox(height: 12),
             const _DailyGoalCard(),
+            const SectionTitle('আজকের আয়াত'),
+            const _AyahOfDay(),
             if (isFriday && jummah['enabled'] == true) ...[
               const SizedBox(height: 16),
               _JummahCard(title: (jummah['title'] ?? '') as String, text: (jummah['text'] ?? '') as String),
@@ -217,7 +216,7 @@ class _PrayerHeroState extends State<PrayerHero> {
           children: [
             Positioned.fill(child: CustomPaint(painter: PatternPainter(color: Brand.gold, opacity: 0.10))),
             Padding(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -228,12 +227,12 @@ class _PrayerHeroState extends State<PrayerHero> {
                           onTap: () => showLocationSheet(context),
                           child: Row(
                             children: [
-                              const Icon(Icons.location_on_rounded, color: Brand.gold, size: 18),
-                              const SizedBox(width: 6),
+                              const Icon(Icons.location_on_rounded, color: Brand.gold, size: 16),
+                              const SizedBox(width: 4),
                               Flexible(
                                 child: Text(p.locating ? 'লোকেশন খোঁজা হচ্ছে...' : p.place,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
                               ),
                             ],
                           ),
@@ -243,74 +242,60 @@ class _PrayerHeroState extends State<PrayerHero> {
                         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QiblaScreen())),
                         borderRadius: BorderRadius.circular(20),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                          decoration: BoxDecoration(
-                            color: Colors.white12,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: Colors.white24),
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                          decoration: BoxDecoration(color: Colors.white12, borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white24)),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.explore_rounded, color: Brand.gold, size: 16),
+                              const Icon(Icons.explore_rounded, color: Brand.gold, size: 14),
                               const SizedBox(width: 4),
-                              Text('কিবলা ${bn(p.qiblaDirection.round())}°',
-                                  style: const TextStyle(color: Colors.white, fontSize: 12)),
+                              Text('কিবলা ${bn(p.qiblaDirection.round())}°', style: const TextStyle(color: Colors.white, fontSize: 11.5)),
                             ],
                           ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  Text('${bnDate(now)} • ${hijriString(now, s.hijriOffset)}',
-                      style: const TextStyle(color: Colors.white60, fontSize: 12)),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 2),
+                  Text('${bnDate(now)} • ${hijriString(now, s.hijriOffset)}', style: const TextStyle(color: Colors.white60, fontSize: 11.5)),
+                  const SizedBox(height: 8),
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('পরবর্তী ওয়াক্ত', style: TextStyle(color: Colors.white60, fontSize: 12)),
-                            Text(prNames[nx.prayer]!,
-                                style: const TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w800, height: 1.15)),
+                            Text('পরবর্তী ওয়াক্ত', style: const TextStyle(color: Colors.white60, fontSize: 11.5)),
+                            Text(prNames[nx.prayer]!, style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, height: 1.1)),
+                            Row(children: [
+                              const Icon(Icons.hourglass_bottom_rounded, color: Brand.gold, size: 14),
+                              const SizedBox(width: 4),
+                              Text('${bnCountdown(nx.time.difference(now))} বাকি', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 12.5)),
+                            ]),
                           ],
                         ),
                       ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(bnClock(nx.time),
-                              style: const TextStyle(color: Brand.gold, fontSize: 34, fontWeight: FontWeight.w800, height: 1.15)),
-                          Text(ampm(nx.time), style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w700)),
-                        ],
-                      ),
+                      Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                        Text(bnClock(nx.time), style: const TextStyle(color: Brand.gold, fontSize: 32, fontWeight: FontWeight.w800, height: 1.1)),
+                        const SizedBox(width: 3),
+                        Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(ampm(nx.time), style: const TextStyle(color: Colors.white70, fontSize: 11.5, fontWeight: FontWeight.w700))),
+                      ]),
                     ],
                   ),
                   const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      const Icon(Icons.hourglass_bottom_rounded, color: Brand.gold, size: 16),
-                      const SizedBox(width: 6),
-                      Text('${bnCountdown(nx.time.difference(now))} বাকি',
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
                   Container(
-                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
-                    decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(18)),
+                    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
+                    decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(14)),
                     child: Row(
                       children: [
-                        Expanded(child: _MiniTime(icon: Icons.wb_twilight_rounded, label: 'আজকের ইফতার', time: t.maghrib)),
-                        Container(width: 1, height: 34, color: Colors.white24),
+                        Expanded(child: _MiniTime(icon: Icons.wb_twilight_rounded, label: 'ইফতার', time: t.maghrib)),
+                        Container(width: 1, height: 22, color: Colors.white24),
                         Expanded(child: _MiniTime(icon: Icons.nightlight_round, label: 'সাহরি শেষ', time: t.fajr, right: true)),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 8),
                   Row(
                     children: [
                       for (final pr in Pr.values)
@@ -346,14 +331,17 @@ class _MiniTime extends StatelessWidget {
   Widget build(BuildContext context) => Row(
         mainAxisAlignment: right ? MainAxisAlignment.end : MainAxisAlignment.start,
         children: [
-          Icon(icon, color: Brand.gold, size: 22),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: const TextStyle(color: Colors.white60, fontSize: 11)),
-              Text(bnTime(time), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
-            ],
+          Icon(icon, color: Brand.gold, size: 18),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text.rich(
+              TextSpan(children: [
+                TextSpan(text: '$label  ', style: const TextStyle(color: Colors.white60, fontSize: 11.5)),
+                TextSpan(text: bnTime(time), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+              ]),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ],
       );
@@ -372,7 +360,7 @@ class _PrayerChip extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           onTap: started ? onTap : null,
           child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 10),
+            padding: const EdgeInsets.symmetric(vertical: 6),
             decoration: BoxDecoration(
               gradient: active ? Brand.goldGradient : null,
               color: active ? null : Colors.white.withAlpha(20),
@@ -382,13 +370,13 @@ class _PrayerChip extends StatelessWidget {
               children: [
                 Text(prNames[pr]!,
                     style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: active ? Brand.night : Colors.white70)),
-                const SizedBox(height: 4),
+                const SizedBox(height: 2),
                 Text(bnClock(time),
                     style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: active ? Brand.night : Colors.white)),
-                const SizedBox(height: 6),
+                const SizedBox(height: 3),
                 Icon(
                   done ? Icons.check_circle_rounded : (active ? Icons.schedule_rounded : Icons.radio_button_unchecked_rounded),
-                  size: 20,
+                  size: 17,
                   color: done ? (active ? Brand.night : Brand.gold) : (active ? Brand.night : Colors.white38),
                 ),
               ],
@@ -409,52 +397,56 @@ class _LastReadCard extends StatelessWidget {
     final meta = q.surah(has ? s.lastSurah : 1);
     final ayah = has ? s.lastAyah : 1;
     final progress = (ayah / meta.ayahs).clamp(0.0, 1.0);
-    return SoftCard(
-      accentLeft: true,
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: Brand.heroGradient,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Brand.gold.withOpacity(0.55)),
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.25), blurRadius: 14, offset: const Offset(0, 5))],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              AyahBadge(bn(meta.n), size: 42),
+              AyahBadge(bn(meta.n), size: 46),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('সূরা ${meta.bn}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                    Text('${meta.meccan ? 'মাক্কী' : 'মাদানী'} • ${bn(meta.ayahs)} আয়াত', style: TextStyle(color: context.softText, fontSize: 12)),
+                    Text('সূরা ${meta.bn}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 18)),
+                    Text('${meta.meccan ? 'মাক্কী' : 'মাদানী'} • ${bn(meta.ayahs)} আয়াত', style: const TextStyle(color: Colors.white60, fontSize: 12)),
                   ],
                 ),
               ),
-              Text(meta.ar, style: arabicStyle(26, color: context.accent).copyWith(height: 1.4)),
+              Text(meta.ar, style: arabicStyle(30, color: Brand.gold).copyWith(height: 1.4)),
             ],
           ),
           const SizedBox(height: 14),
           Row(
             children: [
               Expanded(
-                child: Text(has ? 'সর্বশেষ পাঠ: আয়াত ${bn(ayah)}' : 'এখনো পড়া শুরু করেননি',
-                    style: const TextStyle(fontWeight: FontWeight.w600)),
+                child: Text(has ? 'সর্বশেষ পাঠ: আয়াত ${bn(ayah)}' : 'এখনো পড়া শুরু করেননি', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
               ),
               FilledButton.icon(
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => ReaderScreen(surah: meta.n, ayah: has ? ayah : 1)),
-                ),
+                style: FilledButton.styleFrom(backgroundColor: Brand.gold, foregroundColor: Brand.night, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10)),
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ReaderScreen(surah: meta.n, ayah: has ? ayah : 1))),
                 icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                label: Text(has ? 'চালিয়ে যান' : 'শুরু করুন'),
+                label: Text(has ? 'চালিয়ে যান' : 'শুরু করুন', style: const TextStyle(fontWeight: FontWeight.w800)),
               ),
             ],
           ),
           const SizedBox(height: 12),
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(value: has ? progress : 0, minHeight: 8, color: Brand.gold, backgroundColor: Brand.gold.withAlpha(40)),
+            child: LinearProgressIndicator(value: has ? progress : 0, minHeight: 7, color: Brand.gold, backgroundColor: Colors.white24),
           ),
-          const SizedBox(height: 6),
-          Text(has ? 'সূরা অগ্রগতি ${bn((progress * 100).round())}% • আরও ${bn(meta.ayahs - ayah)}টি আয়াত বাকি' : '',
-              style: TextStyle(color: context.softText, fontSize: 12)),
+          if (has) ...[
+            const SizedBox(height: 6),
+            Text('সূরা অগ্রগতি ${bn((progress * 100).round())}% • আরও ${bn(meta.ayahs - ayah)}টি আয়াত বাকি', style: const TextStyle(color: Colors.white60, fontSize: 12)),
+          ],
         ],
       ),
     );
@@ -665,53 +657,161 @@ class _AppDrawer extends StatelessWidget {
   }
 }
 
-// ------------------------------------------------------------------ কুইক অ্যাকশন
-class _QuickActions extends StatelessWidget {
-  const _QuickActions();
+// ------------------------------------------------------------------ সব সেকশনের ছোট সারি
+class _SectionStrip extends StatelessWidget {
+  const _SectionStrip();
+  static const _secs = [
+    ('কুরআন', 'কুরআন', Icons.menu_book_rounded),
+    ('নামাজ', 'নামাজ ও পবিত্রতা', Icons.access_time_filled_rounded),
+    ('দোয়া ও আমল', 'দোয়া, যিকির ও আমল', Icons.spa_rounded),
+    ('হাদিস ও জ্ঞান', 'হাদিস ও ইসলামিক জ্ঞান', Icons.local_library_rounded),
+    ('বিশেষ দিন', 'বিশেষ দিন', Icons.event_rounded),
+    ('হিসাব', 'হিসাব-নিকাশ', Icons.calculate_rounded),
+  ];
   @override
   Widget build(BuildContext context) {
-    void go(Widget w) => Navigator.push(context, MaterialPageRoute(builder: (_) => w));
-    final items = <(IconData, String, VoidCallback)>[
-      (Icons.menu_book_rounded, 'কুরআন', () => appTab.value = 1),
-      (Icons.library_books_rounded, 'হাদিস', () => appTab.value = 2),
-      (Icons.auto_stories_rounded, 'হিফজ', () => go(const HifzScreen())),
-      (Icons.event_available_rounded, 'খতম', () => go(const KhatmScreen())),
-      (Icons.touch_app_rounded, 'তাসবীহ', () => go(const TasbihScreen())),
-      (Icons.explore_rounded, 'কিবলা', () => go(const QiblaScreen())),
-      (Icons.calculate_rounded, 'যাকাত', () => go(const ZakatScreen())),
-      (Icons.calendar_month_rounded, 'ক্যালেন্ডার', () => go(const CalendarScreen())),
-    ];
-    return SizedBox(
-      height: 86,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: items.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 14),
-        itemBuilder: (_, i) {
-          final it = items[i];
-          return InkWell(
+    Widget chip(String label, IconData ic, VoidCallback onTap, {bool strong = false}) => Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: InkWell(
             borderRadius: BorderRadius.circular(20),
-            onTap: it.$3,
-            child: SizedBox(
-              width: 62,
-              child: Column(children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: context.cardColor,
-                    border: Border.all(color: Brand.gold.withOpacity(0.7), width: 1.4),
-                    boxShadow: [BoxShadow(color: Brand.gold.withOpacity(0.15), blurRadius: 10, offset: const Offset(0, 3))],
-                  ),
-                  child: Icon(it.$1, color: context.accent, size: 26),
-                ),
-                const SizedBox(height: 6),
-                Text(it.$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(
+                gradient: strong ? Brand.goldGradient : null,
+                color: strong ? null : context.cardColor,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Brand.gold.withOpacity(strong ? 0 : 0.5)),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(ic, size: 15, color: strong ? Brand.night : context.accent),
+                const SizedBox(width: 5),
+                Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: strong ? Brand.night : null)),
               ]),
             ),
-          );
-        },
+          ),
+        );
+    return SizedBox(
+      height: 34,
+      child: ListView(scrollDirection: Axis.horizontal, children: [
+        chip('সব সেকশন', Icons.apps_rounded, () {
+          moreCategory.value = 'সব';
+          appTab.value = 4;
+        }, strong: true),
+        for (final s in _secs)
+          chip(s.$1, s.$3, () {
+            moreCategory.value = s.$2;
+            appTab.value = 4;
+          }),
+      ]),
+    );
+  }
+}
+
+// ------------------------------------------------------------------ সবচেয়ে প্রয়োজনীয় ছয়টি
+class _SixGrid extends StatelessWidget {
+  const _SixGrid();
+  @override
+  Widget build(BuildContext context) {
+    final hub = context.watch<RemoteHub>();
+    void go(Widget w) => Navigator.push(context, MaterialPageRoute(builder: (_) => w));
+    void feat(String id) {
+      final f = hub.activeFeatures.where((x) => x.id == id);
+      if (f.isNotEmpty) {
+        openFeature(context, f.first);
+      } else {
+        appTab.value = 4;
+      }
+    }
+
+    final cards = <Widget>[
+      _BigCard(
+        title: 'কুরআন', sub: 'বাংলা অর্থসহ', icon: Icons.menu_book_rounded, watermark: 'القرآن',
+        gradient: Brand.goldGradient, fg: Brand.night, glow: true, onTap: () => appTab.value = 1,
+      ),
+      _BigCard(
+        title: 'হাদিস গ্রন্থ', sub: 'বুখারী, মুসলিম ও আরও', icon: Icons.library_books_rounded, watermark: 'الحديث',
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Brand.emerald, Brand.emeraldDeep]), fg: Colors.white, glow: true, onTap: () => appTab.value = 2,
+      ),
+      _BigCard(
+        title: 'তাসবীহ', sub: 'কাউন্টার', icon: Icons.touch_app_rounded, watermark: 'سبحان الله',
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF26375C), Color(0xFF111A2E)]), fg: Colors.white, glow: true, onTap: () => go(const TasbihScreen()),
+      ),
+      _BigCard(
+        title: 'আসমাউল হুসনা', sub: '৯৯ নাম', icon: Icons.star_rounded, watermark: 'الأسماء',
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF8A6420), Color(0xFF3F2C0C)]), fg: Colors.white, glow: true, onTap: () => feat('names99'),
+      ),
+      _BigCard(title: 'দোয়া সমূহ', sub: 'দৈনন্দিন দোয়া', icon: Icons.volunteer_activism_rounded, onTap: () => feat('duas')),
+      _BigCard(title: 'নামাজ ট্র্যাকার', sub: 'ওয়াক্তের হিসাব', icon: Icons.checklist_rounded, onTap: () => go(const PrayerTrackerScreen())),
+    ];
+    return GridView.count(
+      crossAxisCount: 2,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisSpacing: 10,
+      mainAxisSpacing: 10,
+      childAspectRatio: 1.62,
+      children: cards,
+    );
+  }
+}
+
+class _BigCard extends StatelessWidget {
+  const _BigCard({required this.title, required this.sub, required this.icon, required this.onTap, this.gradient, this.fg, this.watermark, this.glow = false});
+  final String title, sub;
+  final IconData icon;
+  final VoidCallback onTap;
+  final Gradient? gradient;
+  final Color? fg;
+  final String? watermark;
+  final bool glow;
+  @override
+  Widget build(BuildContext context) {
+    final strong = gradient != null;
+    final c = fg ?? (context.isDark ? Colors.white : Brand.night);
+    return InkWell(
+      borderRadius: BorderRadius.circular(24),
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: gradient,
+          color: strong ? null : context.cardColor,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: Brand.gold.withOpacity(strong ? 0.85 : 0.35), width: strong ? 1.4 : 1),
+          boxShadow: [
+            BoxShadow(color: (glow ? Brand.gold : Colors.black).withOpacity(glow ? 0.28 : 0.12), blurRadius: glow ? 16 : 8, offset: const Offset(0, 5)),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: Stack(children: [
+            if (watermark != null)
+              Positioned(
+                left: -6,
+                bottom: -14,
+                child: Text(watermark!, textDirection: TextDirection.rtl, style: arabicStyle(54, color: c.withOpacity(0.10))),
+              ),
+            Padding(
+              padding: const EdgeInsets.all(13),
+              child: Row(children: [
+                Container(
+                  width: strong ? 50 : 44,
+                  height: strong ? 50 : 44,
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: strong ? c.withOpacity(0.16) : Brand.gold.withOpacity(0.14), border: Border.all(color: strong ? c.withOpacity(0.45) : Brand.gold.withOpacity(0.5))),
+                  child: Icon(icon, size: strong ? 27 : 23, color: strong ? c : context.accent),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: c, fontWeight: FontWeight.w900, fontSize: strong ? 16 : 14.5, height: 1.2)),
+                    const SizedBox(height: 3),
+                    Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.withOpacity(0.75), fontSize: 11.5, fontWeight: FontWeight.w600)),
+                  ]),
+                ),
+              ]),
+            ),
+          ]),
+        ),
       ),
     );
   }

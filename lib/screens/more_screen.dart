@@ -35,6 +35,30 @@ class _MoreScreenState extends State<MoreScreen> {
   String _q = '';
   String _cat = 'সব';
 
+  @override
+  void initState() {
+    super.initState();
+    moreCategory.addListener(_applyCat);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _applyCat());
+  }
+
+  @override
+  void dispose() {
+    moreCategory.removeListener(_applyCat);
+    super.dispose();
+  }
+
+  void _applyCat() {
+    final v = moreCategory.value;
+    if (v != null && mounted) {
+      setState(() {
+        _cat = v;
+        _q = '';
+      });
+      moreCategory.value = null;
+    }
+  }
+
   /// বিভাগের ক্রম
   static const order = ['কুরআন', 'নামাজ ও পবিত্রতা', 'দোয়া, যিকির ও আমল', 'হাদিস ও ইসলামিক জ্ঞান', 'বিশেষ দিন', 'হিসাব-নিকাশ', 'অন্যান্য'];
 
