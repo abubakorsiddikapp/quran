@@ -248,22 +248,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ]),
           ),
-          tile(Icons.health_and_safety_rounded, 'আজান সার্ভিস পরীক্ষা', 'এখনই আজান চালিয়ে দেখুন ও অবস্থা জানুন',
-              trailing: const Icon(Icons.chevron_right_rounded), onTap: () async {
-            final msg = await p.adhanTest('adhan');
-            if (!context.mounted) return;
-            showDialog(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                title: const Text('আজান সার্ভিস'),
-                content: Text(msg),
-                actions: [
-                  TextButton(onPressed: () async { await p.stopAdhan(); if (ctx.mounted) Navigator.pop(ctx); }, child: const Text('আজান বন্ধ করুন')),
-                  TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('ঠিক আছে')),
-                ],
-              ),
-            );
-          }),
           tile(Icons.calendar_month_rounded, 'হিজরি তারিখ সংশোধন', 'চাঁদ দেখার সাথে মেলাতে (বাংলাদেশে সাধারণত −১ দিন)',
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 IconButton(onPressed: () => s.hijriOffset = s.hijriOffset - 1, icon: const Icon(Icons.remove_circle_outline_rounded)),
