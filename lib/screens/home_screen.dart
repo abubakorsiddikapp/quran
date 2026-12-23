@@ -21,6 +21,12 @@ import 'prayer_screen.dart';
 import 'qibla_screen.dart';
 import 'reader_screen.dart';
 import 'settings_screen.dart';
+import 'hifz_screen.dart';
+import 'khatm_screen.dart';
+import 'tasbih_screen.dart';
+import 'zakat_screen.dart';
+import 'calendar_screen.dart';
+import '../widgets/ayah_image.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -48,7 +54,10 @@ class HomeScreen extends StatelessWidget {
               const SizedBox(height: 12),
             ],
             const PrayerHero(),
-            const SizedBox(height: 4),
+            const SizedBox(height: 14),
+            const _QuickActions(),
+            const SectionTitle('আজকের আয়াত'),
+            const _AyahOfDay(),
             const SectionTitle('সর্বশেষ পঠিত'),
             const _LastReadCard(),
             const SizedBox(height: 12),
@@ -652,6 +661,125 @@ class _AppDrawer extends StatelessWidget {
           item(Icons.mail_rounded, 'মতামত ও সমস্যা জানান', 'আমাদের লিখুন', () => showFeedbackDialog(context)),
         ],
       ),
+    );
+  }
+}
+
+// ------------------------------------------------------------------ কুইক অ্যাকশন
+class _QuickActions extends StatelessWidget {
+  const _QuickActions();
+  @override
+  Widget build(BuildContext context) {
+    void go(Widget w) => Navigator.push(context, MaterialPageRoute(builder: (_) => w));
+    final items = <(IconData, String, VoidCallback)>[
+      (Icons.menu_book_rounded, 'কুরআন', () => appTab.value = 1),
+      (Icons.library_books_rounded, 'হাদিস', () => appTab.value = 2),
+      (Icons.auto_stories_rounded, 'হিফজ', () => go(const HifzScreen())),
+      (Icons.event_available_rounded, 'খতম', () => go(const KhatmScreen())),
+      (Icons.touch_app_rounded, 'তাসবীহ', () => go(const TasbihScreen())),
+      (Icons.explore_rounded, 'কিবলা', () => go(const QiblaScreen())),
+      (Icons.calculate_rounded, 'যাকাত', () => go(const ZakatScreen())),
+      (Icons.calendar_month_rounded, 'ক্যালেন্ডার', () => go(const CalendarScreen())),
+    ];
+    return SizedBox(
+      height: 86,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: items.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 14),
+        itemBuilder: (_, i) {
+          final it = items[i];
+          return InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: it.$3,
+            child: SizedBox(
+              width: 62,
+              child: Column(children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: context.cardColor,
+                    border: Border.all(color: Brand.gold.withOpacity(0.7), width: 1.4),
+                    boxShadow: [BoxShadow(color: Brand.gold.withOpacity(0.15), blurRadius: 10, offset: const Offset(0, 3))],
+                  ),
+                  child: Icon(it.$1, color: context.accent, size: 26),
+                ),
+                const SizedBox(height: 6),
+                Text(it.$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+              ]),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------------ আজকের আয়াত
+class _AyahOfDay extends StatelessWidget {
+  const _AyahOfDay();
+
+  Future<(int, Ayah)?> _load() async {
+    final refs = PrayerService.dailyRefs;
+    final now = DateTime.now();
+    final day = now.difference(DateTime(now.year, 1, 1)).inDays;
+    final r = refs[day % refs.length].split(':');
+    final sn = int.parse(r[0]), an = int.parse(r[1]);
+    try {
+      final list = await QuranService.instance.loadText(sn);
+      return (sn, list.firstWhere((a) => a.n == an));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<(int, Ayah)?>(
+      future: _load(),
+      builder: (context, snap) {
+        final d = snap.data;
+        if (d == null) {
+          return SoftCard(child: SizedBox(height: 70, child: Center(child: snap.connectionState == ConnectionState.waiting ? const CircularProgressIndicator() : Text('ইন্টারনেট চালু করলে আজকের আয়াত দেখা যাবে', style: TextStyle(color: context.softText)))));
+        }
+        final (sn, a) = d;
+        final m = QuranService.instance.surah(sn);
+        return Container(
+          padding: const EdgeInsets.fromLTRB(18, 14, 10, 16),
+          decoration: BoxDecoration(
+            gradient: Brand.heroGradient,
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(color: Brand.gold.withOpacity(0.5)),
+            boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.25), blurRadius: 16, offset: const Offset(0, 6))],
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              const Icon(Icons.auto_awesome_rounded, color: Brand.gold, size: 18),
+              const SizedBox(width: 8),
+              Expanded(child: Text('সূরা ${m.bn} • ${bn(sn)}:${bn(a.n)}', style: const TextStyle(color: Brand.gold, fontWeight: FontWeight.w800, fontSize: 13.5))),
+              IconButton(
+                tooltip: 'ছবি শেয়ার',
+                icon: const Icon(Icons.image_rounded, color: Colors.white70, size: 20),
+                onPressed: () => showAyahImageSheet(context, surahName: m.bn, surah: sn, ayah: a.n, arabic: a.ar, translation: a.bn),
+              ),
+              IconButton(
+                tooltip: 'সূরায় পড়ুন',
+                icon: const Icon(Icons.open_in_new_rounded, color: Colors.white70, size: 20),
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ReaderScreen(surah: sn, ayah: a.n))),
+              ),
+            ]),
+            const SizedBox(height: 6),
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: SizedBox(width: double.infinity, child: Text(a.ar, textAlign: TextAlign.right, textDirection: TextDirection.rtl, style: arabicStyle(25, color: Colors.white).copyWith(height: 2.0))),
+            ),
+            const SizedBox(height: 8),
+            Padding(padding: const EdgeInsets.only(right: 8), child: Text(a.bn, style: const TextStyle(color: Colors.white70, height: 1.7, fontSize: 14.5))),
+          ]),
+        );
+      },
     );
   }
 }
