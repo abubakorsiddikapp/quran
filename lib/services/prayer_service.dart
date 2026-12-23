@@ -280,6 +280,32 @@ class PrayerService extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// আজান সার্ভিসের অবস্থা (কয়টি আজান নির্ধারিত, পরেরটি কখন, শেষ ত্রুটি) — পরীক্ষার জন্য
+  Future<String> adhanStatus() async {
+    try {
+      final m = Map<String, dynamic>.from(await _adhanCh.invokeMethod('status') as Map);
+      final cnt = m['count'] ?? 0;
+      final next = (m['next'] ?? 0) as int;
+      final last = (m['lastFire'] ?? 0) as int;
+      final err = '${m['err'] ?? ''}';
+      final nx = next == 0 ? 'নেই' : bnTime(DateTime.fromMillisecondsSinceEpoch(next));
+      final lf = last == 0 ? 'এখনো বাজেনি' : bnTime(DateTime.fromMillisecondsSinceEpoch(last));
+      return 'নির্ধারিত আজান: ${bn(cnt)}টি • পরেরটি: $nx • শেষবার চালু: $lf${err.isEmpty ? '' : '\nত্রুটি: $err'}';
+    } catch (e) {
+      return 'আজান সার্ভিস পাওয়া যায়নি ($e)';
+    }
+  }
+
+  Future<String> adhanTest(String raw) async {
+    try {
+      await _adhanCh.invokeMethod('playNow', {'raw': raw});
+      await Future.delayed(const Duration(seconds: 2));
+      return await adhanStatus();
+    } catch (e) {
+      return 'সার্ভিস চালু করা যায়নি: $e';
+    }
+  }
+
   Future<void> scheduleAll() async {
     if (!_notifReady) return;
     try {

@@ -33,6 +33,37 @@ object AdhanScheduler {
                     cancelAll(ctx)
                     result.success(true)
                 }
+                "playNow" -> {
+                    val i = Intent(ctx, AdhanService::class.java).setAction(AdhanService.ACTION_PLAY)
+                    i.putExtra("title", "আজান পরীক্ষা")
+                    i.putExtra("body", "এটি পরীক্ষামূলক আজান")
+                    i.putExtra("raw", call.argument<String>("raw") ?: "adhan")
+                    if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
+                    result.success(true)
+                }
+                "status" -> {
+                    val sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    val now = System.currentTimeMillis()
+                    var count = 0
+                    var next = 0L
+                    val saved = sp.getString(KEY, null)
+                    if (saved != null) {
+                        val arr = JSONArray(saved)
+                        for (k in 0 until arr.length()) {
+                            val at = arr.getJSONObject(k).getLong("at")
+                            if (at > now) {
+                                count++
+                                if (next == 0L || at < next) next = at
+                            }
+                        }
+                    }
+                    val m = HashMap<String, Any?>()
+                    m["count"] = count
+                    m["next"] = next
+                    m["lastFire"] = sp.getLong("lastFire", 0L)
+                    m["err"] = sp.getString("err", "") ?: ""
+                    result.success(m)
+                }
                 "stop" -> {
                     val i = Intent(ctx, AdhanService::class.java).setAction(AdhanService.ACTION_STOP)
                     ctx.startService(i)

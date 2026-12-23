@@ -46,6 +46,7 @@ class AdhanService : Service() {
             }
         } catch (e: Exception) {
             // ফোরগ্রাউন্ড শুরু না হলেও অডিও চালানোর চেষ্টা করা হবে
+            err("fg: " + e.toString())
         }
         play(raw)
         return START_NOT_STICKY
@@ -57,6 +58,7 @@ class AdhanService : Service() {
             player = null
             val id = resources.getIdentifier(raw, "raw", packageName)
             if (id == 0) {
+                err("raw resource missing: " + raw)
                 stopAll()
                 return
             }
@@ -73,12 +75,20 @@ class AdhanService : Service() {
             mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
             afd.close()
             mp.setOnCompletionListener { stopAll() }
-            mp.setOnErrorListener { _, _, _ -> stopAll(); true }
+            mp.setOnErrorListener { _, w, x -> err("mp error $w/$x"); stopAll(); true }
             mp.prepare()
             mp.start()
             player = mp
         } catch (e: Exception) {
+            err("play: " + e.toString())
             stopAll()
+        }
+    }
+
+    private fun err(m: String) {
+        try {
+            getSharedPreferences("noor_adhan", Context.MODE_PRIVATE).edit().putString("err", m).apply()
+        } catch (_: Exception) {
         }
     }
 

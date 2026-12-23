@@ -82,6 +82,12 @@ def patch_adhan_raw():
         dst.mkdir(parents=True, exist_ok=True)
         (dst / name).write_bytes(src.read_bytes())
         print(name, "→ res/raw")
+    # রিলিজ বিল্ডে রিসোর্স-শ্রিঙ্কার নামে-খোঁজা raw ফাইল মুছে না ফেলে সেজন্য keep.xml
+    if dst.exists():
+        (dst / "keep.xml").write_text(
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/adhan,@raw/adhan_fajr" tools:shrinkMode="strict" />\n',
+            encoding="utf-8")
 
 
 def patch_adhan_native():
