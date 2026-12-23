@@ -51,11 +51,11 @@ class HomeScreen extends StatelessWidget {
               const SizedBox(height: 12),
             ],
             const PrayerHero(),
-            const SizedBox(height: 12),
-            const _SectionStrip(),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
+            const _EssentialsHeader(),
+            const SizedBox(height: 8),
             const _SixGrid(),
-            const SectionTitle('সর্বশেষ পঠিত'),
+            const SizedBox(height: 10),
             const _LastReadCard(),
             const SizedBox(height: 12),
             const _DailyGoalCard(),
@@ -216,7 +216,7 @@ class _PrayerHeroState extends State<PrayerHero> {
           children: [
             Positioned.fill(child: CustomPaint(painter: PatternPainter(color: Brand.gold, opacity: 0.10))),
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -398,55 +398,46 @@ class _LastReadCard extends StatelessWidget {
     final ayah = has ? s.lastAyah : 1;
     final progress = (ayah / meta.ayahs).clamp(0.0, 1.0);
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
       decoration: BoxDecoration(
         gradient: Brand.heroGradient,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(color: Brand.gold.withOpacity(0.55)),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.25), blurRadius: 14, offset: const Offset(0, 5))],
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.25), blurRadius: 12, offset: const Offset(0, 4))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              AyahBadge(bn(meta.n), size: 46),
-              const SizedBox(width: 12),
+              AyahBadge(bn(meta.n), size: 40),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('সূরা ${meta.bn}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 18)),
-                    Text('${meta.meccan ? 'মাক্কী' : 'মাদানী'} • ${bn(meta.ayahs)} আয়াত', style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                    const Text('সর্বশেষ পঠিত', style: TextStyle(color: Brand.gold, fontWeight: FontWeight.w800, fontSize: 11)),
+                    Text('সূরা ${meta.bn}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16.5, height: 1.2)),
+                    Text(has ? 'আয়াত ${bn(ayah)} / ${bn(meta.ayahs)} • ${bn((progress * 100).round())}%' : 'এখনো পড়া শুরু করেননি', style: const TextStyle(color: Colors.white60, fontSize: 11.5)),
                   ],
                 ),
               ),
-              Text(meta.ar, style: arabicStyle(30, color: Brand.gold).copyWith(height: 1.4)),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: Text(has ? 'সর্বশেষ পাঠ: আয়াত ${bn(ayah)}' : 'এখনো পড়া শুরু করেননি', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-              ),
-              FilledButton.icon(
-                style: FilledButton.styleFrom(backgroundColor: Brand.gold, foregroundColor: Brand.night, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10)),
+              FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: Brand.gold, foregroundColor: Brand.night, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8), minimumSize: const Size(0, 38)),
                 onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ReaderScreen(surah: meta.n, ayah: has ? ayah : 1))),
-                icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                label: Text(has ? 'চালিয়ে যান' : 'শুরু করুন', style: const TextStyle(fontWeight: FontWeight.w800)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text(has ? 'চালিয়ে যান' : 'শুরু করুন', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                  const SizedBox(width: 4),
+                  const Icon(Icons.arrow_forward_rounded, size: 16),
+                ]),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(value: has ? progress : 0, minHeight: 7, color: Brand.gold, backgroundColor: Colors.white24),
+            child: LinearProgressIndicator(value: has ? progress : 0, minHeight: 5, color: Brand.gold, backgroundColor: Colors.white24),
           ),
-          if (has) ...[
-            const SizedBox(height: 6),
-            Text('সূরা অগ্রগতি ${bn((progress * 100).round())}% • আরও ${bn(meta.ayahs - ayah)}টি আয়াত বাকি', style: const TextStyle(color: Colors.white60, fontSize: 12)),
-          ],
         ],
       ),
     );
@@ -657,55 +648,35 @@ class _AppDrawer extends StatelessWidget {
   }
 }
 
-// ------------------------------------------------------------------ সব সেকশনের ছোট সারি
-class _SectionStrip extends StatelessWidget {
-  const _SectionStrip();
-  static const _secs = [
-    ('কুরআন', 'কুরআন', Icons.menu_book_rounded),
-    ('নামাজ', 'নামাজ ও পবিত্রতা', Icons.access_time_filled_rounded),
-    ('দোয়া ও আমল', 'দোয়া, যিকির ও আমল', Icons.spa_rounded),
-    ('হাদিস ও জ্ঞান', 'হাদিস ও ইসলামিক জ্ঞান', Icons.local_library_rounded),
-    ('বিশেষ দিন', 'বিশেষ দিন', Icons.event_rounded),
-    ('হিসাব', 'হিসাব-নিকাশ', Icons.calculate_rounded),
-  ];
+// ------------------------------------------------------------------ "সব দেখুন" সারি
+class _EssentialsHeader extends StatelessWidget {
+  const _EssentialsHeader();
   @override
-  Widget build(BuildContext context) {
-    Widget chip(String label, IconData ic, VoidCallback onTap, {bool strong = false}) => Padding(
-          padding: const EdgeInsets.only(right: 8),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(20),
-            onTap: onTap,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-              decoration: BoxDecoration(
-                gradient: strong ? Brand.goldGradient : null,
-                color: strong ? null : context.cardColor,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Brand.gold.withOpacity(strong ? 0 : 0.5)),
-              ),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(ic, size: 15, color: strong ? Brand.night : context.accent),
-                const SizedBox(width: 5),
-                Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: strong ? Brand.night : null)),
-              ]),
-            ),
-          ),
-        );
-    return SizedBox(
-      height: 34,
-      child: ListView(scrollDirection: Axis.horizontal, children: [
-        chip('সব সেকশন', Icons.apps_rounded, () {
-          moreCategory.value = 'সব';
-          appTab.value = 4;
-        }, strong: true),
-        for (final s in _secs)
-          chip(s.$1, s.$3, () {
-            moreCategory.value = s.$2;
+  Widget build(BuildContext context) => Row(children: [
+        Container(width: 4, height: 18, decoration: BoxDecoration(color: Brand.gold, borderRadius: BorderRadius.circular(4))),
+        const SizedBox(width: 8),
+        const Expanded(child: Text('প্রয়োজনীয়', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5))),
+        InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () {
+            moreCategory.value = 'সব';
             appTab.value = 4;
-          }),
-      ]),
-    );
-  }
+          },
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [Color(0xFFE8C766), Color(0xFFC8962E)]),
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [BoxShadow(color: Brand.gold.withOpacity(0.35), blurRadius: 8)],
+            ),
+            child: const Row(mainAxisSize: MainAxisSize.min, children: [
+              Text('সব দেখুন', style: TextStyle(color: Brand.night, fontWeight: FontWeight.w900, fontSize: 12.5)),
+              SizedBox(width: 3),
+              Icon(Icons.arrow_forward_ios_rounded, size: 11, color: Brand.night),
+            ]),
+          ),
+        ),
+      ]);
 }
 
 // ------------------------------------------------------------------ সবচেয়ে প্রয়োজনীয় ছয়টি
@@ -750,7 +721,7 @@ class _SixGrid extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       crossAxisSpacing: 10,
       mainAxisSpacing: 10,
-      childAspectRatio: 1.62,
+      childAspectRatio: 2.1,
       children: cards,
     );
   }
@@ -792,11 +763,11 @@ class _BigCard extends StatelessWidget {
                 child: Text(watermark!, textDirection: TextDirection.rtl, style: arabicStyle(54, color: c.withOpacity(0.10))),
               ),
             Padding(
-              padding: const EdgeInsets.all(13),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               child: Row(children: [
                 Container(
-                  width: strong ? 50 : 44,
-                  height: strong ? 50 : 44,
+                  width: strong ? 46 : 42,
+                  height: strong ? 46 : 42,
                   decoration: BoxDecoration(shape: BoxShape.circle, color: strong ? c.withOpacity(0.16) : Brand.gold.withOpacity(0.14), border: Border.all(color: strong ? c.withOpacity(0.45) : Brand.gold.withOpacity(0.5))),
                   child: Icon(icon, size: strong ? 27 : 23, color: strong ? c : context.accent),
                 ),
