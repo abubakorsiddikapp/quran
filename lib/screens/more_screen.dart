@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../app.dart';
 import '../core/bn.dart';
 import '../core/theme.dart';
 import '../models/models.dart';
@@ -7,36 +9,82 @@ import '../services/remote.dart';
 import '../widgets/common.dart';
 import 'bookmarks_screen.dart';
 import 'features_screen.dart';
-import 'library_screen.dart';
-import 'topics_screen.dart';
-import 'prayer_tracker_screen.dart';
-import 'khatm_screen.dart';
-import 'words_screen.dart';
 import 'hifz_screen.dart';
+import 'khatm_screen.dart';
+import 'library_screen.dart';
 import 'mirath_screen.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'prayer_tracker_screen.dart';
+import 'topics_screen.dart';
+import 'words_screen.dart';
 
-/// আরও — সব ফিচার এক জায়গায়, আলাদা আলাদা সেকশনে (খোঁজা ও বিভাগ বাছাইসহ)।
 class MoreScreen extends StatefulWidget {
   const MoreScreen({super.key});
   @override
   State<MoreScreen> createState() => _MoreScreenState();
 }
 
+/// "আরও" পেজের একটি ফিচার-কার্ড (সব ফিচার একই ডিজাইনে দেখানোর জন্য)
+class _Item {
+  const _Item(this.id, this.title, this.sub, this.icon, this.section, this.open);
+  final String id, title, sub, section;
+  final IconData icon;
+  final void Function(BuildContext) open;
+}
+
 class _MoreScreenState extends State<MoreScreen> {
   String _q = '';
   String _cat = 'সব';
 
-  Widget _mine(BuildContext context, IconData i, String t, String s, Widget page) => SoftCard(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
+  /// বিভাগের ক্রম
+  static const order = ['কুরআন', 'নামাজ ও পবিত্রতা', 'দোয়া, যিকির ও আমল', 'হাদিস ও ইসলামিক জ্ঞান', 'বিশেষ দিন', 'হিসাব-নিকাশ', 'অন্যান্য'];
+
+  /// এডমিন প্যানেলের ফিচার কোন বিভাগে বসবে (আইডি ধরে)
+  static const _place = {
+    'quran': 'কুরআন',
+    'ayatul_kursi': 'কুরআন',
+    'qibla': 'নামাজ ও পবিত্রতা',
+    'prayer_times': 'নামাজ ও পবিত্রতা',
+    'tasbih': 'দোয়া, যিকির ও আমল',
+    'duas': 'দোয়া, যিকির ও আমল',
+    'names99': 'দোয়া, যিকির ও আমল',
+    'calendar': 'বিশেষ দিন',
+    'zakat': 'হিসাব-নিকাশ',
+    'notices': 'অন্যান্য',
+  };
+  static const _alias = {'নামাজ': 'নামাজ ও পবিত্রতা', 'দোয়া ও আমল': 'দোয়া, যিকির ও আমল', 'হাদিস': 'হাদিস ও ইসলামিক জ্ঞান'};
+
+  static void _go(BuildContext c, Widget w) => Navigator.push(c, MaterialPageRoute(builder: (_) => w));
+
+  List<_Item> _builtIn() => [
+        _Item('topics', 'বিষয়ভিত্তিক আয়াত', 'বিষয় ধরে পড়ুন', Icons.category_rounded, 'কুরআন', (c) => _go(c, const TopicsScreen())),
+        _Item('hifz', 'হিফজ মোড', 'মুখস্থ ও রিভিশন', Icons.auto_stories_rounded, 'কুরআন', (c) => _go(c, const HifzScreen())),
+        _Item('khatm', 'খতম পরিকল্পনা', 'দিনের ভাগ', Icons.event_available_rounded, 'কুরআন', (c) => _go(c, const KhatmScreen())),
+        _Item('words', 'কুরআনের শব্দ শিখি', 'বেশি আসা ৩০০ শব্দ', Icons.translate_rounded, 'কুরআন', (c) => _go(c, const WordsScreen())),
+        _Item('bookmarks', 'সংরক্ষিত আয়াত', 'বুকমার্ক', Icons.bookmarks_rounded, 'কুরআন', (c) => _go(c, const BookmarksScreen())),
+        _Item('tracker', 'নামাজ ট্র্যাকার', 'ওয়াক্তের হিসাব', Icons.checklist_rounded, 'নামাজ ও পবিত্রতা', (c) => _go(c, const PrayerTrackerScreen())),
+        _Item('mosque', 'মসজিদ আশেপাশে', 'ম্যাপে খুঁজুন', Icons.place_rounded, 'নামাজ ও পবিত্রতা', (c) async {
+          var ok = false;
+          try {
+            ok = await launchUrl(Uri.parse('geo:0,0?q=mosque'), mode: LaunchMode.externalApplication);
+          } catch (_) {}
+          if (!ok) await launchUrl(Uri.parse('https://www.google.com/maps/search/mosque'), mode: LaunchMode.externalApplication);
+        }),
+        _Item('hadith', 'হাদিস গ্রন্থ', 'বুখারী, মুসলিম ও আরও', Icons.menu_book_rounded, 'হাদিস ও ইসলামিক জ্ঞান', (c) => appTab.value = 2),
+        _Item('library', 'ইসলামিক বই', 'বইয়ের সংগ্রহ', Icons.local_library_rounded, 'হাদিস ও ইসলামিক জ্ঞান', (c) => _go(c, const LibraryScreen())),
+        _Item('qa', 'প্রশ্নোত্তর', 'জানুন ও জিজ্ঞাসা করুন', Icons.forum_rounded, 'হাদিস ও ইসলামিক জ্ঞান', (c) => appTab.value = 3),
+        _Item('mirath', 'মীরাস ক্যালকুলেটর', 'উত্তরাধিকার হিসাব', Icons.balance_rounded, 'হিসাব-নিকাশ', (c) => _go(c, const MirathScreen())),
+      ];
+
+  Widget _card(BuildContext context, _Item it) => SoftCard(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        onTap: () => it.open(context),
         child: Row(children: [
-          IconBadge(i, size: 42),
-          const SizedBox(width: 12),
+          IconBadge(it.icon, size: 40),
+          const SizedBox(width: 10),
           Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(t, style: const TextStyle(fontWeight: FontWeight.w800)),
-              Text(s, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: context.softText)),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(it.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, height: 1.25)),
+              if (it.sub.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(it.sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: context.softText))),
             ]),
           ),
         ]),
@@ -45,25 +93,23 @@ class _MoreScreenState extends State<MoreScreen> {
   @override
   Widget build(BuildContext context) {
     final hub = context.watch<RemoteHub>();
-    final all = hub.activeFeatures;
-    final cats = <String>['সব', ...{for (final f in all) f.category}];
-    final shown = all.where((f) {
-      final okCat = _cat == 'সব' || f.category == _cat;
-      final okQ = _q.isEmpty || f.title.contains(_q) || f.subtitle.contains(_q);
+    final items = <_Item>[
+      for (final f in hub.activeFeatures)
+        _Item(f.id, f.title, f.subtitle, iconFor(f.icon), _place[f.id] ?? _alias[f.category] ?? f.category, (c) => openFeature(c, f)),
+      ..._builtIn(),
+    ];
+    final secs = <String>[...order.where((s) => items.any((i) => i.section == s)), ...{for (final i in items) i.section}.where((s) => !order.contains(s))];
+    final shown = items.where((i) {
+      final okCat = _cat == 'সব' || i.section == _cat;
+      final okQ = _q.isEmpty || i.title.contains(_q) || i.sub.contains(_q);
       return okCat && okQ;
     }).toList();
-    final groups = <String, List<FeatureDef>>{};
-    for (final f in shown) {
-      groups.putIfAbsent(f.category, () => []).add(f);
-    }
-    final showMine = _q.isEmpty && _cat == 'সব';
 
     return Scaffold(
       appBar: AppBar(
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('আরও'),
-          Text('${bn(all.length)}টি ফিচার • ${bn(cats.length - 1)}টি বিভাগ',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: context.softText)),
+          Text('${bn(items.length)}টি ফিচার • ${bn(secs.length)}টি বিভাগ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: context.softText)),
         ]),
       ),
       body: ListView(
@@ -83,76 +129,28 @@ class _MoreScreenState extends State<MoreScreen> {
           SizedBox(
             height: 38,
             child: ListView(scrollDirection: Axis.horizontal, children: [
-              for (final c in cats)
+              for (final c in ['সব', ...secs])
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: ChoiceChip(label: Text(c), selected: _cat == c, onSelected: (_) => setState(() => _cat = c)),
                 ),
             ]),
           ),
-          if (showMine) ...[
-            const SectionTitle('আমার সংগ্রহ'),
-            Row(children: [
-              Expanded(child: _mine(context, Icons.bookmarks_rounded, 'সংরক্ষিত আয়াত', 'বুকমার্ক', const BookmarksScreen())),
-              const SizedBox(width: 10),
-              Expanded(child: _mine(context, Icons.local_library_rounded, 'ইসলামিক বই', 'বইয়ের সংগ্রহ', const LibraryScreen())),
-            ]),
-            const SectionTitle('কুরআন ও আমল'),
-            Row(children: [
-              Expanded(child: _mine(context, Icons.category_rounded, 'বিষয়ভিত্তিক আয়াত', 'বিষয় ধরে পড়ুন', const TopicsScreen())),
-              const SizedBox(width: 10),
-              Expanded(child: _mine(context, Icons.event_available_rounded, 'খতম পরিকল্পনা', 'দিনের ভাগ', const KhatmScreen())),
-            ]),
-            const SizedBox(height: 10),
-            Row(children: [
-              Expanded(child: _mine(context, Icons.balance_rounded, 'মীরাস ক্যালকুলেটর', 'উত্তরাধিকার হিসাব', const MirathScreen())),
-              const SizedBox(width: 10),
-              Expanded(child: _mine(context, Icons.translate_rounded, 'কুরআনের শব্দ শিখি', '৩০০ শব্দ', const WordsScreen())),
-            ]),
-            const SizedBox(height: 10),
-            Row(children: [
-              Expanded(child: _mine(context, Icons.auto_stories_rounded, 'হিফজ মোড', 'মুখস্থ ও রিভিশন', const HifzScreen())),
-              const Expanded(child: SizedBox()),
-            ]),
-            const SizedBox(height: 10),
-            Row(children: [
-              Expanded(child: _mine(context, Icons.checklist_rounded, 'নামাজ ট্র্যাকার', 'ওয়াক্তের হিসাব', const PrayerTrackerScreen())),
-              const SizedBox(width: 10),
-              Expanded(
-                child: SoftCard(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                  onTap: () async {
-                    final ok = await launchUrl(Uri.parse('geo:0,0?q=mosque'), mode: LaunchMode.externalApplication).catchError((_) => false);
-                    if (!ok) await launchUrl(Uri.parse('https://www.google.com/maps/search/mosque'), mode: LaunchMode.externalApplication);
-                  },
-                  child: Row(children: [
-                    const IconBadge(Icons.place_rounded, size: 42),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text('মসজিদ আশেপাশে', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w800)),
-                        Text('ম্যাপে খুঁজুন', style: TextStyle(fontSize: 11.5, color: context.softText)),
-                      ]),
-                    ),
-                  ]),
-                ),
-              ),
-            ]),
-          ],
           if (shown.isEmpty) const SizedBox(height: 300, child: EmptyState(Icons.search_off_rounded, 'কিছু পাওয়া যায়নি')),
-          for (final e in groups.entries) ...[
-            SectionTitle(e.key, trailing: Text('${bn(e.value.length)}টি', style: TextStyle(color: context.softText))),
-            GridView.count(
-              crossAxisCount: 4,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisSpacing: 8,
-              mainAxisSpacing: 8,
-              childAspectRatio: 0.78,
-              children: [for (final f in e.value) FeatureTile(f: f)],
-            ),
-          ],
-          const SizedBox(height: 20),
+          for (final s in secs)
+            if (shown.any((i) => i.section == s)) ...[
+              SectionTitle(s, trailing: Text('${bn(shown.where((i) => i.section == s).length)}টি', style: TextStyle(color: context.softText))),
+              GridView.count(
+                crossAxisCount: 2,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                childAspectRatio: 2.35,
+                children: [for (final i in shown.where((i) => i.section == s)) _card(context, i)],
+              ),
+            ],
+          const SizedBox(height: 22),
           Center(
             child: Column(children: [
               const Text(AppInfo.name, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
