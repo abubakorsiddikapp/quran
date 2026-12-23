@@ -306,7 +306,27 @@ class PrayerService extends ChangeNotifier {
     }
   }
 
+  bool _schedBusy = false;
+  bool _schedAgain = false;
+
+  /// একসাথে একাধিকবার (অ্যাপ খোলা/লোকেশন/সেটিংস) ডাকলে অ্যালার্ম মুছে-বসানোর মাঝে জট না লাগে, তাই একটার পর একটা চলে।
   Future<void> scheduleAll() async {
+    if (_schedBusy) {
+      _schedAgain = true;
+      return;
+    }
+    _schedBusy = true;
+    try {
+      do {
+        _schedAgain = false;
+        await _scheduleAllNow();
+      } while (_schedAgain);
+    } finally {
+      _schedBusy = false;
+    }
+  }
+
+  Future<void> _scheduleAllNow() async {
     if (!_notifReady) return;
     try {
       // শুধু নামাজের আইডি (০–৫৯) বাতিল; আজকের আয়াতের (১০০০+) নোটিফিকেশন আলাদা
@@ -357,7 +377,7 @@ class PrayerService extends ChangeNotifier {
               ),
             )
           : plain;
-      for (var d = 0; d < 6; d++) {
+      for (var d = 0; d < 14; d++) {
         final t = timesFor(now.add(Duration(days: d)));
         for (final p in Pr.values) {
           if (!s.notifyFor(p.name)) continue;
@@ -366,6 +386,8 @@ class PrayerService extends ChangeNotifier {
           final id = d * 10 + p.index;
           final when = tz.TZDateTime.from(at, tz.UTC);
           final details = p == Pr.fajr ? fajrDetails : adhanDetails;
+          final nativeOk = p == Pr.fajr ? withFajr : withAdhan;
+          if (d >= 6 && !nativeOk) continue; // সাধারণ নোটিফিকেশনের আইডি ০–৫৯ এর মধ্যে রাখতে
           final title = '${prNames[p]} নামাজের সময় হয়েছে';
           final body = 'এখন ${bnTime(at)} — $place';
           // আজান থাকলে নেটিভ সার্ভিসে (টানলে/খুললে থামে না); না থাকলে সাধারণ নোটিফিকেশন
@@ -395,6 +417,7 @@ class PrayerService extends ChangeNotifier {
           for (final m in nativeItems) {
             final at = DateTime.fromMillisecondsSinceEpoch(m['at'] as int);
             final fajr = m['raw'] == 'adhan_fajr';
+            if ((m['id'] as int) - 2000 >= 60) continue;
             try {
               await _np.zonedSchedule((m['id'] as int) - 2000, '${m['title']}', '${m['body']}', tz.TZDateTime.from(at, tz.UTC),
                   fajr ? fajrDetails : adhanDetails,
