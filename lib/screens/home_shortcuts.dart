@@ -187,25 +187,25 @@ class _ShortcutTile extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
         decoration: BoxDecoration(
           gradient: dark
-              ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x2EFFFFFF), Color(0x0FFFFFFF)])
+              ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x38FFFFFF), Color(0x12FFFFFF)])
               : null,
           color: dark ? null : Colors.white,
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: dark ? Colors.white.withAlpha(52) : Brand.gold.withOpacity(0.4)),
+          border: Border.all(color: Brand.gold.withAlpha(dark ? 100 : 110), width: 1),
           boxShadow: [BoxShadow(color: Colors.black.withOpacity(dark ? 0.35 : 0.08), blurRadius: 10, offset: const Offset(0, 4))],
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 42,
-              height: 42,
+              width: 44,
+              height: 44,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: dark ? Colors.black.withOpacity(0.35) : Brand.emerald.withOpacity(0.08),
-                border: Border.all(color: Brand.gold.withOpacity(0.55)),
+                gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF0CF7A), Color(0xFFC89A3E)]),
+                boxShadow: [BoxShadow(color: Brand.gold.withAlpha(90), blurRadius: 10)],
               ),
-              child: Icon(it.icon, size: 23, color: dark ? Brand.gold : Brand.emerald),
+              child: Icon(it.icon, size: 24, color: Brand.night),
             ),
             const SizedBox(height: 7),
             Text(it.title, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5, height: 1.2)),
