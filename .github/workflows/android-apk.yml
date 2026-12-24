@@ -8,13 +8,17 @@ on:
       - 'docs/**'
       - '*.md'
   workflow_dispatch:
+    inputs:
+      app_id:
+        description: 'প্যাকেজ নাম (টেস্টে আলাদা নাম দিলে পুরোনো অ্যাপের সঙ্গে সংঘর্ষ হয় না)'
+        default: 'com.siddik.quran'
 
 jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      APP_ID: com.siddik.quran
+      APP_ID: ${{ inputs.app_id || 'com.siddik.quran' }}
       APP_NAME: "কুরআন - হাদিস"
       ADMOB_APP_ID: ca-app-pub-3940256099942544~3347511713
     steps:
