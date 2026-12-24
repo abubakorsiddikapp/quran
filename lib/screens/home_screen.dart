@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -577,7 +578,44 @@ void _showGoalSheet(BuildContext context, AppSettings s) {
               Navigator.pop(ctx);
             },
           ),
+        ListTile(
+          leading: Icon(Icons.edit_rounded, color: ctx.accent),
+          title: Text(const [5, 10, 20, 50, 100].contains(s.dailyGoal) ? 'নিজের মতো লিখুন' : 'নিজের লক্ষ্য: ${bn(s.dailyGoal)} আয়াত'),
+          trailing: const [5, 10, 20, 50, 100].contains(s.dailyGoal) ? null : Icon(Icons.check_circle_rounded, color: ctx.accent),
+          onTap: () {
+            Navigator.pop(ctx);
+            _askCustomGoal(context, s);
+          },
+        ),
       ]),
+    ),
+  );
+}
+
+void _askCustomGoal(BuildContext context, AppSettings s) {
+  final c = TextEditingController(text: '${s.dailyGoal}');
+  showDialog(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('প্রতিদিনের লক্ষ্য লিখুন'),
+      content: TextField(
+        controller: c,
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
+        decoration: const InputDecoration(suffixText: 'আয়াত', hintText: 'যেমন: ১৫'),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('বাতিল')),
+        FilledButton(
+          onPressed: () {
+            final n = int.tryParse(c.text.trim()) ?? 0;
+            if (n >= 1) s.dailyGoal = n;
+            Navigator.pop(ctx);
+          },
+          child: const Text('সংরক্ষণ'),
+        ),
+      ],
     ),
   );
 }
