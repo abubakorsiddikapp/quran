@@ -103,7 +103,7 @@ class _QuranListScreenState extends State<QuranListScreen> with SingleTickerProv
       children: [
         Expanded(
           child: ListView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            padding: const EdgeInsets.fromLTRB(10, 4, 10, 24),
             itemCount: list.length,
             itemBuilder: (_, i) {
               final m = list[i];
@@ -161,7 +161,7 @@ class _QuranListScreenState extends State<QuranListScreen> with SingleTickerProv
 
   Widget _juzList(BuildContext context, QuranService q) {
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 24),
       itemCount: q.juzs.length,
       itemBuilder: (_, i) {
         final j = q.juzs[i];
@@ -203,7 +203,7 @@ class _QuranListScreenState extends State<QuranListScreen> with SingleTickerProv
       return const EmptyState(Icons.bookmark_border_rounded, 'কোনো বুকমার্ক নেই।\nআয়াতের বুকমার্ক আইকনে চাপ দিয়ে সংরক্ষণ করুন।');
     }
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 24),
       itemCount: keys.length,
       itemBuilder: (_, i) {
         final p = keys[i].split(':').map(int.parse).toList();

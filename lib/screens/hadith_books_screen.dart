@@ -123,7 +123,7 @@ class _Hero extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+      margin: const EdgeInsets.fromLTRB(10, 4, 10, 12),
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
       decoration: BoxDecoration(
         gradient: Brand.heroGradient,
@@ -157,7 +157,7 @@ class BooksScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('হাদিস গ্রন্থ')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: const EdgeInsets.fromLTRB(10, 8, 10, 24),
         children: [
           GridView.count(
             crossAxisCount: 2,
@@ -274,7 +274,7 @@ class _SectionsScreenState extends State<SectionsScreen> {
           if (i == 1) {
             if (complete) return const SizedBox(height: 4);
             return Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
               child: SoftCard(
                 child: _progress != null
                     ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -303,7 +303,7 @@ class _SectionsScreenState extends State<SectionsScreen> {
           final bnName = bnChapterName(en, ben: widget.book.ben, n: n);
           final title = bnName ?? en ?? 'অধ্যায় ${bn(n)}';
           return Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
             child: SoftCard(
               child: InkWell(
                 borderRadius: BorderRadius.circular(18),
@@ -436,7 +436,7 @@ class _HadithListScreenState extends State<HadithListScreen> {
                       }
                       if (i == 1) {
                         return Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                          padding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
                           child: TextField(
                             onChanged: (v) => setState(() => _q = v.trim()),
                             decoration: InputDecoration(
@@ -477,7 +477,7 @@ class _Card extends StatelessWidget {
     final source = '${book.name}, হাদিস নং $numBn';
     final share = [if (ar.isNotEmpty) ar, text, 'সূত্র: $source', if (grades.isNotEmpty) 'মান: ${grades.join(', ')}', AppInfo.name].join('\n\n');
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+      margin: const EdgeInsets.fromLTRB(10, 0, 10, 14),
       decoration: BoxDecoration(
         color: context.cardColor,
         borderRadius: BorderRadius.circular(24),
@@ -490,7 +490,7 @@ class _Card extends StatelessWidget {
           Container(width: 5, decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Brand.gold, Brand.emeraldSoft]))),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 8, 6),
+              padding: const EdgeInsets.fromLTRB(10, 14, 8, 6),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   AyahBadge(numBn, size: 38),

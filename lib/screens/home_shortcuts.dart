@@ -187,26 +187,25 @@ class _ShortcutTile extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
         decoration: BoxDecoration(
           gradient: dark
-              ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x38FFFFFF), Color(0x12FFFFFF)])
+              ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x3322594A), Color(0x1A0D1B16)])
               : null,
           color: dark ? null : Colors.white,
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: Brand.gold.withAlpha(dark ? 100 : 110), width: 1),
+          border: Border.all(color: Brand.gold.withOpacity(dark ? 0.35 : 0.4)),
           boxShadow: [BoxShadow(color: Colors.black.withOpacity(dark ? 0.35 : 0.08), blurRadius: 10, offset: const Offset(0, 4))],
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 44,
-              height: 44,
+              width: 42,
+              height: 42,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.black.withAlpha(dark ? 95 : 18),
-                border: Border.all(color: Brand.gold.withAlpha(190), width: 1.3),
-                boxShadow: [BoxShadow(color: Brand.gold.withAlpha(70), blurRadius: 12)],
+                color: dark ? Colors.black.withOpacity(0.35) : Brand.emerald.withOpacity(0.08),
+                border: Border.all(color: Brand.gold.withOpacity(0.55)),
               ),
-              child: Icon(it.icon, size: 24, color: dark ? Brand.gold : Brand.emerald),
+              child: Icon(it.icon, size: 23, color: dark ? Brand.gold : Brand.emerald),
             ),
             const SizedBox(height: 7),
             Text(it.title, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5, height: 1.2)),

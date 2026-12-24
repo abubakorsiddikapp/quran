@@ -20,7 +20,7 @@ void showLocationSheet(BuildContext context) {
       maxChildSize: 0.95,
       builder: (_, controller) => ListView(
         controller: controller,
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        padding: const EdgeInsets.fromLTRB(10, 0, 10, 24),
         children: [
           const Text('লোকেশন নির্বাচন', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 12),
@@ -145,7 +145,7 @@ class _Daily extends StatelessWidget {
 
     final sr = t.sunrise;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 24),
       children: [
         ...rows,
         SectionTitle('অন্যান্য সময়'),

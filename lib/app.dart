@@ -32,7 +32,6 @@ class NoorApp extends StatelessWidget {
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),
       themeMode: s.themeMode,
-      builder: (context, child) => AppBackdrop(child: child ?? const SizedBox.shrink()),
       home: const Gate(),
     );
   }
@@ -133,8 +132,8 @@ class Shell extends StatelessWidget {
             BannerAdWidget(screen: _adKeys[tab]),
           ],
         ),
-        extendBody: false,
-        bottomNavigationBar: _GlassNav(
+        bottomNavigationBar: DecoratedBox(
+          decoration: const BoxDecoration(border: Border(top: BorderSide(color: Brand.hairline, width: 1))),
           child: NavigationBar(
           selectedIndex: tab,
           onDestinationSelected: (i) => appTab.value = i,
@@ -149,16 +148,4 @@ class Shell extends StatelessWidget {
       )),
     );
   }
-}
-
-
-/// নিচের নেভিগেশন বারের মোড়ক (উপরে সরু রেখা)
-class _GlassNav extends StatelessWidget {
-  const _GlassNav({required this.child});
-  final Widget child;
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-        decoration: const BoxDecoration(border: Border(top: BorderSide(color: Brand.hairline, width: 1))),
-        child: child,
-      );
 }

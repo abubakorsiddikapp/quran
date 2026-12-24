@@ -34,7 +34,7 @@ class BookmarksScreen extends StatelessWidget {
                 if (i == 0) {
                   final surahs = keys.map((k) => k.split(':').first).toSet().length;
                   return Container(
-                    margin: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+                    margin: const EdgeInsets.fromLTRB(10, 4, 10, 14),
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
                       gradient: Brand.heroGradient,
@@ -59,14 +59,14 @@ class BookmarksScreen extends StatelessWidget {
                 return Dismissible(
                   key: ValueKey(k),
                   background: Container(
-                    margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    margin: const EdgeInsets.fromLTRB(10, 0, 10, 12),
                     decoration: BoxDecoration(color: Colors.redAccent.withOpacity(0.8), borderRadius: BorderRadius.circular(24)),
                     alignment: Alignment.centerLeft,
                     padding: const EdgeInsets.only(left: 24),
                     child: const Icon(Icons.delete_rounded, color: Colors.white),
                   ),
                   secondaryBackground: Container(
-                    margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    margin: const EdgeInsets.fromLTRB(10, 0, 10, 12),
                     decoration: BoxDecoration(color: Colors.redAccent.withOpacity(0.8), borderRadius: BorderRadius.circular(24)),
                     alignment: Alignment.centerRight,
                     padding: const EdgeInsets.only(right: 24),
@@ -104,7 +104,7 @@ class _BookmarkCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      margin: const EdgeInsets.fromLTRB(10, 0, 10, 12),
       decoration: BoxDecoration(
         color: context.cardColor,
         borderRadius: BorderRadius.circular(24),

@@ -61,7 +61,7 @@ class _ContentListScreenState extends State<ContentListScreen> {
                 return Column(
                   children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                      padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
                       child: TextField(
                         onChanged: (v) => setState(() => _q = v.trim()),
                         decoration: InputDecoration(
@@ -75,7 +75,7 @@ class _ContentListScreenState extends State<ContentListScreen> {
                     ),
                     Expanded(
                       child: ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                        padding: const EdgeInsets.fromLTRB(10, 4, 10, 24),
                         itemCount: shown.length,
                         itemBuilder: (_, i) => _ItemCard(m: shown[i], index: i + 1),
                       ),

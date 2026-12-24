@@ -34,7 +34,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               ? const EmptyState(Icons.local_library_rounded, 'বই শীঘ্রই যুক্ত হবে।')
               : Column(children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                    padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
                     child: TextField(
                       onChanged: (v) => setState(() => _q = v.trim()),
                       decoration: InputDecoration(
@@ -51,7 +51,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       height: 44,
                       child: ListView(
                         scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
                         children: [
                           for (final c in ['', ...cats])
                             Padding(
@@ -65,7 +65,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     child: list.isEmpty
                         ? const EmptyState(Icons.search_off_rounded, 'কিছু পাওয়া যায়নি।')
                         : ListView.builder(
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                            padding: const EdgeInsets.fromLTRB(10, 8, 10, 24),
                             itemCount: list.length,
                             itemBuilder: (_, i) {
                               final b = list[i];

@@ -134,7 +134,7 @@ class _PermissionGateState extends State<PermissionGate> with WidgetsBindingObse
               Text(s, style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
             ]),
           ),
-          Icon(ok ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, color: ok ? Brand.gold : Colors.white38),
+          Icon(ok ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, color: ok ? Brand.gold : Color(0xFF9DB0A8)),
         ]),
       );
 }

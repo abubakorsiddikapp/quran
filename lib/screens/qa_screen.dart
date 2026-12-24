@@ -40,7 +40,7 @@ class _QaScreenState extends State<QaScreen> {
               : Column(
                   children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                      padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
                       child: TextField(
                         onChanged: (v) => setState(() => _q = v.trim()),
                         decoration: InputDecoration(
@@ -75,7 +75,7 @@ class _QaScreenState extends State<QaScreen> {
                       child: shown.isEmpty
                           ? const EmptyState(Icons.search_off_rounded, 'কিছু পাওয়া যায়নি।')
                           : ListView.builder(
-                              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                              padding: const EdgeInsets.fromLTRB(10, 8, 10, 24),
                               itemCount: shown.length,
                               itemBuilder: (_, i) => _QaCard(m: shown[i]),
                             ),
@@ -103,8 +103,8 @@ class _QaCard extends StatelessWidget {
         child: Theme(
           data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
           child: ExpansionTile(
-            tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+            tilePadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            childrenPadding: const EdgeInsets.fromLTRB(10, 0, 10, 14),
             expandedCrossAxisAlignment: CrossAxisAlignment.start,
             title: Text(q, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, height: 1.5)),
             subtitle: cat.isEmpty ? null : Text(cat, style: TextStyle(fontSize: 12, color: context.accent)),

@@ -139,7 +139,7 @@ class _MoreScreenState extends State<MoreScreen> {
         ]),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        padding: const EdgeInsets.fromLTRB(10, 4, 10, 24),
         children: [
           TextField(
             onChanged: (v) => setState(() => _q = v.trim()),

@@ -102,7 +102,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        padding: const EdgeInsets.fromLTRB(10, 4, 10, 24),
         children: [
           Container(
             margin: const EdgeInsets.only(bottom: 6),

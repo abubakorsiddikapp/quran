@@ -128,7 +128,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
                             style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800),
                           ),
                           Text(aligned ? 'কিবলামুখী' : 'আপনার মুখ',
-                              style: TextStyle(color: aligned ? Brand.gold : Colors.white60, fontSize: 12, fontWeight: FontWeight.w700)),
+                              style: TextStyle(color: aligned ? Brand.gold : Color(0xFFC3D0CA), fontSize: 12, fontWeight: FontWeight.w700)),
                         ],
                       ),
                     ),

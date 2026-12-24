@@ -18,8 +18,8 @@ class Brand {
   static const goldDeep = Color(0xFFB8862B);
   static const goldSoft = Color(0xFFF3E3B8);
   static const ivory = Color(0xFFFBF7EC);
-  static const night = Color(0xFF060F0C);
-  static const nightCard = Color(0xFF102019);
+  static const night = Color(0xFF0A1612);
+  static const nightCard = Color(0xFF16291F);
   static const hairline = Color(0x40D4A94C); // সোনালি চুল-রেখা
 
   static const heroGradient = LinearGradient(
@@ -47,15 +47,15 @@ ThemeData buildTheme(Brightness b) {
   );
   final base = ThemeData(useMaterial3: true, colorScheme: scheme, brightness: b);
   final text = GoogleFonts.hindSiliguriTextTheme(base.textTheme).apply(
-    bodyColor: dark ? const Color(0xFFE8EFEC) : const Color(0xFF14201C),
+    bodyColor: dark ? const Color(0xFFF4F8F6) : const Color(0xFF14201C),
     displayColor: dark ? const Color(0xFFE8EFEC) : const Color(0xFF14201C),
   );
   final ink = dark ? const Color(0xFFE8EFEC) : const Color(0xFF14201C);
   return base.copyWith(
     textTheme: text,
-    scaffoldBackgroundColor: dark ? Colors.transparent : Brand.ivory,
+    scaffoldBackgroundColor: dark ? Brand.night : Brand.ivory,
     appBarTheme: AppBarTheme(
-      backgroundColor: dark ? Colors.transparent : Brand.ivory,
+      backgroundColor: dark ? Brand.night : Brand.ivory,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
@@ -67,7 +67,7 @@ ThemeData buildTheme(Brightness b) {
       height: 70,
       elevation: 0,
       surfaceTintColor: Colors.transparent,
-      backgroundColor: dark ? Brand.nightCard : Colors.white,
+      backgroundColor: dark ? const Color(0xFF0C1814) : Colors.white,
       indicatorColor: dark ? Brand.gold.withAlpha(70) : Brand.emerald.withAlpha(34),
       indicatorShape: const StadiumBorder(),
       labelTextStyle: WidgetStatePropertyAll(
@@ -119,28 +119,6 @@ TextStyle arabicStyle(double size, {Color? color}) =>
 extension ThemeX on BuildContext {
   bool get isDark => Theme.of(this).brightness == Brightness.dark;
   Color get cardColor => isDark ? Brand.nightCard : Colors.white;
-  Color get softText => isDark ? Colors.white60 : Colors.black54;
+  Color get softText => isDark ? const Color(0xFFC3D0CA) : Colors.black54;
   Color get accent => isDark ? Brand.gold : Brand.emerald;
-}
-
-
-/// গাঢ় মোডে পুরো অ্যাপের পেছনের সবুজ-থেকে-কালো গ্রেডিয়েন্ট (গ্লাস ডিজাইনের ভিত্তি)।
-class AppBackdrop extends StatelessWidget {
-  const AppBackdrop({super.key, required this.child});
-  final Widget child;
-  @override
-  Widget build(BuildContext context) {
-    if (Theme.of(context).brightness != Brightness.dark) return child;
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF0D4636), Color(0xFF071E18), Color(0xFF040B09)],
-          stops: [0, 0.5, 1],
-        ),
-      ),
-      child: child,
-    );
-  }
 }

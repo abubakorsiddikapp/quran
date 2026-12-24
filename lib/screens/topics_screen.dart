@@ -16,7 +16,7 @@ class TopicsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('বিষয়ভিত্তিক আয়াত')),
       body: GridView.count(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: const EdgeInsets.fromLTRB(10, 8, 10, 24),
         crossAxisCount: 2,
         mainAxisSpacing: 12,
         crossAxisSpacing: 12,
@@ -74,7 +74,7 @@ class TopicScreen extends StatelessWidget {
             itemBuilder: (_, i) {
               if (i == 0) {
                 return Container(
-                  margin: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+                  margin: const EdgeInsets.fromLTRB(10, 4, 10, 14),
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
                     gradient: Brand.heroGradient,
@@ -96,14 +96,14 @@ class TopicScreen extends StatelessWidget {
               final (s, a) = items[i - 1];
               final m = QuranService.instance.surah(s);
               return Container(
-                margin: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                margin: const EdgeInsets.fromLTRB(10, 0, 10, 14),
                 decoration: BoxDecoration(
                   color: context.cardColor,
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(color: Brand.gold.withOpacity(0.3)),
                   boxShadow: [BoxShadow(color: Colors.black.withOpacity(context.isDark ? 0.25 : 0.06), blurRadius: 14, offset: const Offset(0, 5))],
                 ),
-                padding: const EdgeInsets.fromLTRB(16, 12, 8, 14),
+                padding: const EdgeInsets.fromLTRB(10, 12, 8, 14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     AyahBadge(bn(a.n), size: 36),

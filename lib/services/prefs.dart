@@ -12,7 +12,7 @@ class AppSettings extends ChangeNotifier {
   void _done() => notifyListeners();
 
   // ---- থিম ----
-  ThemeMode get themeMode => ThemeMode.values[_p.getInt('theme') ?? 0];
+  ThemeMode get themeMode => ThemeMode.values[_p.getInt('theme') ?? 2];
   set themeMode(ThemeMode m) {
     _p.setInt('theme', m.index);
     _done();
