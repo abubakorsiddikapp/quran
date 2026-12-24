@@ -43,6 +43,8 @@ final Map<String, dynamic> defaultConfig = {
   'links': {'playStore': '', 'downloadUrl': '', 'moreApps': '', 'privacy': '', 'email': ''},
   'shareText': 'বাংলা অর্থসহ কুরআন, নামাজের সময়, কিবলা ও আরও অনেক কিছু — এই অ্যাপটি ব্যবহার করে দেখুন।',
   'hadithOverrideId': '',
+  'homeShortcuts': ['hadith', 'names99', 'duas', 'khatm', 'namaz_shikkha', 'library', 'ayatul_kursi', 'words'],
+  'namazShikkha': [],
 };
 
 /// অ্যাপে বিল্ট-ইন ফিচারের তালিকা (এডমিন প্যানেল থেকে চালু/বন্ধ ও সাজানো যায়)।

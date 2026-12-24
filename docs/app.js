@@ -168,6 +168,23 @@ async function configPage(root, { title, desc, sections }) {
         inputs[f.path] = { getBooks: () => books };
         return box;
       }
+      if (f.type === 'lessons') {
+        const items = (Array.isArray(v) ? v : []).map((x) => ({ title: x.title || '', text: x.text || '' }));
+        const box = h('div', { class: 'fld' }, h('span', {}, f.label));
+        const draw = () => {
+          box.replaceChildren(h('span', {}, f.label), ...items.map((it, i) => h('div', { style: 'border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0' },
+            h('b', {}, `${i + 1}. `), (() => { const t = h('input', { type: 'text', placeholder: 'পাঠের শিরোনাম' }); t.value = it.title; t.oninput = () => { it.title = t.value; }; return t; })(),
+            (() => { const a = h('textarea', { rows: 6, placeholder: 'পাঠের লেখা' }); a.value = it.text; a.oninput = () => { it.text = a.value; }; return a; })(),
+            h('div', { class: 'row' },
+              h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { if (i > 0) { [items[i - 1], items[i]] = [items[i], items[i - 1]]; draw(); } } }, '↑ উপরে'),
+              h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { if (i < items.length - 1) { [items[i + 1], items[i]] = [items[i], items[i + 1]]; draw(); } } }, '↓ নিচে'),
+              h('button', { class: 'btn bad sm', type: 'button', onclick: () => { items.splice(i, 1); draw(); } }, 'মুছুন')))),
+            h('button', { class: 'btn gold sm', type: 'button', onclick: () => { items.push({ title: '', text: '' }); draw(); } }, '+ নতুন পাঠ যোগ করুন'));
+        };
+        draw();
+        inputs[f.path] = { getLessons: () => items };
+        return box;
+      }
       if (f.type === 'textarea') { input = h('textarea', { rows: f.rows || 3 }); input.value = f.json ? JSON.stringify(v ?? f.default ?? [], null, 1) : (v ?? f.default ?? ''); }
       else if (f.type === 'checks') {
         const sel = new Set(v ?? f.default ?? []);
@@ -185,6 +202,7 @@ async function configPage(root, { title, desc, sections }) {
       let val;
       if (f.type === 'checkbox') val = el.checked;
       else if (f.type === 'checks') val = el.boxes.filter((c) => c.checked).map((c) => c.value);
+      else if (f.type === 'lessons') val = el.getLessons().filter((x) => x.title.trim()).map((x) => ({ title: x.title.trim(), text: x.text.trim() }));
       else if (f.type === 'booklist') val = el.getBooks().map((b) => { const o = { ...b }; if (!o.hidden) delete o.hidden; return o; });
       else if (f.type === 'number') val = Number(el.value || 0);
       else if (f.json) { try { val = JSON.parse(el.value); } catch { throw new Error(`"${f.label}" সঠিক JSON নয়`); } }
@@ -465,6 +483,15 @@ const controlPage = (root) => configPage(root, {
     { title: 'বাংলা উচ্চারণ', note: 'যাচাই ও লাইসেন্স দেখার পর চালু করুন। URL এ সূরা নম্বরের জায়গায় {n} লিখুন। ডেটা না মিললে অ্যাপে অংশটি দেখাবে না।', fields: [
       { path: 'translit.enabled', label: 'উচ্চারণ চালু', type: 'checkbox', default: false },
       { path: 'translit.urlTemplate', label: 'URL (পুরো কুরআনের ফাইল, অথবা সূরাভিত্তিক হলে {n} = সূরা নম্বর)' }] },
+    { title: 'হোমের ঘুরে-চলা কার্ড', note: 'হোম পেজে কুরআন-তাসবীহের উপরের সারিতে যে কার্ডগুলো নিজে নিজে ঘুরবে। টিক দিলে দেখাবে, টিক তুললে বাদ যাবে। ক্রম নিচের তালিকার ক্রমেই থাকবে। আলাদা নতুন পেজ/লিংক বানিয়ে "ফিচার" পেজে "হোমে দেখান" দিলেও এই সারিতে যোগ হবে।', fields: [
+      { path: 'homeShortcuts', label: 'কার্ডসমূহ', type: 'checks', default: ['hadith', 'names99', 'duas', 'khatm', 'namaz_shikkha', 'library', 'ayatul_kursi', 'words'], options: [
+        { value: 'hadith', label: 'হাদিস গ্রন্থ' }, { value: 'names99', label: 'আসমাউল হুসনা' }, { value: 'duas', label: 'দোয়া সমূহ' }, { value: 'khatm', label: 'খতম পরিকল্পনা' },
+        { value: 'namaz_shikkha', label: 'নামাজ শিক্ষা' }, { value: 'library', label: 'ইসলামিক বই' }, { value: 'ayatul_kursi', label: 'আয়াতুল কুরসি' }, { value: 'words', label: 'কুরআনের অনুবাদ শিখি' },
+        { value: 'tasbih', label: 'তাসবীহ' }, { value: 'tracker', label: 'নামাজ ট্র্যাকার' }, { value: 'topics', label: 'বিষয়ভিত্তিক আয়াত' }, { value: 'hifz', label: 'হিফজ মোড' },
+        { value: 'bookmarks', label: 'সংরক্ষিত আয়াত' }, { value: 'mirath', label: 'মীরাস ক্যালকুলেটর' }, { value: 'qibla', label: 'কিবলা' }, { value: 'prayer_times', label: 'নামাজের সময়' },
+        { value: 'calendar', label: 'ক্যালেন্ডার' }, { value: 'zakat', label: 'যাকাত হিসাব' }] }] },
+    { title: 'নামাজ শিক্ষা', note: 'অ্যাপের "নামাজ শিক্ষা" পেজের পাঠ। শিরোনাম ও লেখা নিজে যাচাই করে দিন। কোনো পাঠ না থাকলে অ্যাপে "শীঘ্রই আসছে" দেখাবে।', fields: [
+      { path: 'namazShikkha', label: 'পাঠসমূহ', type: 'lessons' }] },
     { title: 'হাদিস গ্রন্থ', note: 'প্রতিটি বইয়ের পাশের বাটনে চাপলে বইটি অ্যাপ থেকে লুকাবে বা আবার দেখাবে — তারপর নিচের সংরক্ষণ বাটন চাপুন। নতুন বই যোগ করতে হলে কোডে বইয়ের তথ্য (id, name, ben, ara, sections) যোগ করতে হয়; তার আগে লাইসেন্স ও অনুবাদ যাচাই করুন।', fields: [
       { path: 'hadithApi.baseUrl', label: 'ডেটা ঠিকানা (base URL)', default: 'https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1' },
       { path: 'hadithBooks', label: 'হাদিসের বই — লুকান / আবার রাখুন', type: 'booklist', default: [

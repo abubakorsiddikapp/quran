@@ -18,7 +18,7 @@ class Brand {
   static const goldDeep = Color(0xFFB8862B);
   static const goldSoft = Color(0xFFF3E3B8);
   static const ivory = Color(0xFFFBF7EC);
-  static const night = Color(0xFF07120E);
+  static const night = Color(0xFF060F0C);
   static const nightCard = Color(0xFF102019);
   static const hairline = Color(0x40D4A94C); // সোনালি চুল-রেখা
 
@@ -67,7 +67,7 @@ ThemeData buildTheme(Brightness b) {
       height: 70,
       elevation: 0,
       surfaceTintColor: Colors.transparent,
-      backgroundColor: dark ? Brand.nightCard : Colors.white,
+      backgroundColor: dark ? const Color(0xFF0C1814) : Colors.white,
       indicatorColor: dark ? Brand.gold.withAlpha(70) : Brand.emerald.withAlpha(34),
       indicatorShape: const StadiumBorder(),
       labelTextStyle: WidgetStatePropertyAll(

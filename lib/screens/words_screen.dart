@@ -6,7 +6,7 @@ import '../core/theme.dart';
 import '../services/word_service.dart';
 import '../widgets/common.dart';
 
-/// কুরআনের শব্দ শিখি — সবচেয়ে বেশি আসা ৩০০ শব্দ: শিখুন, অনুশীলন, তালিকা।
+/// কুরআনের অনুবাদ শিখি — সবচেয়ে বেশি আসা ৩০০ শব্দ: শিখুন, অনুশীলন, তালিকা।
 class WordsScreen extends StatefulWidget {
   const WordsScreen({super.key});
   @override
@@ -60,7 +60,7 @@ class _WordsScreenState extends State<WordsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('কুরআনের শব্দ শিখি')),
+      appBar: AppBar(title: const Text('কুরআনের অনুবাদ শিখি')),
       body: p == null ? const Center(child: CircularProgressIndicator()) : data == null ? _setup(context) : _main(context),
     );
   }

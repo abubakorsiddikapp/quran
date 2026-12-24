@@ -13,6 +13,7 @@ import 'hifz_screen.dart';
 import 'khatm_screen.dart';
 import 'library_screen.dart';
 import 'mirath_screen.dart';
+import 'namaz_shikkha_screen.dart';
 import 'prayer_tracker_screen.dart';
 import 'topics_screen.dart';
 import 'words_screen.dart';
@@ -83,8 +84,9 @@ class _MoreScreenState extends State<MoreScreen> {
         _Item('topics', 'বিষয়ভিত্তিক আয়াত', 'বিষয় ধরে পড়ুন', Icons.category_rounded, 'কুরআন', (c) => _go(c, const TopicsScreen())),
         _Item('hifz', 'হিফজ মোড', 'মুখস্থ ও রিভিশন', Icons.auto_stories_rounded, 'কুরআন', (c) => _go(c, const HifzScreen())),
         _Item('khatm', 'খতম পরিকল্পনা', 'দিনের ভাগ', Icons.event_available_rounded, 'কুরআন', (c) => _go(c, const KhatmScreen())),
-        _Item('words', 'কুরআনের শব্দ শিখি', 'বেশি আসা ৩০০ শব্দ', Icons.translate_rounded, 'কুরআন', (c) => _go(c, const WordsScreen())),
+        _Item('words', 'কুরআনের অনুবাদ শিখি', 'বেশি আসা ৩০০ শব্দ', Icons.translate_rounded, 'কুরআন', (c) => _go(c, const WordsScreen())),
         _Item('bookmarks', 'সংরক্ষিত আয়াত', 'বুকমার্ক', Icons.bookmarks_rounded, 'কুরআন', (c) => _go(c, const BookmarksScreen())),
+        _Item('namaz_shikkha', 'নামাজ শিক্ষা', 'নামাজ শেখার পাঠ', Icons.school_rounded, 'নামাজ ও পবিত্রতা', (c) => _go(c, const NamazShikkhaScreen())),
         _Item('tracker', 'নামাজ ট্র্যাকার', 'ওয়াক্তের হিসাব', Icons.checklist_rounded, 'নামাজ ও পবিত্রতা', (c) => _go(c, const PrayerTrackerScreen())),
         _Item('mosque', 'মসজিদ আশেপাশে', 'ম্যাপে খুঁজুন', Icons.place_rounded, 'নামাজ ও পবিত্রতা', (c) async {
           var ok = false;
