@@ -54,7 +54,7 @@ jobs:
       - name: অ্যাপ আইকন বানানো
         run: dart run flutter_launcher_icons
       - name: APK বিল্ড
-        run: flutter build apk --release
+        run: flutter build apk --release --target-platform android-arm64
       - name: APK তথ্য (সমস্যা খুঁজতে)
         run: |
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)

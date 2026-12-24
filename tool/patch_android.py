@@ -165,7 +165,7 @@ def patch_gradle():
                 g = re.sub(r"^(dependencies\s*\{)", r'\1\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")', g, count=1, flags=re.M)
             else:
                 g += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
-        if os.environ.get("CM_KEYSTORE_PATH") and "signingConfigs" not in g:
+        if os.environ.get("CM_KEYSTORE_PATH") and "storeFile" not in g:
             sign = (
                 "    signingConfigs {\n"
                 '        create("release") {\n'
@@ -190,7 +190,7 @@ def patch_gradle():
             g = re.sub(r"(compileOptions\s*\{)", r"\1\n        coreLibraryDesugaringEnabled true", g, count=1)
         if "coreLibraryDesugaring '" not in g and 'coreLibraryDesugaring "' not in g:
             g += "\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\n}\n"
-        if os.environ.get("CM_KEYSTORE_PATH") and "signingConfigs" not in g:
+        if os.environ.get("CM_KEYSTORE_PATH") and "storeFile" not in g:
             sign = (
                 "    signingConfigs {\n        release {\n"
                 "            storeFile file(System.getenv('CM_KEYSTORE_PATH'))\n"
