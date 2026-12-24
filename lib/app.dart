@@ -32,6 +32,7 @@ class NoorApp extends StatelessWidget {
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),
       themeMode: s.themeMode,
+      builder: (context, child) => AppBackdrop(child: child ?? const SizedBox.shrink()),
       home: const Gate(),
     );
   }
@@ -133,7 +134,7 @@ class Shell extends StatelessWidget {
           ],
         ),
         bottomNavigationBar: DecoratedBox(
-          decoration: const BoxDecoration(border: Border(top: BorderSide(color: Brand.hairline, width: 1))),
+          decoration: BoxDecoration(border: Border(top: BorderSide(color: Brand.gold.withOpacity(0.25), width: 1))),
           child: NavigationBar(
           selectedIndex: tab,
           onDestinationSelected: (i) => appTab.value = i,

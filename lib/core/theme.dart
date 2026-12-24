@@ -53,9 +53,9 @@ ThemeData buildTheme(Brightness b) {
   final ink = dark ? const Color(0xFFE8EFEC) : const Color(0xFF14201C);
   return base.copyWith(
     textTheme: text,
-    scaffoldBackgroundColor: dark ? Brand.night : Brand.ivory,
+    scaffoldBackgroundColor: dark ? Colors.transparent : Brand.ivory,
     appBarTheme: AppBarTheme(
-      backgroundColor: dark ? Brand.night : Brand.ivory,
+      backgroundColor: dark ? Colors.transparent : Brand.ivory,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
@@ -67,7 +67,7 @@ ThemeData buildTheme(Brightness b) {
       height: 70,
       elevation: 0,
       surfaceTintColor: Colors.transparent,
-      backgroundColor: dark ? const Color(0xFF0C1814) : Colors.white,
+      backgroundColor: dark ? const Color(0xB30A1713) : Colors.white,
       indicatorColor: dark ? Brand.gold.withAlpha(70) : Brand.emerald.withAlpha(34),
       indicatorShape: const StadiumBorder(),
       labelTextStyle: WidgetStatePropertyAll(
@@ -121,4 +121,26 @@ extension ThemeX on BuildContext {
   Color get cardColor => isDark ? Brand.nightCard : Colors.white;
   Color get softText => isDark ? Colors.white60 : Colors.black54;
   Color get accent => isDark ? Brand.gold : Brand.emerald;
+}
+
+
+/// গাঢ় মোডে পুরো অ্যাপের পেছনের সবুজ-থেকে-কালো গ্রেডিয়েন্ট (গ্লাস ডিজাইনের ভিত্তি)।
+class AppBackdrop extends StatelessWidget {
+  const AppBackdrop({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    if (Theme.of(context).brightness != Brightness.dark) return child;
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF0D4636), Color(0xFF071E18), Color(0xFF040B09)],
+          stops: [0, 0.5, 1],
+        ),
+      ),
+      child: child,
+    );
+  }
 }
