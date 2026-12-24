@@ -103,52 +103,83 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final prayer = context.watch<PrayerService>();
     final unread = hub.notices.where((n) => (n.at?.millisecondsSinceEpoch ?? 0) > s.lastSeenNotice).length;
-    return Row(
-      children: [
-        Builder(
-          builder: (ctx) => IconButton.filledTonal(
-            onPressed: () => Scaffold.of(ctx).openDrawer(),
-            icon: const Icon(Icons.menu_rounded),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(AppInfo.name, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, color: context.accent)),
-              Text(
-                '${prayer.place.split(',').first} • ${hijriString(DateTime.now(), s.hijriOffset)}',
-                style: TextStyle(fontSize: 12.5, color: context.softText),
-              ),
-            ],
-          ),
-        ),
-        IconButton(
-          tooltip: 'সেটিংস',
-          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
-          icon: const Icon(Icons.settings_outlined, size: 28),
-        ),
-        const SizedBox(width: 4),
-        Stack(
+    final dark = context.isDark;
+    Widget round(IconData icon, VoidCallback onTap, {int badge = 0, String tip = ''}) => Stack(
+          clipBehavior: Clip.none,
           children: [
-            IconButton(
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NoticesScreen())),
-              icon: const Icon(Icons.notifications_none_rounded, size: 28),
+            Tooltip(
+              message: tip,
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: onTap,
+                child: Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: dark ? const [Color(0xFF2A5143), Color(0xFF163026)] : const [Colors.white, Color(0xFFF1EBDA)]),
+                    border: Border.all(color: Brand.gold.withAlpha(dark ? 150 : 130), width: 1),
+                  ),
+                  child: Icon(icon, size: 22, color: dark ? Brand.gold : Brand.emerald),
+                ),
+              ),
             ),
-            if (unread > 0)
+            if (badge > 0)
               Positioned(
-                right: 8,
-                top: 8,
+                right: -3,
+                top: -3,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                  decoration: BoxDecoration(color: Colors.redAccent, borderRadius: BorderRadius.circular(10)),
-                  child: Text(bn(unread), style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                  decoration: BoxDecoration(color: Colors.redAccent, borderRadius: BorderRadius.circular(10), border: Border.all(color: dark ? Brand.night : Colors.white, width: 1.5)),
+                  child: Text(bn(badge), style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
                 ),
               ),
           ],
-        ),
-      ],
+        );
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 7, 10, 7),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: dark ? const [Color(0xCC24463A), Color(0x99142A21)] : const [Colors.white, Color(0xFFF6F0DE)]),
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: Brand.gold.withAlpha(dark ? 110 : 110), width: 1),
+        boxShadow: [BoxShadow(color: Colors.black.withAlpha(dark ? 90 : 25), blurRadius: 14, offset: const Offset(0, 5))],
+      ),
+      child: Row(
+        children: [
+          Builder(builder: (ctx) => round(Icons.menu_rounded, () => Scaffold.of(ctx).openDrawer(), tip: 'মেনু')),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ShaderMask(
+                  shaderCallback: (r) => const LinearGradient(colors: [Color(0xFFF6DC8E), Color(0xFFE0AE45)]).createShader(r),
+                  blendMode: BlendMode.srcIn,
+                  child: Text(AppInfo.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900, height: 1.15, color: Colors.white)),
+                ),
+                const SizedBox(height: 1),
+                Row(children: [
+                  Icon(Icons.location_on_rounded, size: 13, color: Brand.gold.withAlpha(230)),
+                  const SizedBox(width: 3),
+                  Flexible(
+                    child: Text(
+                      '${prayer.place.split(',').first} • ${hijriString(DateTime.now(), s.hijriOffset)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: context.softText),
+                    ),
+                  ),
+                ]),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          round(Icons.settings_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())), tip: 'সেটিংস'),
+          const SizedBox(width: 8),
+          round(Icons.notifications_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NoticesScreen())), badge: unread, tip: 'নোটিশ'),
+        ],
+      ),
     );
   }
 }

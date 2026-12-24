@@ -132,20 +132,86 @@ class Shell extends StatelessWidget {
             BannerAdWidget(screen: _adKeys[tab]),
           ],
         ),
-        bottomNavigationBar: DecoratedBox(
-          decoration: const BoxDecoration(border: Border(top: BorderSide(color: Brand.hairline, width: 1))),
-          child: NavigationBar(
-          selectedIndex: tab,
-          onDestinationSelected: (i) => appTab.value = i,
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'হোম'),
-            NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book_rounded), label: 'কুরআন'),
-            NavigationDestination(icon: Icon(Icons.auto_stories_outlined), selectedIcon: Icon(Icons.auto_stories_rounded), label: 'হাদিস'),
-            NavigationDestination(icon: Icon(Icons.forum_outlined), selectedIcon: Icon(Icons.forum_rounded), label: 'প্রশ্নোত্তর'),
-            NavigationDestination(icon: Icon(Icons.apps_outlined), selectedIcon: Icon(Icons.apps_rounded), label: 'আরও'),
-          ],
-        )),
+        bottomNavigationBar: _PremiumNav(index: tab, onTap: (i) => appTab.value = i),
       )),
+    );
+  }
+}
+
+
+/// নিচের প্রিমিয়াম নেভিগেশন বার: ওপরে সোনালি গ্রেডিয়েন্ট রেখা, নির্বাচিত ট্যাবে সোনালি বৃত্ত।
+class _PremiumNav extends StatelessWidget {
+  const _PremiumNav({required this.index, required this.onTap});
+  final int index;
+  final ValueChanged<int> onTap;
+  static const _items = [
+    (Icons.home_outlined, Icons.home_rounded, 'হোম'),
+    (Icons.menu_book_outlined, Icons.menu_book_rounded, 'কুরআন'),
+    (Icons.auto_stories_outlined, Icons.auto_stories_rounded, 'হাদিস'),
+    (Icons.forum_outlined, Icons.forum_rounded, 'প্রশ্নোত্তর'),
+    (Icons.apps_outlined, Icons.apps_rounded, 'আরও'),
+  ];
+  @override
+  Widget build(BuildContext context) {
+    final dark = context.isDark;
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: dark ? const [Color(0xFF214236), Color(0xFF122A20)] : const [Colors.white, Color(0xFFF4EEDC)]),
+        boxShadow: [BoxShadow(color: Colors.black.withAlpha(dark ? 120 : 30), blurRadius: 16, offset: const Offset(0, -4))],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              height: 1.5,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(colors: [Brand.gold.withAlpha(0), Brand.gold, Brand.gold.withAlpha(0)]),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
+              child: Row(
+                children: [
+                  for (var i = 0; i < _items.length; i++)
+                    Expanded(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(18),
+                        onTap: () => onTap(i),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 220),
+                                curve: Curves.easeOut,
+                                width: i == index ? 52 : 40,
+                                height: 34,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(17),
+                                  gradient: i == index ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF6DC8E), Color(0xFFD9A63E)]) : null,
+                                  boxShadow: i == index ? [BoxShadow(color: Brand.gold.withAlpha(90), blurRadius: 12)] : null,
+                                ),
+                                child: Icon(i == index ? _items[i].$2 : _items[i].$1, size: 23, color: i == index ? Brand.night : (dark ? const Color(0xFFC3D0CA) : Colors.black54)),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                _items[i].$3,
+                                style: TextStyle(fontSize: 11.5, fontWeight: i == index ? FontWeight.w800 : FontWeight.w600, color: i == index ? (dark ? Brand.gold : Brand.emerald) : (dark ? const Color(0xFFC3D0CA) : Colors.black54)),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
