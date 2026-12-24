@@ -18,8 +18,8 @@ class Brand {
   static const goldDeep = Color(0xFFB8862B);
   static const goldSoft = Color(0xFFF3E3B8);
   static const ivory = Color(0xFFFBF7EC);
-  static const night = Color(0xFF0C3A2E);
-  static const nightCard = Color(0xFF185A48);
+  static const night = Color(0xFF07140F);
+  static const nightCard = Color(0xFF0F2E25);
   static const hairline = Color(0x66E6BC5C); // সোনালি চুল-রেখা
 
   static const heroGradient = LinearGradient(
@@ -136,8 +136,8 @@ class AppBackdrop extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF17735C), Color(0xFF0F3E31), Color(0xFF0A271F)],
-          stops: [0, 0.5, 1],
+          colors: [Color(0xFF0B3A2F), Color(0xFF06150F), Color(0xFF020807)],
+          stops: [0, 0.45, 1],
         ),
       ),
       child: child,

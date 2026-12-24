@@ -47,7 +47,7 @@ class HomeScreen extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xFF17735C), Color(0xFF0F3E31), Color(0xFF0A271F)],
+                  colors: [Color(0xFF0B3A2F), Color(0xFF06150F), Color(0xFF020807)],
                   stops: [0, 0.45, 1],
                 ),
               )
@@ -56,7 +56,7 @@ class HomeScreen extends StatelessWidget {
           child: Column(
             children: [
               // হেডার সবসময় উপরে স্থির — স্ক্রল হয় না
-              Padding(padding: const EdgeInsets.fromLTRB(26, 4, 26, 6), child: _Header(hub: hub, s: s)),
+              Padding(padding: const EdgeInsets.fromLTRB(12, 4, 12, 8), child: _Header(hub: hub, s: s)),
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(10, 0, 10, 20),
@@ -74,8 +74,6 @@ class HomeScreen extends StatelessWidget {
                     const _LastReadCard(),
                     const SectionTitle('প্রয়োজনীয়'),
                     const HomeShortcuts(top: false),
-                    const SizedBox(height: 12),
-                    const _DailyGoalCard(),
                     const SectionTitle('আজকের আয়াত'),
                     const _AyahOfDay(),
                     if (isFriday && jummah['enabled'] == true) ...[
@@ -119,7 +117,7 @@ class _Header extends StatelessWidget {
                   height: 34,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: dark ? const [Color(0xFF2A7A63), Color(0xFF165240)] : const [Colors.white, Color(0xFFF1EBDA)]),
+                    gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: dark ? const [Color(0xFF1F5E4C), Color(0xFF0F3A2F)] : const [Colors.white, Color(0xFFF1EBDA)]),
                     border: Border.all(color: Brand.gold.withAlpha(dark ? 150 : 130), width: 1),
                   ),
                   child: Icon(icon, size: 19, color: dark ? Brand.gold : Brand.emerald),
@@ -138,15 +136,10 @@ class _Header extends StatelessWidget {
               ),
           ],
         );
-    return Container(
-      padding: const EdgeInsets.fromLTRB(5, 4, 6, 4),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: dark ? const [Color(0xE61F6B56), Color(0xCC12493B)] : const [Colors.white, Color(0xFFF6F0DE)]),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Brand.gold.withAlpha(110), width: 1),
-        boxShadow: [BoxShadow(color: Colors.black.withAlpha(dark ? 90 : 25), blurRadius: 14, offset: const Offset(0, 5))],
-      ),
-      child: Row(
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
         children: [
           Builder(builder: (ctx) => round(Icons.menu_rounded, () => Scaffold.of(ctx).openDrawer(), tip: 'মেনু')),
           const SizedBox(width: 10),
@@ -182,6 +175,9 @@ class _Header extends StatelessWidget {
           round(Icons.notifications_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NoticesScreen())), badge: unread, tip: 'নোটিশ'),
         ],
       ),
+        const SizedBox(height: 8),
+        const _GoalStrip(),
+      ],
     );
   }
 }
@@ -434,7 +430,7 @@ class _LastReadCard extends StatelessWidget {
         ),
         Container(
           decoration: BoxDecoration(
-            gradient: dark ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1F6B56), Color(0xFF144A3C)]) : null,
+            gradient: dark ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF154236), Color(0xFF0A2820)]) : null,
             color: dark ? null : Colors.white,
             borderRadius: BorderRadius.circular(22),
             border: Border.all(color: Brand.gold.withOpacity(0.4)),
@@ -554,70 +550,76 @@ class _HadithCard extends StatelessWidget {
 }
 
 // ------------------------------------------------------------------ দৈনিক লক্ষ্য
-class _DailyGoalCard extends StatelessWidget {
-  const _DailyGoalCard();
+void _showGoalSheet(BuildContext context, AppSettings s) {
+  showModalBottomSheet(
+    context: context,
+    showDragHandle: true,
+    builder: (ctx) => SafeArea(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+          child: Text('প্রতিদিনের লক্ষ্য (আয়াত)', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+        ),
+        for (final g in const [5, 10, 20, 50, 100])
+          ListTile(
+            title: Text('${bn(g)} আয়াত'),
+            trailing: g == s.dailyGoal ? Icon(Icons.check_circle_rounded, color: ctx.accent) : null,
+            onTap: () {
+              s.dailyGoal = g;
+              Navigator.pop(ctx);
+            },
+          ),
+      ]),
+    ),
+  );
+}
+
+/// হেডারের ভেতরে আজকের তিলাওয়াতের স্লিম স্ট্রিপ (অগ্রগতি + টানা দিন)।
+class _GoalStrip extends StatelessWidget {
+  const _GoalStrip();
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppSettings>();
     final goal = s.dailyGoal;
     final done = s.todayAyahs;
     final v = goal <= 0 ? 0.0 : (done / goal).clamp(0.0, 1.0);
-    final streak = s.streak;
-    return SoftCard(
-      onTap: () {
-        showModalBottomSheet(
-          context: context,
-          showDragHandle: true,
-          builder: (ctx) => SafeArea(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
-                child: Text('প্রতিদিনের লক্ষ্য (আয়াত)', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-              ),
-              for (final g in const [5, 10, 20, 50, 100])
-                ListTile(
-                  title: Text('${bn(g)} আয়াত'),
-                  trailing: g == goal ? Icon(Icons.check_circle_rounded, color: ctx.accent) : null,
-                  onTap: () {
-                    s.dailyGoal = g;
-                    Navigator.pop(ctx);
-                  },
-                ),
+    final dark = context.isDark;
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: () => _showGoalSheet(context, s),
+      child: Container(
+        height: 38,
+        padding: const EdgeInsets.fromLTRB(10, 0, 6, 0),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(colors: dark ? const [Color(0x40E6BC5C), Color(0x14E6BC5C)] : const [Color(0x33D4A94C), Color(0x11D4A94C)]),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Brand.gold.withAlpha(95), width: 1),
+        ),
+        child: Row(children: [
+          Icon(v >= 1 ? Icons.check_circle_rounded : Icons.menu_book_rounded, color: Brand.gold, size: 17),
+          const SizedBox(width: 6),
+          Text(v >= 1 ? 'লক্ষ্য পূর্ণ' : 'আজকের তিলাওয়াত', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(value: v, minHeight: 6, color: Brand.gold, backgroundColor: Colors.white.withAlpha(34)),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text('${bn(done)}/${bn(goal)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            decoration: BoxDecoration(color: Brand.gold.withAlpha(50), borderRadius: BorderRadius.circular(12)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.local_fire_department_rounded, color: Brand.gold, size: 15),
+              const SizedBox(width: 2),
+              Text(bn(s.streak), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
             ]),
           ),
-        );
-      },
-      child: Row(children: [
-        SizedBox(
-          width: 62,
-          height: 62,
-          child: Stack(alignment: Alignment.center, children: [
-            SizedBox.expand(child: CircularProgressIndicator(value: v, strokeWidth: 6, backgroundColor: context.accent.withOpacity(0.15), color: Brand.gold)),
-            Icon(v >= 1 ? Icons.check_rounded : Icons.menu_book_rounded, color: context.accent),
-          ]),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('আজকের তিলাওয়াত', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-            const SizedBox(height: 2),
-            Text(v >= 1 ? 'আলহামদুলিল্লাহ, আজকের লক্ষ্য পূর্ণ' : '${bn(done)} / ${bn(goal)} আয়াত পড়া হয়েছে',
-                style: TextStyle(color: context.softText, fontSize: 13)),
-          ]),
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(color: Brand.gold.withOpacity(0.18), borderRadius: BorderRadius.circular(16)),
-          child: Column(children: [
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.local_fire_department_rounded, color: Brand.gold, size: 18),
-              const SizedBox(width: 2),
-              Text(bn(streak), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-            ]),
-            Text('দিন টানা', style: TextStyle(fontSize: 10.5, color: context.softText)),
-          ]),
-        ),
-      ]),
+        ]),
+      ),
     );
   }
 }

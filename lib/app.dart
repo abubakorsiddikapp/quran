@@ -157,7 +157,7 @@ class _PremiumNav extends StatelessWidget {
     final dark = context.isDark;
     return Container(
       decoration: BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: dark ? const [Color(0xFF1B7058), Color(0xFF0F4A3B)] : const [Colors.white, Color(0xFFF4EEDC)]),
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: dark ? const [Color(0xFF0F3A2F), Color(0xFF071E18)] : const [Colors.white, Color(0xFFF4EEDC)]),
         boxShadow: [BoxShadow(color: Colors.black.withAlpha(dark ? 120 : 30), blurRadius: 16, offset: const Offset(0, -4))],
       ),
       child: SafeArea(
