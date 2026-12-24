@@ -1,0 +1,38 @@
+name: Push notices
+
+# এডমিন প্যানেলে "পুশ" টিক দেওয়া নোটিশ প্রতি ৫ মিনিটে খুঁজে সবার ফোনে নোটিফিকেশন পাঠায়।
+# দরকার: রিপোজিটরির Secrets এ FIREBASE_SERVICE_ACCOUNT (Firebase সার্ভিস অ্যাকাউন্টের JSON)।
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: push-notices
+  cancel-in-progress: false
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: সিক্রেট আছে কিনা দেখা
+        id: chk
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then echo "have=no" >> "$GITHUB_OUTPUT"; echo "FIREBASE_SERVICE_ACCOUNT সিক্রেট এখনো যোগ করা হয়নি"; else echo "have=yes" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v4
+        if: steps.chk.outputs.have == 'yes'
+        with:
+          node-version: 20
+      - name: পুশ পাঠানো
+        if: steps.chk.outputs.have == 'yes'
+        run: |
+          cd tool/push
+          npm install --no-audit --no-fund firebase-admin@12
+          node send.js

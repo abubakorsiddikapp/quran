@@ -26,6 +26,7 @@ import 'settings_screen.dart';
 import 'prayer_tracker_screen.dart';
 import 'tasbih_screen.dart';
 import '../widgets/ayah_image.dart';
+import 'surah_alarm_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -720,6 +721,7 @@ class _AppDrawer extends StatelessWidget {
             s.themeMode = s.themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
           }),
           item(Icons.access_time_rounded, 'নামাজের সময়সূচী', 'মাসিক সময়সূচী ও আজান', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerScreen()))),
+          item(Icons.alarm_add_rounded, 'সুরা অ্যালার্ম', 'সময় ঠিক করুন, সুরা বাজবে', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SurahAlarmScreen()))),
           item(Icons.notifications_rounded, 'নোটিশ', 'নতুন ঘোষণা', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NoticesScreen()))),
           item(Icons.bookmarks_rounded, 'সংরক্ষিত আয়াত', 'বুকমার্ক করা সব আয়াত', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BookmarksScreen()))),
           item(Icons.local_library_rounded, 'ইসলামিক বই', 'পড়ার জন্য বইয়ের সংগ্রহ', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LibraryScreen()))),

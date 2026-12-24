@@ -1,0 +1,36 @@
+name: Firestore rules
+
+# firestore.rules বদলালে (যেমন নতুন "media" কালেকশন) নিজে থেকে Firebase এ প্রকাশ করার চেষ্টা করে।
+# সার্ভিস অ্যাকাউন্টের অনুমতি না থাকলে ব্যর্থ হতে পারে — তখন Firebase কনসোলে rules হাতে পেস্ট করলেই চলবে।
+on:
+  push:
+    branches: [main]
+    paths: ['firestore.rules']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    env:
+      SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: সিক্রেট আছে কিনা দেখা
+        id: chk
+        run: |
+          if [ -z "$SA" ]; then echo "have=no" >> "$GITHUB_OUTPUT"; echo "FIREBASE_SERVICE_ACCOUNT সিক্রেট নেই"; else echo "have=yes" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v4
+        if: steps.chk.outputs.have == 'yes'
+        with:
+          node-version: 20
+      - name: Rules প্রকাশ
+        if: steps.chk.outputs.have == 'yes'
+        run: |
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npx --yes firebase-tools@13 deploy --only firestore:rules --project quran-app-26522 --non-interactive

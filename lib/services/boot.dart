@@ -6,6 +6,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../firebase_options.dart';
+import 'push.dart';
 
 /// Firebase চালু করা, ইউজার গণনা ও ব্যবহার-পরিসংখ্যান পাঠানো।
 class Boot {
@@ -36,6 +37,7 @@ class Boot {
         await auth.signInAnonymously().timeout(const Duration(seconds: 15));
       }
       await _pingUser();
+      await PushService.init();
       final fm = FirebaseMessaging.instance;
       await fm.requestPermission();
       await fm.subscribeToTopic('all');

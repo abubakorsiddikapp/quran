@@ -67,6 +67,9 @@ def patch_manifest():
             '        </receiver>\n'
         )
         x = re.sub(r"(<application[^>]*>\s*)", lambda m: m.group(1) + "\n" + meta + receivers, x, count=1)
+    if "default_notification_channel_id" not in x:
+        meta2 = '        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="notices"/>\n'
+        x = re.sub(r"(<application[^>]*>\s*)", lambda m: m.group(1) + "\n" + meta2, x, count=1)
     p.write_text(x, encoding="utf-8")
     print("manifest patched")
 
@@ -122,6 +125,7 @@ def patch_adhan_native():
         comp = (
             '        <service android:name=".AdhanService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>\n'
             '        <receiver android:name=".AdhanReceiver" android:exported="false"/>\n'
+            '        <receiver android:name=".SurahAlarmReceiver" android:exported="false"/>\n'
             '        <receiver android:name=".AdhanBootReceiver" android:exported="true">\n'
             '            <intent-filter>\n'
             '                <action android:name="android.intent.action.BOOT_COMPLETED"/>\n'

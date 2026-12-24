@@ -5,80 +5,329 @@ import '../core/bn.dart';
 import '../core/theme.dart';
 import '../services/prefs.dart';
 
-class TasbihScreen extends StatelessWidget {
+class _Dhikr {
+  const _Dhikr(this.id, this.ar, this.bnName, this.meaning, this.target);
+  final String id, ar, bnName, meaning;
+  final int target;
+}
+
+/// প্রচলিত যিকিরসমূহ (আরবি পাঠ সুপরিচিত)। নিজের মতো করে লক্ষ্য বদলানো যায়।
+const _dhikrs = <_Dhikr>[
+  _Dhikr('subhanallah', 'سُبْحَانَ اللّٰهِ', 'সুবহানাল্লাহ', 'আল্লাহ পবিত্র', 33),
+  _Dhikr('alhamdulillah', 'الْحَمْدُ لِلّٰهِ', 'আলহামদুলিল্লাহ', 'সকল প্রশংসা আল্লাহর', 33),
+  _Dhikr('allahuakbar', 'اللّٰهُ أَكْبَرُ', 'আল্লাহু আকবার', 'আল্লাহ সবচেয়ে বড়', 34),
+  _Dhikr('la_ilaha', 'لَا إِلٰهَ إِلَّا اللّٰهُ', 'লা ইলাহা ইল্লাল্লাহ', 'আল্লাহ ছাড়া কোনো ইলাহ নেই', 100),
+  _Dhikr('istighfar', 'أَسْتَغْفِرُ اللّٰهَ', 'আস্তাগফিরুল্লাহ', 'আমি আল্লাহর কাছে ক্ষমা চাই', 100),
+  _Dhikr('durood', 'اللّٰهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ', 'দরুদ', 'হে আল্লাহ, মুহাম্মাদ ﷺ-এর উপর রহমত বর্ষণ করুন', 100),
+  _Dhikr('hawqala', 'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللّٰهِ', 'লা হাওলা ওয়ালা কুওওয়াতা', 'আল্লাহর সাহায্য ছাড়া কোনো শক্তি ও ক্ষমতা নেই', 100),
+  _Dhikr('free', '', 'নিজের যিকির', 'যেকোনো যিকিরের জন্য মুক্ত কাউন্টার', 100),
+];
+
+class TasbihScreen extends StatefulWidget {
   const TasbihScreen({super.key});
+  @override
+  State<TasbihScreen> createState() => _TasbihScreenState();
+}
+
+class _TasbihScreenState extends State<TasbihScreen> with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 160));
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  _Dhikr _cur(AppSettings s) => _dhikrs.firstWhere((d) => d.id == s.tasbihDhikr, orElse: () => _dhikrs.first);
+
+  void _tap(AppSettings s, _Dhikr d) {
+    final target = s.tasbihTargetOf(d.id, d.target);
+    final c = s.tasbihCountOf(d.id) + 1;
+    s.tasbihTick();
+    s.setTasbihCountOf(d.id, c);
+    _pulse.forward(from: 0);
+    if (s.tasbihVibrate) {
+      if (target > 0 && c % target == 0) {
+        HapticFeedback.heavyImpact();
+      } else {
+        HapticFeedback.lightImpact();
+      }
+    }
+  }
+
+  Future<void> _customTarget(AppSettings s, _Dhikr d) async {
+    final c = TextEditingController(text: '${s.tasbihTargetOf(d.id, d.target)}');
+    final v = await showDialog<int>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('লক্ষ্য লিখুন'),
+        content: TextField(
+          controller: c,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+          decoration: const InputDecoration(suffixText: 'বার', hintText: 'যেমন: ৫০০'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('বাতিল')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, int.tryParse(c.text.trim())), child: const Text('ঠিক আছে')),
+        ],
+      ),
+    );
+    if (v != null && v > 0) s.setTasbihTargetOf(d.id, v);
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppSettings>();
-    final target = s.tasbihTarget;
-    final count = s.tasbihCount;
-    final progress = target == 0 ? 0.0 : (count % target) / target;
+    final d = _cur(s);
+    final target = s.tasbihTargetOf(d.id, d.target);
+    final count = s.tasbihCountOf(d.id);
+    final inRound = target == 0 ? 0 : count % target;
+    final progress = target == 0 ? 0.0 : (inRound == 0 && count > 0 ? 1.0 : inRound / target);
     final rounds = target == 0 ? 0 : count ~/ target;
+    final width = MediaQuery.of(context).size.width;
+    final size = (width * .78).clamp(240.0, 330.0);
+    final inner = size - 44;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('তাসবীহ কাউন্টার'),
+        title: const Text('তাসবীহ'),
         actions: [
           IconButton(
-            tooltip: 'রিসেট',
-            onPressed: () => s.tasbihCount = 0,
-            icon: const Icon(Icons.refresh_rounded),
+            tooltip: s.tasbihVibrate ? 'কম্পন চালু' : 'কম্পন বন্ধ',
+            onPressed: () => s.tasbihVibrate = !s.tasbihVibrate,
+            icon: Icon(s.tasbihVibrate ? Icons.vibration_rounded : Icons.phone_android_rounded),
+          ),
+          IconButton(
+            tooltip: 'এই যিকির শূন্য করুন',
+            onPressed: count == 0 ? null : () => s.setTasbihCountOf(d.id, 0),
+            icon: const Icon(Icons.restart_alt_rounded),
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final t in [33, 99, 100, 313, 1000])
-                  ChoiceChip(label: Text(bn(t)), selected: target == t, onSelected: (_) => s.tasbihTarget = t),
-              ],
-            ),
-            const Spacer(),
-            GestureDetector(
-              onTap: () {
-                HapticFeedback.lightImpact();
-                s.tasbihCount = count + 1;
-                if (target > 0 && (count + 1) % target == 0) HapticFeedback.heavyImpact();
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(10, 0, 10, 28),
+        children: [
+          // ---- আজকের পরিসংখ্যান ----
+          Row(children: [
+            Expanded(child: _Stat(Icons.today_rounded, 'আজ', bn(s.tasbihToday))),
+            const SizedBox(width: 10),
+            Expanded(child: _Stat(Icons.all_inclusive_rounded, 'মোট', bn(s.tasbihTotal))),
+            const SizedBox(width: 10),
+            Expanded(child: _Stat(Icons.autorenew_rounded, 'চক্র', bn(rounds))),
+          ]),
+          const SizedBox(height: 12),
+          // ---- যিকির বাছাই ----
+          SizedBox(
+            height: 40,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: _dhikrs.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (_, i) {
+                final x = _dhikrs[i];
+                final sel = x.id == d.id;
+                return GestureDetector(
+                  onTap: () => s.tasbihDhikr = x.id,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
+                      gradient: sel ? const LinearGradient(colors: [Color(0xFFF6DC8E), Color(0xFFD9A93F)]) : null,
+                      color: sel ? null : (context.isDark ? Colors.white.withAlpha(14) : Colors.black.withAlpha(10)),
+                      border: Border.all(color: Brand.gold.withAlpha(sel ? 255 : 90)),
+                      boxShadow: sel ? [BoxShadow(color: Brand.gold.withAlpha(70), blurRadius: 10)] : null,
+                    ),
+                    child: Text(x.bnName, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: sel ? const Color(0xFF2A1F00) : null)),
+                  ),
+                );
               },
-              child: SizedBox(
-                width: 280,
-                height: 280,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    SizedBox(
-                      width: 280,
-                      height: 280,
-                      child: CircularProgressIndicator(value: progress, strokeWidth: 10, color: Brand.gold, backgroundColor: Brand.gold.withAlpha(40)),
+            ),
+          ),
+          const SizedBox(height: 14),
+          // ---- আরবি পাঠ ----
+          if (d.ar.isNotEmpty)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(22),
+                gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF154236), Color(0xFF0A2820)]),
+                border: Border.all(color: Brand.gold.withAlpha(110)),
+              ),
+              child: Column(children: [
+                Text(d.ar, textAlign: TextAlign.center, textDirection: TextDirection.rtl, style: const TextStyle(color: Brand.gold, fontSize: 30, height: 1.7, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 2),
+                Text(d.meaning, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFDCE8E3), fontSize: 12.5, height: 1.4)),
+              ]),
+            )
+          else
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), border: Border.all(color: Brand.gold.withAlpha(110))),
+              child: Text(d.meaning, textAlign: TextAlign.center, style: TextStyle(color: context.softText)),
+            ),
+          const SizedBox(height: 20),
+          // ---- প্রধান বোতাম ----
+          Center(
+            child: GestureDetector(
+              onTap: () => _tap(s, d),
+              child: AnimatedBuilder(
+                animation: _pulse,
+                builder: (_, __) {
+                  final k = 1 - (Curves.easeOut.transform(_pulse.value < .5 ? _pulse.value * 2 : (1 - _pulse.value) * 2) * .045);
+                  return Transform.scale(
+                    scale: k,
+                    child: SizedBox(
+                      width: size,
+                      height: size,
+                      child: Stack(alignment: Alignment.center, children: [
+                        // বাইরের উজ্জ্বল আভা
+                        Container(
+                          width: size - 6,
+                          height: size - 6,
+                          decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: Brand.gold.withAlpha(70), blurRadius: 34, spreadRadius: 2)]),
+                        ),
+                        // টিক-চিহ্নসহ প্রগ্রেস রিং
+                        SizedBox(width: size, height: size, child: CustomPaint(painter: _RingPainter(progress, target))),
+                        // ভেতরের গোল (গ্লাসি গ্রেডিয়েন্ট)
+                        Container(
+                          width: inner,
+                          height: inner,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: const RadialGradient(center: Alignment(-.35, -.4), radius: 1.0, colors: [Color(0xFF2E8B72), Color(0xFF145040), Color(0xFF06241B)], stops: [0, .55, 1]),
+                            border: Border.all(color: Brand.gold.withAlpha(170), width: 1.6),
+                            boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 18, offset: Offset(0, 10))],
+                          ),
+                          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            Text(bn(count), style: TextStyle(color: Colors.white, fontSize: size * .25, fontWeight: FontWeight.w900, height: 1, shadows: const [Shadow(color: Color(0x88000000), blurRadius: 10)])),
+                            const SizedBox(height: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                              decoration: BoxDecoration(color: Colors.black.withAlpha(60), borderRadius: BorderRadius.circular(14), border: Border.all(color: Brand.gold.withAlpha(90))),
+                              child: Text('লক্ষ্য ${bn(target)}  •  ${bn(inRound)}/${bn(target)}', style: const TextStyle(color: Brand.gold, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                            ),
+                            const SizedBox(height: 10),
+                            const Icon(Icons.touch_app_rounded, color: Color(0xFFB8CBC3), size: 22),
+                          ]),
+                        ),
+                      ]),
                     ),
-                    Container(
-                      width: 240,
-                      height: 240,
-                      decoration: const BoxDecoration(shape: BoxShape.circle, gradient: Brand.heroGradient),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(bn(count), style: const TextStyle(color: Colors.white, fontSize: 64, fontWeight: FontWeight.w800)),
-                          Text('লক্ষ্য ${bn(target)}', style: const TextStyle(color: Colors.white70)),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+                  );
+                },
               ),
             ),
-            const SizedBox(height: 20),
-            Text('সম্পন্ন চক্র: ${bn(rounds)}', style: TextStyle(color: context.softText, fontWeight: FontWeight.w700)),
-            const Spacer(),
-            Text('গোল বোতামে চাপ দিয়ে গণনা করুন', style: TextStyle(color: context.softText)),
-          ],
-        ),
+          ),
+          const SizedBox(height: 8),
+          Center(child: Text('গোল বোতামের যেকোনো জায়গায় চাপ দিন', style: TextStyle(fontSize: 12, color: context.softText))),
+          const SizedBox(height: 18),
+          // ---- লক্ষ্য ----
+          Row(children: [
+            Icon(Icons.flag_rounded, size: 18, color: context.accent),
+            const SizedBox(width: 6),
+            const Text('লক্ষ্য ঠিক করুন', style: TextStyle(fontWeight: FontWeight.w800)),
+          ]),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final t in const [33, 99, 100, 313, 1000])
+              GestureDetector(
+                onTap: () => s.setTasbihTargetOf(d.id, t),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(18),
+                    color: target == t ? Brand.gold : (context.isDark ? Colors.white.withAlpha(14) : Colors.black.withAlpha(10)),
+                    border: Border.all(color: Brand.gold.withAlpha(target == t ? 255 : 90)),
+                  ),
+                  child: Text(bn(t), style: TextStyle(fontWeight: FontWeight.w800, color: target == t ? const Color(0xFF2A1F00) : null)),
+                ),
+              ),
+            GestureDetector(
+              onTap: () => _customTarget(s, d),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  color: ![33, 99, 100, 313, 1000].contains(target) ? Brand.gold : null,
+                  border: Border.all(color: Brand.gold.withAlpha(150)),
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.edit_rounded, size: 15, color: ![33, 99, 100, 313, 1000].contains(target) ? const Color(0xFF2A1F00) : context.accent),
+                  const SizedBox(width: 5),
+                  Text(![33, 99, 100, 313, 1000].contains(target) ? bn(target) : 'নিজের মতো', style: TextStyle(fontWeight: FontWeight.w800, color: ![33, 99, 100, 313, 1000].contains(target) ? const Color(0xFF2A1F00) : null)),
+                ]),
+              ),
+            ),
+          ]),
+        ],
       ),
     );
   }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat(this.icon, this.label, this.value);
+  final IconData icon;
+  final String label, value;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          gradient: context.isDark ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF154236), Color(0xFF0A2820)]) : null,
+          color: context.isDark ? null : Colors.white,
+          border: Border.all(color: Brand.gold.withAlpha(context.isDark ? 100 : 70)),
+        ),
+        child: Column(children: [
+          Icon(icon, size: 17, color: Brand.gold),
+          const SizedBox(height: 3),
+          Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+          Text(label, style: TextStyle(fontSize: 11.5, color: context.softText)),
+        ]),
+      );
+}
+
+/// সোনালি প্রগ্রেস রিং; ৩৩/৩৪/১০০ এর মতো ছোট লক্ষ্যে পুঁতির মতো টিক-চিহ্ন দেখায়।
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.progress, this.target);
+  final double progress;
+  final int target;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.width / 2 - 8;
+    final track = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 8
+      ..color = const Color(0x33E6BC5C);
+    canvas.drawCircle(c, r, track);
+    final arc = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 8
+      ..strokeCap = StrokeCap.round
+      ..shader = const SweepGradient(startAngle: -1.5708, endAngle: 4.7124, colors: [Color(0xFFF6DC8E), Color(0xFFE6BC5C), Color(0xFFD9A93F), Color(0xFFF6DC8E)]).createShader(Rect.fromCircle(center: c, radius: r));
+    canvas.drawArc(Rect.fromCircle(center: c, radius: r), -1.5708, 6.2832 * progress, false, arc);
+    if (target > 0 && target <= 100) {
+      final dot = Paint()..color = const Color(0x66FFFFFF);
+      final on = Paint()..color = const Color(0xFFFFFFFF);
+      for (var i = 0; i < target; i++) {
+        final a = -1.5708 + 6.2832 * i / target;
+        final p = c + Offset.fromDirection(a, r - 13);
+        canvas.drawCircle(p, target > 60 ? 1.2 : 1.8, i < (progress * target).round() ? on : dot);
+      }
+    }
+    // শীর্ষবিন্দুতে সোনালি মুকুট-বিন্দু
+    if (progress > 0 && progress < 1) {
+      final a = -1.5708 + 6.2832 * progress;
+      final p = c + Offset.fromDirection(a, r);
+      canvas.drawCircle(p, 7, Paint()..color = const Color(0xFFFFF3C4));
+      canvas.drawCircle(p, 10, Paint()..color = const Color(0x55E6BC5C));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _RingPainter o) => o.progress != progress || o.target != target;
 }

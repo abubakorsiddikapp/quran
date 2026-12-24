@@ -13,6 +13,7 @@ import '../services/quran_service.dart';
 import '../services/remote.dart';
 import '../widgets/common.dart';
 import 'prayer_screen.dart';
+import 'surah_alarm_screen.dart';
 
 Future<void> showFeedbackDialog(BuildContext context) async {
   final c = TextEditingController();
@@ -130,6 +131,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ]),
           ),
           const SectionTitle('কুরআন'),
+          tile(Icons.alarm_add_rounded, 'সুরা অ্যালার্ম', 'নির্দিষ্ট সময়ে পছন্দের সুরা বাজবে', trailing: const Icon(Icons.chevron_right_rounded), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SurahAlarmScreen()))),
           tile(Icons.record_voice_over_rounded, 'ক্বারী পরিবর্তন', reciterName, trailing: const Icon(Icons.chevron_right_rounded), onTap: () {
             showModalBottomSheet(
               context: context,

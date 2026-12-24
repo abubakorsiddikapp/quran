@@ -414,9 +414,29 @@ async function qaPage(root) {
   });
 }
 
+async function mediaPage(root) {
+  root.replaceChildren(h('h2', {}, 'ওয়াজ ও গজল'), h('p', { class: 'desc' }, 'ইউটিউব ভিডিওর লিংক (watch / youtu.be / shorts) যোগ করুন — অ্যাপের "ওয়াজ ও গজল" সেকশনে অ্যাপের ভেতরেই চলবে। শুধু সেই ভিডিও যোগ করুন যেটা শেয়ার/এমবেড করার অনুমতি আছে (ইউটিউবে "Allow embedding" চালু)। যাচাই করে "চালু" টিক দিন।'));
+  const box = h('div');
+  root.append(box);
+  await collectionPage(box, {
+    col: 'media', title: '',
+    sort: (a, b) => (a.order ?? 0) - (b.order ?? 0),
+    newDefaults: { active: true, order: 0, category: 'ওয়াজ' },
+    columns: [{ key: 'order', label: 'ক্রম' }, { key: 'title', label: 'শিরোনাম' }, { key: 'category', label: 'বিভাগ' }, { key: 'speaker', label: 'বক্তা/শিল্পী' }, { key: 'active', label: 'চালু', render: (x) => (x.active === false ? 'খসড়া' : 'চালু') }],
+    fields: [
+      { key: 'title', label: 'শিরোনাম', required: true },
+      { key: 'url', label: 'ইউটিউব লিংক', required: true },
+      { key: 'category', label: 'বিভাগ', type: 'select', options: ['ওয়াজ', 'গজল', 'তিলাওয়াত', 'অন্যান্য'], default: 'ওয়াজ' },
+      { key: 'speaker', label: 'বক্তা / শিল্পীর নাম' },
+      { key: 'order', label: 'ক্রম', type: 'number' },
+      { key: 'active', label: 'চালু (অ্যাপে দেখাবে)', type: 'checkbox', default: true },
+    ],
+  });
+}
+
 // ---------- পেজ: নোটিফিকেশন ----------
 async function noticesPage(root) {
-  root.replaceChildren(h('h2', {}, 'নোটিশ ও নোটিফিকেশন'), h('p', { class: 'desc' }, 'নোটিশ অ্যাপের 🔔 তালিকায় যাবে। "পুশ" টিক দিলে সবার ফোনে নোটিফিকেশনও যাবে (Cloud Function সেটআপ থাকলে)।'));
+  root.replaceChildren(h('h2', {}, 'নোটিশ ও নোটিফিকেশন'), h('p', { class: 'desc' }, 'নোটিশ অ্যাপের 🔔 তালিকায় যাবে। "পুশ" টিক দিলে সবার ফোনে নোটিফিকেশনও যাবে — প্রকাশের পর সাধারণত ৫–১৫ মিনিটের মধ্যে (GitHub স্বয়ংক্রিয়ভাবে পাঠায়)। তালিকায় "পুশ গেছে" দেখালে পাঠানো হয়ে গেছে।'));
   const form = h('div', { class: 'card' });
   const t = h('input', { class: 'in', type: 'text', placeholder: 'শিরোনাম' });
   const b = h('textarea', { class: 'in', rows: 4, placeholder: 'বিস্তারিত' });
@@ -489,7 +509,7 @@ const controlPage = (root) => configPage(root, {
         { value: 'namaz_shikkha', label: 'নামাজ শিক্ষা' }, { value: 'library', label: 'ইসলামিক বই' }, { value: 'ayatul_kursi', label: 'আয়াতুল কুরসি' }, { value: 'words', label: 'কুরআনের অনুবাদ শিখি' },
         { value: 'tasbih', label: 'তাসবীহ' }, { value: 'tracker', label: 'নামাজ ট্র্যাকার' }, { value: 'topics', label: 'বিষয়ভিত্তিক আয়াত' }, { value: 'hifz', label: 'হিফজ মোড' },
         { value: 'bookmarks', label: 'সংরক্ষিত আয়াত' }, { value: 'mirath', label: 'মীরাস ক্যালকুলেটর' }, { value: 'qibla', label: 'কিবলা' }, { value: 'prayer_times', label: 'নামাজের সময়' },
-        { value: 'calendar', label: 'ক্যালেন্ডার' }, { value: 'zakat', label: 'যাকাত হিসাব' }] }] },
+        { value: 'calendar', label: 'ক্যালেন্ডার' }, { value: 'zakat', label: 'যাকাত হিসাব' }, { value: 'hajj', label: 'হজ্ব ট্র্যাকার' }, { value: 'waaz', label: 'ওয়াজ ও গজল' }, { value: 'surah_alarm', label: 'সুরা অ্যালার্ম' }] }] },
     { title: 'নামাজ শিক্ষা', note: 'অ্যাপের "নামাজ শিক্ষা" পেজের পাঠ। শিরোনাম ও লেখা নিজে যাচাই করে দিন। কোনো পাঠ না থাকলে অ্যাপে "শীঘ্রই আসছে" দেখাবে।', fields: [
       { path: 'namazShikkha', label: 'পাঠসমূহ', type: 'lessons' }] },
     { title: 'হাদিস গ্রন্থ', note: 'প্রতিটি বইয়ের পাশের বাটনে চাপলে বইটি অ্যাপ থেকে লুকাবে বা আবার দেখাবে — তারপর নিচের সংরক্ষণ বাটন চাপুন। নতুন বই যোগ করতে হলে কোডে বইয়ের তথ্য (id, name, ben, ara, sections) যোগ করতে হয়; তার আগে লাইসেন্স ও অনুবাদ যাচাই করুন।', fields: [
@@ -529,7 +549,7 @@ const adminsPage = async (root) => {
 
 // ---------- রাউটার ----------
 const PAGES = [
-  ['dashboard', 'ড্যাশবোর্ড', dashboard], ['features', 'ফিচার', featuresPage], ['content', 'কনটেন্ট', contentPage], ['qa', 'প্রশ্নোত্তর', qaPage], ['books', 'ইসলামিক বই', booksPage], ['notices', 'নোটিশ/পুশ', noticesPage],
+  ['dashboard', 'ড্যাশবোর্ড', dashboard], ['features', 'ফিচার', featuresPage], ['content', 'কনটেন্ট', contentPage], ['qa', 'প্রশ্নোত্তর', qaPage], ['books', 'ইসলামিক বই', booksPage], ['media', 'ওয়াজ ও গজল', mediaPage], ['notices', 'নোটিশ/পুশ', noticesPage],
   ['ads', 'অ্যাড', adsPage], ['control', 'অ্যাপ কন্ট্রোল', controlPage], ['feedback', 'মতামত', feedbackPage], ['admins', 'এডমিন', adminsPage],
 ];
 let mainEl;

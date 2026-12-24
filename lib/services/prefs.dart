@@ -210,6 +210,44 @@ class AppSettings extends ChangeNotifier {
     _done();
   }
 
+  // তাসবীহ: নির্বাচিত যিকির, প্রতিটির আলাদা গণনা, আজকের ও মোট গণনা, কম্পন
+  String get tasbihDhikr => _p.getString('tasbihDhikr') ?? 'subhanallah';
+  set tasbihDhikr(String v) {
+    _p.setString('tasbihDhikr', v);
+    _done();
+  }
+
+  bool get tasbihVibrate => _p.getBool('tasbihVib') ?? true;
+  set tasbihVibrate(bool v) {
+    _p.setBool('tasbihVib', v);
+    _done();
+  }
+
+  int get tasbihTotal => _p.getInt('tasbihTotal') ?? 0;
+  int get tasbihToday => _p.getString('tasbihDay') == _dayKey(DateTime.now()) ? (_p.getInt('tasbihTodayN') ?? 0) : 0;
+
+  /// প্রতি চাপে একবার ডাকুন: আজকের ও মোট গণনা বাড়ায়
+  void tasbihTick() {
+    final k = _dayKey(DateTime.now());
+    final cur = tasbihToday;
+    _p.setString('tasbihDay', k);
+    _p.setInt('tasbihTodayN', cur + 1);
+    _p.setInt('tasbihTotal', tasbihTotal + 1);
+  }
+
+  /// প্রতিটি যিকিরের নিজস্ব গণনা ও লক্ষ্য (যিকির বদলালে আগেরটার গণনা হারায় না)
+  int tasbihCountOf(String id) => _p.getInt('tc_$id') ?? 0;
+  void setTasbihCountOf(String id, int v) {
+    _p.setInt('tc_$id', v);
+    _done();
+  }
+
+  int tasbihTargetOf(String id, int def) => _p.getInt('tt_$id') ?? def;
+  void setTasbihTargetOf(String id, int v) {
+    _p.setInt('tt_$id', v);
+    _done();
+  }
+
   // ---- নোটিশ ----
   int get lastSeenNotice => _p.getInt('seenNotice') ?? 0;
   set lastSeenNotice(int v) {

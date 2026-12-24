@@ -12,6 +12,9 @@ import 'prayer_tracker_screen.dart';
 import 'reader_screen.dart';
 import 'tasbih_screen.dart';
 import 'topics_screen.dart';
+import 'hajj_screen.dart';
+import 'waaz_screen.dart';
+import 'surah_alarm_screen.dart';
 import 'hifz_screen.dart';
 import 'bookmarks_screen.dart';
 import 'mirath_screen.dart';
@@ -57,6 +60,9 @@ final List<_Sc> _catalog = [
   _Sc('prayer_times', 'নামাজের সময়', 'দৈনিক ও মাসিক', Icons.access_time_rounded, (c, h) => _feat(c, h, 'prayer_times')),
   _Sc('calendar', 'ক্যালেন্ডার', 'হিজরি ও বাংলা', Icons.calendar_month_rounded, (c, h) => _feat(c, h, 'calendar')),
   _Sc('zakat', 'যাকাত হিসাব', 'হিসাব করুন', Icons.calculate_rounded, (c, h) => _feat(c, h, 'zakat')),
+  _Sc('hajj', 'হজ্ব ট্র্যাকার', 'ধাপে ধাপে হজ্ব', Icons.mosque_rounded, (c, h) => _go(c, const HajjScreen())),
+  _Sc('waaz', 'ওয়াজ ও গজল', 'ভিডিও দেখুন-শুনুন', Icons.ondemand_video_rounded, (c, h) => _go(c, const WaazScreen())),
+  _Sc('surah_alarm', 'সুরা অ্যালার্ম', 'সময়মতো তিলাওয়াত', Icons.alarm_add_rounded, (c, h) => _go(c, const SurahAlarmScreen())),
 ];
 
 /// ঘুরে-চলা কার্ডের তালিকা: এডমিনের নির্বাচিত আইডি (ক্রম ধরে) + এডমিনের নিজের বানানো "হোমে দেখান" ফিচার।

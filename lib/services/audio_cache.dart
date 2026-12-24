@@ -22,6 +22,9 @@ class AudioCache extends ChangeNotifier {
 
   String _name(String url) => Uri.parse(url).path.replaceAll(RegExp(r'[^A-Za-z0-9.]+'), '_');
 
+  /// এই লিংকের অডিও ফোনে যে পাথে জমা হয় (ফাইল আছে কিনা না দেখেই)
+  Future<String> pathFor(String url) async => '${(await _root()).path}/${_name(url)}';
+
   Future<File?> cached(String url) async {
     try {
       final f = File('${(await _root()).path}/${_name(url)}');

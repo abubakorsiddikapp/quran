@@ -7,6 +7,7 @@ import '../services/prefs.dart';
 import '../services/quran_service.dart';
 import '../widgets/common.dart';
 import 'reader_screen.dart';
+import 'surah_alarm_screen.dart';
 
 class QuranListScreen extends StatefulWidget {
   const QuranListScreen({super.key});
@@ -55,6 +56,13 @@ class _QuranListScreenState extends State<QuranListScreen> with SingleTickerProv
               if (!_searching) _q = '';
             }),
             icon: Icon(_searching ? Icons.close_rounded : Icons.search_rounded),
+          ),
+          IconButton(
+            tooltip: 'সুরা অ্যালার্ম',
+            iconSize: 22,
+            visualDensity: VisualDensity.compact,
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SurahAlarmScreen())),
+            icon: const Icon(Icons.alarm_add_rounded, color: Brand.gold),
           ),
           PopupMenuButton<String>(
             tooltip: 'ফিল্টার',

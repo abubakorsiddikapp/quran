@@ -73,6 +73,7 @@ class RemoteHub extends ChangeNotifier {
   List<Map<String, dynamic>> islamicDays = [];
   List<Map<String, dynamic>> qa = [];
   List<Map<String, dynamic>> books = [];
+  List<Map<String, dynamic>> media = [];
 
   static Map<String, dynamic> _copy(Map m) =>
       m.map<String, dynamic>((k, v) => MapEntry(k as String, v is Map ? _copy(v) : v));
@@ -135,6 +136,15 @@ class RemoteHub extends ChangeNotifier {
 
     db.collection('books').snapshots().listen((s) {
       books = s.docs
+          .where((d) => d.data()['active'] != false)
+          .map((d) => {...d.data(), 'id': d.id})
+          .toList()
+        ..sort((a, b) => ((a['order'] ?? 0) as num).compareTo((b['order'] ?? 0) as num));
+      notifyListeners();
+    }, onError: (_) {});
+
+    db.collection('media').snapshots().listen((s) {
+      media = s.docs
           .where((d) => d.data()['active'] != false)
           .map((d) => {...d.data(), 'id': d.id})
           .toList()

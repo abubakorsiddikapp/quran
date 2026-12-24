@@ -18,6 +18,7 @@ import '../services/remote.dart';
 import '../widgets/ayah_image.dart';
 import '../widgets/common.dart';
 import '../widgets/mini_player.dart';
+import 'surah_alarm_screen.dart';
 
 class ReaderScreen extends StatefulWidget {
   const ReaderScreen({super.key, required this.surah, this.ayah});
@@ -243,6 +244,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
           IconButton(tooltip: 'লেখা ছোট', onPressed: () => s.arabicSize = s.arabicSize - 2, icon: const Icon(Icons.text_decrease_rounded)),
           IconButton(tooltip: 'লেখা বড়', onPressed: () => s.arabicSize = s.arabicSize + 2, icon: const Icon(Icons.text_increase_rounded)),
           IconButton(tooltip: 'ক্বারী', onPressed: _pickReciter, icon: const Icon(Icons.headphones_rounded)),
+          IconButton(
+            tooltip: 'এই সুরার অ্যালার্ম',
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SurahAlarmScreen(initialSurah: widget.surah))),
+            icon: const Icon(Icons.alarm_add_rounded, color: Brand.gold),
+          ),
         ],
       ),
       bottomNavigationBar: const MiniPlayer(openOnTap: false),

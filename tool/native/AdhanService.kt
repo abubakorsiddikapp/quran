@@ -37,6 +37,7 @@ class AdhanService : Service() {
         val title = intent?.getStringExtra("title") ?: "নামাজের সময় হয়েছে"
         val body = intent?.getStringExtra("body") ?: ""
         val raw = intent?.getStringExtra("raw") ?: "adhan"
+        val playlist = intent?.getStringExtra("playlist")
         try {
             val n = buildNotification(title, body)
             if (Build.VERSION.SDK_INT >= 29) {
@@ -48,7 +49,7 @@ class AdhanService : Service() {
             // ফোরগ্রাউন্ড শুরু না হলেও অডিও চালানোর চেষ্টা করা হবে
             err("fg: " + e.toString())
         }
-        play(raw)
+        if (playlist != null) startList(playlist) else play(raw)
         return START_NOT_STICKY
     }
 
@@ -85,6 +86,69 @@ class AdhanService : Service() {
         }
     }
 
+    // ---- সুরা অ্যালার্ম: আয়াতের অডিও পরপর বাজায় (ফোনে থাকা ফাইল আগে, নইলে ইন্টারনেট) ----
+    private var list: List<Pair<String, String>> = emptyList()
+    private var pos = 0
+    private var failed = 0
+
+    private fun startList(json: String) {
+        try {
+            val arr = org.json.JSONArray(json)
+            val l = ArrayList<Pair<String, String>>()
+            for (k in 0 until arr.length()) {
+                val o = arr.getJSONObject(k)
+                l.add(Pair(o.optString("u"), o.optString("f")))
+            }
+            list = l
+            pos = 0
+            failed = 0
+            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+            try { if (wake?.isHeld == true) wake?.release() } catch (_: Exception) {}
+            wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "noor:surah").apply { acquire(90 * 60 * 1000L) }
+            playNextInList()
+        } catch (e: Exception) {
+            err("list: " + e.toString())
+            stopAll()
+        }
+    }
+
+    private fun playNextInList() {
+        if (pos >= list.size) {
+            stopAll()
+            return
+        }
+        val (u, f) = list[pos]
+        pos++
+        try {
+            player?.release()
+            player = null
+            val mp = MediaPlayer()
+            mp.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build()
+            )
+            val file = if (f.isNotEmpty()) java.io.File(f) else null
+            if (file != null && file.exists() && file.length() > 0) mp.setDataSource(file.absolutePath) else mp.setDataSource(u)
+            mp.setWakeMode(applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
+            mp.setOnPreparedListener { it.start() }
+            mp.setOnCompletionListener { playNextInList() }
+            mp.setOnErrorListener { _, w, x ->
+                failed++
+                err("surah item error $w/$x")
+                if (failed > 6 && failed >= pos) stopAll() else playNextInList()
+                true
+            }
+            player = mp
+            mp.prepareAsync()
+        } catch (e: Exception) {
+            failed++
+            err("surah play: " + e.toString())
+            if (failed > 6) stopAll() else playNextInList()
+        }
+    }
+
     private fun err(m: String) {
         try {
             getSharedPreferences("noor_adhan", Context.MODE_PRIVATE).edit().putString("err", m).apply()
@@ -111,7 +175,7 @@ class AdhanService : Service() {
             .setContentText(body)
             .setOngoing(true)
             .setCategory(Notification.CATEGORY_ALARM)
-            .addAction(android.R.drawable.ic_media_pause, "আজান বন্ধ করুন", stopPi)
+            .addAction(android.R.drawable.ic_media_pause, "বন্ধ করুন", stopPi)
         if (openPi != null) b.setContentIntent(openPi)
         return b.build()
     }

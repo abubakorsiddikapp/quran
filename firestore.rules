@@ -22,6 +22,7 @@ service cloud.firestore {
     match /notices/{doc}       { allow read: if true; allow write: if isAdmin(); }
     match /qa/{doc}            { allow read: if true; allow write: if isAdmin(); }
     match /books/{doc}         { allow read: if true; allow write: if isAdmin(); }
+    match /media/{doc}         { allow read: if true; allow write: if isAdmin(); }
 
     // ইউজার গণনা: প্রত্যেকে শুধু নিজের ডকুমেন্ট লিখতে পারে
     match /users/{uid} {

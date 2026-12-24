@@ -64,6 +64,32 @@ object AdhanScheduler {
                     m["err"] = sp.getString("err", "") ?: ""
                     result.success(m)
                 }
+                "surahSet" -> {
+                    val m = call.arguments as Map<*, *>
+                    val o = JSONObject()
+                    o.put("id", (m["id"] as Number).toInt())
+                    o.put("hour", (m["hour"] as Number).toInt())
+                    o.put("minute", (m["minute"] as Number).toInt())
+                    o.put("repeat", m["repeat"] as? Boolean ?: true)
+                    o.put("enabled", m["enabled"] as? Boolean ?: true)
+                    o.put("title", m["title"] as? String ?: "সুরা তিলাওয়াত")
+                    o.put("body", m["body"] as? String ?: "")
+                    val items = JSONArray()
+                    for (e0 in (m["items"] as? List<*> ?: emptyList<Any>())) {
+                        val e = e0 as Map<*, *>
+                        val x = JSONObject()
+                        x.put("u", e["u"] as? String ?: "")
+                        x.put("f", e["f"] as? String ?: "")
+                        items.put(x)
+                    }
+                    o.put("items", items)
+                    SurahAlarm.set(ctx, o)
+                    result.success(SurahAlarm.nextTrigger(o.getInt("hour"), o.getInt("minute")))
+                }
+                "surahRemove" -> {
+                    SurahAlarm.remove(ctx, (call.argument<Int>("id") ?: -1))
+                    result.success(true)
+                }
                 "stop" -> {
                     val i = Intent(ctx, AdhanService::class.java).setAction(AdhanService.ACTION_STOP)
                     ctx.startService(i)
@@ -122,6 +148,7 @@ class AdhanBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         try {
             AdhanScheduler.rescheduleFromPrefs(context)
+            SurahAlarm.rescheduleAll(context)
         } catch (_: Exception) {
         }
     }

@@ -16,6 +16,9 @@ import 'mirath_screen.dart';
 import 'namaz_shikkha_screen.dart';
 import 'prayer_tracker_screen.dart';
 import 'topics_screen.dart';
+import 'hajj_screen.dart';
+import 'waaz_screen.dart';
+import 'surah_alarm_screen.dart';
 import 'words_screen.dart';
 
 class MoreScreen extends StatefulWidget {
@@ -85,6 +88,7 @@ class _MoreScreenState extends State<MoreScreen> {
         _Item('hifz', 'হিফজ মোড', 'মুখস্থ ও রিভিশন', Icons.auto_stories_rounded, 'কুরআন', (c) => _go(c, const HifzScreen())),
         _Item('khatm', 'খতম পরিকল্পনা', 'দিনের ভাগ', Icons.event_available_rounded, 'কুরআন', (c) => _go(c, const KhatmScreen())),
         _Item('words', 'কুরআনের অনুবাদ শিখি', 'বেশি আসা ৩০০ শব্দ', Icons.translate_rounded, 'কুরআন', (c) => _go(c, const WordsScreen())),
+        _Item('surah_alarm', 'সুরা অ্যালার্ম', 'সময়মতো তিলাওয়াত বাজবে', Icons.alarm_add_rounded, 'কুরআন', (c) => _go(c, const SurahAlarmScreen())),
         _Item('bookmarks', 'সংরক্ষিত আয়াত', 'বুকমার্ক', Icons.bookmarks_rounded, 'কুরআন', (c) => _go(c, const BookmarksScreen())),
         _Item('namaz_shikkha', 'নামাজ শিক্ষা', 'নামাজ শেখার পাঠ', Icons.school_rounded, 'নামাজ ও পবিত্রতা', (c) => _go(c, const NamazShikkhaScreen())),
         _Item('tracker', 'নামাজ ট্র্যাকার', 'ওয়াক্তের হিসাব', Icons.checklist_rounded, 'নামাজ ও পবিত্রতা', (c) => _go(c, const PrayerTrackerScreen())),
@@ -96,8 +100,10 @@ class _MoreScreenState extends State<MoreScreen> {
           if (!ok) await launchUrl(Uri.parse('https://www.google.com/maps/search/mosque'), mode: LaunchMode.externalApplication);
         }),
         _Item('hadith', 'হাদিস গ্রন্থ', 'বুখারী, মুসলিম ও আরও', Icons.menu_book_rounded, 'হাদিস ও ইসলামিক জ্ঞান', (c) => appTab.value = 2),
+        _Item('waaz', 'ওয়াজ ও গজল', 'ভিডিও দেখুন-শুনুন', Icons.ondemand_video_rounded, 'হাদিস ও ইসলামিক জ্ঞান', (c) => _go(c, const WaazScreen())),
         _Item('library', 'ইসলামিক বই', 'বইয়ের সংগ্রহ', Icons.local_library_rounded, 'হাদিস ও ইসলামিক জ্ঞান', (c) => _go(c, const LibraryScreen())),
         _Item('qa', 'প্রশ্নোত্তর', 'জানুন ও জিজ্ঞাসা করুন', Icons.forum_rounded, 'হাদিস ও ইসলামিক জ্ঞান', (c) => appTab.value = 3),
+        _Item('hajj', 'হজ্ব ট্র্যাকার', 'ধাপে ধাপে হজ্ব ও ওমরাহ', Icons.mosque_rounded, 'বিশেষ দিন', (c) => _go(c, const HajjScreen())),
         _Item('mirath', 'মীরাস ক্যালকুলেটর', 'উত্তরাধিকার হিসাব', Icons.balance_rounded, 'হিসাব-নিকাশ', (c) => _go(c, const MirathScreen())),
       ];
 
