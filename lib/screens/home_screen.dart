@@ -689,49 +689,52 @@ class _TwoCards extends StatelessWidget {
   const _TwoCards();
   @override
   Widget build(BuildContext context) => Row(children: [
-        Expanded(child: _RowCard(gold: true, title: 'কুরআন', sub: 'বাংলা অর্থসহ', icon: Icons.menu_book_rounded, onTap: () => appTab.value = 1)),
+        Expanded(child: _RowCard(title: 'কুরআন', sub: 'বাংলা অর্থসহ', icon: Icons.menu_book_rounded, onTap: () => appTab.value = 1)),
         const SizedBox(width: 10),
-        Expanded(child: _RowCard(gold: false, title: 'তাসবীহ', sub: 'ডিজিটাল কাউন্টার', icon: Icons.touch_app_rounded, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TasbihScreen())))),
+        Expanded(child: _RowCard(title: 'তাসবীহ', sub: 'ডিজিটাল কাউন্টার', icon: Icons.touch_app_rounded, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TasbihScreen())))),
       ]);
 }
 
 class _RowCard extends StatelessWidget {
-  const _RowCard({required this.gold, required this.title, required this.sub, required this.icon, required this.onTap});
-  final bool gold;
+  const _RowCard({required this.title, required this.sub, required this.icon, required this.onTap});
   final String title, sub;
   final IconData icon;
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) {
-    final fg = gold ? Brand.night : Colors.white;
+    final dark = context.isDark;
     return InkWell(
       borderRadius: BorderRadius.circular(24),
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
         decoration: BoxDecoration(
-          gradient: gold
-              ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF0CF7A), Color(0xFFD4A94C), Color(0xFFB8862F)])
-              : const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1E8A70), Color(0xFF0E4A3C), Color(0xFF07281F)]),
+          gradient: dark ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x38FFFFFF), Color(0x12FFFFFF)]) : null,
+          color: dark ? null : Colors.white,
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: gold ? Colors.white.withAlpha(90) : Brand.gold.withAlpha(110), width: 1),
-          boxShadow: [BoxShadow(color: (gold ? Brand.gold : Colors.black).withAlpha(gold ? 70 : 90), blurRadius: 16, offset: const Offset(0, 6))],
+          border: Border.all(color: Brand.gold.withAlpha(dark ? 100 : 110), width: 1),
+          boxShadow: [BoxShadow(color: Colors.black.withOpacity(dark ? 0.35 : 0.08), blurRadius: 12, offset: const Offset(0, 5))],
         ),
         child: Row(children: [
           Container(
             width: 46,
             height: 46,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: gold ? Colors.black.withAlpha(28) : Colors.black.withAlpha(70), border: Border.all(color: gold ? Colors.black.withAlpha(40) : Brand.gold.withAlpha(150))),
-            child: Icon(icon, size: 26, color: gold ? Brand.night : Brand.gold),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.black.withAlpha(dark ? 95 : 18),
+              border: Border.all(color: Brand.gold.withAlpha(190), width: 1.3),
+              boxShadow: [BoxShadow(color: Brand.gold.withAlpha(70), blurRadius: 12)],
+            ),
+            child: Icon(icon, size: 26, color: dark ? Brand.gold : Brand.emerald),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, height: 1.2, color: fg)),
-              Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: fg.withAlpha(gold ? 190 : 200))),
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17, height: 1.2)),
+              Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: context.softText)),
             ]),
           ),
-          Icon(Icons.arrow_forward_ios_rounded, size: 14, color: fg.withAlpha(170)),
+          Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Brand.gold.withAlpha(200)),
         ]),
       ),
     );
