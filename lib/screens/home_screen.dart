@@ -170,13 +170,13 @@ class _Header extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
+          const _GoalButton(),
+          const SizedBox(width: 8),
           round(Icons.settings_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())), tip: 'সেটিংস'),
           const SizedBox(width: 8),
           round(Icons.notifications_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NoticesScreen())), badge: unread, tip: 'নোটিশ'),
         ],
       ),
-        const SizedBox(height: 8),
-        const _GoalStrip(),
       ],
     );
   }
@@ -558,7 +558,15 @@ void _showGoalSheet(BuildContext context, AppSettings s) {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         const Padding(
           padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
-          child: Text('প্রতিদিনের লক্ষ্য (আয়াত)', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+          child: Text('আজকের তিলাওয়াত — প্রতিদিনের লক্ষ্য', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+          child: Row(children: [
+            const Icon(Icons.local_fire_department_rounded, color: Brand.gold, size: 18),
+            const SizedBox(width: 4),
+            Text('টানা ${bn(s.streak)} দিন • আজ ${bn(s.todayAyahs)}/${bn(s.dailyGoal)} আয়াত', style: TextStyle(fontSize: 13, color: ctx.softText)),
+          ]),
         ),
         for (final g in const [5, 10, 20, 50, 100])
           ListTile(
@@ -574,9 +582,9 @@ void _showGoalSheet(BuildContext context, AppSettings s) {
   );
 }
 
-/// হেডারের ভেতরে আজকের তিলাওয়াতের স্লিম স্ট্রিপ (অগ্রগতি + টানা দিন)।
-class _GoalStrip extends StatelessWidget {
-  const _GoalStrip();
+/// হেডারের ওপরের সারিতে আজকের তিলাওয়াতের প্রিমিয়াম বাটন (গোল অগ্রগতি রিং + সংখ্যা)।
+class _GoalButton extends StatelessWidget {
+  const _GoalButton();
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppSettings>();
@@ -584,41 +592,37 @@ class _GoalStrip extends StatelessWidget {
     final done = s.todayAyahs;
     final v = goal <= 0 ? 0.0 : (done / goal).clamp(0.0, 1.0);
     final dark = context.isDark;
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: () => _showGoalSheet(context, s),
-      child: Container(
-        height: 38,
-        padding: const EdgeInsets.fromLTRB(10, 0, 6, 0),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(colors: dark ? const [Color(0x40E6BC5C), Color(0x14E6BC5C)] : const [Color(0x33D4A94C), Color(0x11D4A94C)]),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Brand.gold.withAlpha(95), width: 1),
-        ),
-        child: Row(children: [
-          Icon(v >= 1 ? Icons.check_circle_rounded : Icons.menu_book_rounded, color: Brand.gold, size: 17),
-          const SizedBox(width: 6),
-          Text(v >= 1 ? 'লক্ষ্য পূর্ণ' : 'আজকের তিলাওয়াত', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
-          const SizedBox(width: 10),
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: LinearProgressIndicator(value: v, minHeight: 6, color: Brand.gold, backgroundColor: Colors.white.withAlpha(34)),
+    return Tooltip(
+      message: 'আজকের তিলাওয়াত',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => _showGoalSheet(context, s),
+        child: Container(
+          height: 34,
+          padding: const EdgeInsets.fromLTRB(4, 0, 9, 0),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: dark ? const [Color(0xFF6B5420), Color(0xFF2A2410)] : const [Color(0xFFFFF1CC), Color(0xFFF3DFA2)],
             ),
+            border: Border.all(color: Brand.gold.withAlpha(190), width: 1),
+            boxShadow: [BoxShadow(color: Brand.gold.withAlpha(dark ? 50 : 40), blurRadius: 8)],
           ),
-          const SizedBox(width: 8),
-          Text('${bn(done)}/${bn(goal)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-            decoration: BoxDecoration(color: Brand.gold.withAlpha(50), borderRadius: BorderRadius.circular(12)),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.local_fire_department_rounded, color: Brand.gold, size: 15),
-              const SizedBox(width: 2),
-              Text(bn(s.streak), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
-            ]),
-          ),
-        ]),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            SizedBox(
+              width: 26,
+              height: 26,
+              child: Stack(alignment: Alignment.center, children: [
+                CircularProgressIndicator(value: v, strokeWidth: 2.6, color: Brand.gold, backgroundColor: (dark ? Colors.white : Colors.black).withAlpha(38)),
+                Icon(v >= 1 ? Icons.check_rounded : Icons.menu_book_rounded, size: 13, color: dark ? Brand.gold : Brand.emerald),
+              ]),
+            ),
+            const SizedBox(width: 5),
+            Text('${bn(done)}/${bn(goal)}', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: dark ? Colors.white : const Color(0xFF4A3708))),
+          ]),
+        ),
       ),
     );
   }
