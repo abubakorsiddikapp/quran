@@ -62,6 +62,11 @@ jobs:
           "$BT/aapt" dump badging "$APK" | grep -E "^package|sdkVersion|targetSdk|native-code|application-label:" || true
           "$BT/apksigner" verify --verbose --print-certs "$APK" | head -12 || true
           unzip -l "$APK" | grep -E "lib/.*/libflutter.so" || true
+          echo "=== MANIFEST ==="
+          "$BT/aapt" dump xmltree "$APK" AndroidManifest.xml | head -400 || true
+          echo "=== PERMISSIONS ==="
+          "$BT/aapt" dump permissions "$APK" || true
+          "$BT/zipalign" -c -P 16 -v 4 "$APK" | tail -5 || true
       - name: APK আপলোড
         uses: actions/upload-artifact@v4
         with:
