@@ -47,7 +47,7 @@ class HomeScreen extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xFF0B3A2F), Color(0xFF071A15), Color(0xFF050C0A)],
+                  colors: [Color(0xFF14604D), Color(0xFF0F2C23), Color(0xFF0B1D17)],
                   stops: [0, 0.45, 1],
                 ),
               )
@@ -401,7 +401,7 @@ class _LastReadCard extends StatelessWidget {
         ),
         Container(
           decoration: BoxDecoration(
-            gradient: dark ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF16302A), Color(0xFF0D1B16)]) : null,
+            gradient: dark ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF26493D), Color(0xFF182F25)]) : null,
             color: dark ? null : Colors.white,
             borderRadius: BorderRadius.circular(22),
             border: Border.all(color: Brand.gold.withOpacity(0.4)),

@@ -14,13 +14,13 @@ class Brand {
   static const emerald = Color(0xFF0B4D3F);
   static const emeraldDeep = Color(0xFF062F27);
   static const emeraldSoft = Color(0xFF1B7A63);
-  static const gold = Color(0xFFD4A94C);
+  static const gold = Color(0xFFE6BC5C);
   static const goldDeep = Color(0xFFB8862B);
   static const goldSoft = Color(0xFFF3E3B8);
   static const ivory = Color(0xFFFBF7EC);
-  static const night = Color(0xFF0A1612);
-  static const nightCard = Color(0xFF16291F);
-  static const hairline = Color(0x40D4A94C); // সোনালি চুল-রেখা
+  static const night = Color(0xFF0F2119);
+  static const nightCard = Color(0xFF1C372B);
+  static const hairline = Color(0x66E6BC5C); // সোনালি চুল-রেখা
 
   static const heroGradient = LinearGradient(
     begin: Alignment.topLeft,
