@@ -1,0 +1,45 @@
+name: Android APK
+
+# main-এ প্রতিটি পুশে নিজে নিজে বিল্ড হয়; চাইলে Actions পেজ থেকে "Run workflow" চেপেও চালানো যায়।
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      APP_ID: com.siddik.quran
+      APP_NAME: "কুরআন - হাদিস"
+      ADMOB_APP_ID: ca-app-pub-3940256099942544~3347511713
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Android প্রজেক্ট তৈরি
+        run: flutter create --platforms=android --org "${APP_ID%.*}" --project-name noor_quran .
+      - name: প্যাচ
+        run: python3 tool/patch_android.py
+      - name: প্যাকেজ নামানো
+        run: flutter pub get
+      - name: অ্যাপ আইকন বানানো
+        run: dart run flutter_launcher_icons
+      - name: APK বিল্ড
+        run: flutter build apk --release
+      - name: APK আপলোড
+        uses: actions/upload-artifact@v4
+        with:
+          name: quran-hadith-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30
