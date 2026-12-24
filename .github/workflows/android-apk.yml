@@ -13,6 +13,9 @@ on:
         description: 'প্যাকেজ নাম (টেস্টে আলাদা নাম দিলে পুরোনো অ্যাপের সঙ্গে সংঘর্ষ হয় না)'
         default: 'com.siddik.quran'
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -73,3 +76,12 @@ jobs:
           name: quran-hadith-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 30
+      - name: সরাসরি ডাউনলোডের APK (Releases পেজে, ZIP ছাড়া)
+        if: ${{ !inputs.app_id || inputs.app_id == 'com.siddik.quran' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk quran-hadith.apk
+          gh release delete latest-apk --yes --cleanup-tag || true
+          gh release create latest-apk quran-hadith.apk --prerelease --target "$GITHUB_SHA" \
+            --title "সর্বশেষ APK" --notes "এটা সর্বশেষ বিল্ড। কমিট: $GITHUB_SHA"
