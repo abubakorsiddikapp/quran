@@ -483,8 +483,8 @@ const controlPage = (root) => configPage(root, {
     { title: 'বাংলা উচ্চারণ', note: 'যাচাই ও লাইসেন্স দেখার পর চালু করুন। URL এ সূরা নম্বরের জায়গায় {n} লিখুন। ডেটা না মিললে অ্যাপে অংশটি দেখাবে না।', fields: [
       { path: 'translit.enabled', label: 'উচ্চারণ চালু', type: 'checkbox', default: false },
       { path: 'translit.urlTemplate', label: 'URL (পুরো কুরআনের ফাইল, অথবা সূরাভিত্তিক হলে {n} = সূরা নম্বর)' }] },
-    { title: 'হোমের ঘুরে-চলা কার্ড', note: 'হোম পেজে কুরআন-তাসবীহের উপরের সারিতে যে কার্ডগুলো নিজে নিজে ঘুরবে। টিক দিলে দেখাবে, টিক তুললে বাদ যাবে। ক্রম নিচের তালিকার ক্রমেই থাকবে। আলাদা নতুন পেজ/লিংক বানিয়ে "ফিচার" পেজে "হোমে দেখান" দিলেও এই সারিতে যোগ হবে।', fields: [
-      { path: 'homeShortcuts', label: 'কার্ডসমূহ', type: 'checks', default: ['hadith', 'names99', 'duas', 'khatm', 'namaz_shikkha', 'library', 'ayatul_kursi', 'words'], options: [
+    { title: 'হোমের শর্টকাট কার্ড', note: 'টিক দেওয়া কার্ডগুলোর প্রথম ৪টি হোমের উপরের সারিতে থাকবে, বাকিগুলো "সর্বশেষ পঠিত"-এর নিচে "প্রয়োজনীয়" অংশে (প্রতি সারিতে ৪টি)। টিক দিলে দেখাবে, টিক তুললে বাদ যাবে। ক্রম নিচের তালিকার ক্রমেই থাকবে। আলাদা নতুন পেজ/লিংক বানিয়ে "ফিচার" পেজে "হোমে দেখান" দিলেও এই সারিতে যোগ হবে।', fields: [
+      { path: 'homeShortcuts', label: 'কার্ডসমূহ', type: 'checks', default: ['hadith', 'names99', 'duas', 'khatm', 'namaz_shikkha', 'library', 'ayatul_kursi', 'words', 'tracker', 'qibla', 'calendar', 'zakat'], options: [
         { value: 'hadith', label: 'হাদিস গ্রন্থ' }, { value: 'names99', label: 'আসমাউল হুসনা' }, { value: 'duas', label: 'দোয়া সমূহ' }, { value: 'khatm', label: 'খতম পরিকল্পনা' },
         { value: 'namaz_shikkha', label: 'নামাজ শিক্ষা' }, { value: 'library', label: 'ইসলামিক বই' }, { value: 'ayatul_kursi', label: 'আয়াতুল কুরসি' }, { value: 'words', label: 'কুরআনের অনুবাদ শিখি' },
         { value: 'tasbih', label: 'তাসবীহ' }, { value: 'tracker', label: 'নামাজ ট্র্যাকার' }, { value: 'topics', label: 'বিষয়ভিত্তিক আয়াত' }, { value: 'hifz', label: 'হিফজ মোড' },

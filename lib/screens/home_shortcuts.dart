@@ -1,6 +1,4 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:provider/provider.dart';
 import '../app.dart';
 import '../core/theme.dart';
@@ -86,90 +84,38 @@ List<_Sc> _shortcuts(RemoteHub hub) {
   return out;
 }
 
-/// নিজে-নিজে ধীরে ডান থেকে বামে ঘুরতে থাকা কার্ডের সারি (শুরু-শেষ বোঝা যায় না)।
-/// আঙুল দিলে থামে, ছাড়লে আবার চলে।
-class HomeShortcuts extends StatefulWidget {
-  const HomeShortcuts({super.key});
-  @override
-  State<HomeShortcuts> createState() => _HomeShortcutsState();
-}
-
-class _HomeShortcutsState extends State<HomeShortcuts> with SingleTickerProviderStateMixin {
-  ScrollController? _ctl;
-  Ticker? _ticker;
-  Duration _last = Duration.zero;
-  bool _touching = false;
-  DateTime _resumeAt = DateTime.fromMillisecondsSinceEpoch(0);
-  int _n = 0;
-  double _step = 0;
+/// হোমের শর্টকাট কার্ড। top=true হলে প্রথম ৪টি (এক সারি), না হলে বাকিগুলো (প্রতি সারিতে ৪টি)।
+class HomeShortcuts extends StatelessWidget {
+  const HomeShortcuts({super.key, required this.top});
+  final bool top;
 
   static const _gap = 8.0;
-  static const _speed = 16.0; // পিক্সেল/সেকেন্ড — ধীর
-
-  @override
-  void initState() {
-    super.initState();
-    _ticker = createTicker(_tick)..start();
-  }
-
-  void _tick(Duration t) {
-    final dt = (t - _last).inMicroseconds / 1e6;
-    _last = t;
-    final c = _ctl;
-    if (c == null || !c.hasClients || _touching || _n < 2) return;
-    if (DateTime.now().isBefore(_resumeAt)) return;
-    c.jumpTo(c.offset + _speed * math.min(dt, 0.05));
-  }
-
-  @override
-  void dispose() {
-    _ticker?.dispose();
-    _ctl?.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
     final hub = context.watch<RemoteHub>();
-    final list = _shortcuts(hub);
+    final all = _shortcuts(hub);
+    final list = top ? all.take(4).toList() : all.skip(4).toList();
     if (list.isEmpty) return const SizedBox.shrink();
-    return LayoutBuilder(builder: (context, box) {
-      final w = (box.maxWidth - _gap * 3) / 4;
-      _step = w + _gap;
-      if (_ctl == null || _n != list.length) {
-        // n-এর গুণিতক অফসেট থেকে শুরু, যাতে পেছনেও অসীম মনে হয়
-        final start = list.length * _step * 5000;
-        _ctl?.dispose();
-        _ctl = ScrollController(initialScrollOffset: start);
-        _n = list.length;
-      }
-      return SizedBox(
-        height: 112,
-        child: Listener(
-          onPointerDown: (_) => _touching = true,
-          onPointerUp: (_) {
-            _touching = false;
-            _resumeAt = DateTime.now().add(const Duration(seconds: 2));
-          },
-          onPointerCancel: (_) {
-            _touching = false;
-            _resumeAt = DateTime.now().add(const Duration(seconds: 2));
-          },
-          child: ListView.builder(
-            controller: _ctl,
-            scrollDirection: Axis.horizontal,
-            itemExtent: _step,
-            itemBuilder: (context, i) {
-              final it = list[i % list.length];
-              return Padding(
-                padding: const EdgeInsets.only(right: _gap),
-                child: _ShortcutTile(it: it, onTap: () => it.open(context, hub)),
-              );
-            },
-          ),
+    final rows = <Widget>[];
+    for (var i = 0; i < list.length; i += 4) {
+      final chunk = list.skip(i).take(4).toList();
+      rows.add(Padding(
+        padding: EdgeInsets.only(top: i == 0 ? 0 : _gap),
+        child: SizedBox(
+          height: 112,
+          child: Row(children: [
+            for (var k = 0; k < 4; k++) ...[
+              if (k > 0) const SizedBox(width: _gap),
+              Expanded(
+                child: k < chunk.length ? _ShortcutTile(it: chunk[k], onTap: () => chunk[k].open(context, hub)) : const SizedBox.shrink(),
+              ),
+            ],
+          ]),
         ),
-      );
-    });
+      ));
+    }
+    return Column(children: rows);
   }
 }
 

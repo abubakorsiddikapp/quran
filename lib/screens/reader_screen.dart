@@ -391,7 +391,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
           Text(meta.ar, style: arabicStyle(34, color: Brand.gold).copyWith(height: 1.4)),
           Text('সূরা ${meta.bn} — ${meta.meaning}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16)),
           const SizedBox(height: 4),
-          Text('${bn(meta.ayahs)} আয়াত • ${meta.meccan ? 'মাক্কী' : 'মাদানী'}', style: const TextStyle(color: Color(0xFFC3D0CA), fontSize: 12)),
+          Text('${bn(meta.ayahs)} আয়াত • ${meta.meccan ? 'মাক্কী' : 'মাদানী'}', style: const TextStyle(color: Color(0xFFDCE8E3), fontSize: 12)),
           if (widget.surah == 1) ...[
             const Divider(color: Colors.white24, height: 24),
             Text('أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ',

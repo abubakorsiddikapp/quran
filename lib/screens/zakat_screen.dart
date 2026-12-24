@@ -79,7 +79,7 @@ class _ZakatScreenState extends State<ZakatScreen> {
                   style: const TextStyle(color: Brand.gold, fontSize: 24, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 6),
-                const Text('(নিট সম্পদের ২.৫%)', style: TextStyle(color: Color(0xFFC3D0CA), fontSize: 12)),
+                const Text('(নিট সম্পদের ২.৫%)', style: TextStyle(color: Color(0xFFDCE8E3), fontSize: 12)),
               ],
             ),
           ),

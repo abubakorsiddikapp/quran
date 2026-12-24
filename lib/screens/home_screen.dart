@@ -47,7 +47,7 @@ class HomeScreen extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xFF14604D), Color(0xFF0F2C23), Color(0xFF0B1D17)],
+                  colors: [Color(0xFF17735C), Color(0xFF0F3E31), Color(0xFF0A271F)],
                   stops: [0, 0.45, 1],
                 ),
               )
@@ -56,7 +56,7 @@ class HomeScreen extends StatelessWidget {
           child: Column(
             children: [
               // হেডার সবসময় উপরে স্থির — স্ক্রল হয় না
-              Padding(padding: const EdgeInsets.fromLTRB(12, 6, 12, 8), child: _Header(hub: hub, s: s)),
+              Padding(padding: const EdgeInsets.fromLTRB(26, 4, 26, 6), child: _Header(hub: hub, s: s)),
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(10, 0, 10, 20),
@@ -68,10 +68,12 @@ class HomeScreen extends StatelessWidget {
                     const PrayerHero(),
                     const SizedBox(height: 12),
                     const _TwoCards(),
-                    const SizedBox(height: 12),
-                    const HomeShortcuts(),
+                    const SizedBox(height: 10),
+                    const HomeShortcuts(top: true),
                     const SizedBox(height: 12),
                     const _LastReadCard(),
+                    const SectionTitle('প্রয়োজনীয়'),
+                    const HomeShortcuts(top: false),
                     const SizedBox(height: 12),
                     const _DailyGoalCard(),
                     const SectionTitle('আজকের আয়াত'),
@@ -113,14 +115,14 @@ class _Header extends StatelessWidget {
                 customBorder: const CircleBorder(),
                 onTap: onTap,
                 child: Container(
-                  width: 42,
-                  height: 42,
+                  width: 34,
+                  height: 34,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: dark ? const [Color(0xFF2A5143), Color(0xFF163026)] : const [Colors.white, Color(0xFFF1EBDA)]),
+                    gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: dark ? const [Color(0xFF2A7A63), Color(0xFF165240)] : const [Colors.white, Color(0xFFF1EBDA)]),
                     border: Border.all(color: Brand.gold.withAlpha(dark ? 150 : 130), width: 1),
                   ),
-                  child: Icon(icon, size: 22, color: dark ? Brand.gold : Brand.emerald),
+                  child: Icon(icon, size: 19, color: dark ? Brand.gold : Brand.emerald),
                 ),
               ),
             ),
@@ -137,17 +139,17 @@ class _Header extends StatelessWidget {
           ],
         );
     return Container(
-      padding: const EdgeInsets.fromLTRB(8, 7, 10, 7),
+      padding: const EdgeInsets.fromLTRB(5, 4, 6, 4),
       decoration: BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: dark ? const [Color(0xCC24463A), Color(0x99142A21)] : const [Colors.white, Color(0xFFF6F0DE)]),
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: Brand.gold.withAlpha(dark ? 110 : 110), width: 1),
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: dark ? const [Color(0xE61F6B56), Color(0xCC12493B)] : const [Colors.white, Color(0xFFF6F0DE)]),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: Brand.gold.withAlpha(110), width: 1),
         boxShadow: [BoxShadow(color: Colors.black.withAlpha(dark ? 90 : 25), blurRadius: 14, offset: const Offset(0, 5))],
       ),
       child: Row(
         children: [
           Builder(builder: (ctx) => round(Icons.menu_rounded, () => Scaffold.of(ctx).openDrawer(), tip: 'মেনু')),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -156,7 +158,7 @@ class _Header extends StatelessWidget {
                 ShaderMask(
                   shaderCallback: (r) => const LinearGradient(colors: [Color(0xFFF6DC8E), Color(0xFFE0AE45)]).createShader(r),
                   blendMode: BlendMode.srcIn,
-                  child: Text(AppInfo.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900, height: 1.15, color: Colors.white)),
+                  child: Text(AppInfo.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 18, fontWeight: FontWeight.w900, height: 1.15, color: Colors.white)),
                 ),
                 const SizedBox(height: 1),
                 Row(children: [
@@ -167,7 +169,7 @@ class _Header extends StatelessWidget {
                       '${prayer.place.split(',').first} • ${hijriString(DateTime.now(), s.hijriOffset)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: context.softText),
+                      style: TextStyle(fontSize: 11.5, color: context.softText),
                     ),
                   ),
                 ]),
@@ -356,7 +358,7 @@ class _MiniTime extends StatelessWidget {
           Flexible(
             child: Text.rich(
               TextSpan(children: [
-                TextSpan(text: '$label  ', style: const TextStyle(color: Color(0xFFC3D0CA), fontSize: 11.5)),
+                TextSpan(text: '$label  ', style: const TextStyle(color: Color(0xFFDCE8E3), fontSize: 11.5)),
                 TextSpan(text: bnTime(time), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
               ]),
               maxLines: 1,
@@ -399,7 +401,7 @@ class _PrayerChip extends StatelessWidget {
                 Icon(
                   done ? Icons.check_circle_rounded : (active ? Icons.schedule_rounded : Icons.radio_button_unchecked_rounded),
                   size: 17,
-                  color: done ? (active ? Brand.night : Brand.gold) : (active ? Brand.night : Color(0xFF9DB0A8)),
+                  color: done ? (active ? Brand.night : Brand.gold) : (active ? Brand.night : Color(0xFFB8CBC3)),
                 ),
               ],
             ),
@@ -432,7 +434,7 @@ class _LastReadCard extends StatelessWidget {
         ),
         Container(
           decoration: BoxDecoration(
-            gradient: dark ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF26493D), Color(0xFF182F25)]) : null,
+            gradient: dark ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1F6B56), Color(0xFF144A3C)]) : null,
             color: dark ? null : Colors.white,
             borderRadius: BorderRadius.circular(22),
             border: Border.all(color: Brand.gold.withOpacity(0.4)),

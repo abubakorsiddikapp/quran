@@ -32,6 +32,7 @@ class NoorApp extends StatelessWidget {
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),
       themeMode: s.themeMode,
+      builder: (context, child) => AppBackdrop(child: child ?? const SizedBox.shrink()),
       home: const Gate(),
     );
   }
@@ -156,7 +157,7 @@ class _PremiumNav extends StatelessWidget {
     final dark = context.isDark;
     return Container(
       decoration: BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: dark ? const [Color(0xFF214236), Color(0xFF122A20)] : const [Colors.white, Color(0xFFF4EEDC)]),
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: dark ? const [Color(0xFF1B7058), Color(0xFF0F4A3B)] : const [Colors.white, Color(0xFFF4EEDC)]),
         boxShadow: [BoxShadow(color: Colors.black.withAlpha(dark ? 120 : 30), blurRadius: 16, offset: const Offset(0, -4))],
       ),
       child: SafeArea(
@@ -194,12 +195,12 @@ class _PremiumNav extends StatelessWidget {
                                   gradient: i == index ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF6DC8E), Color(0xFFD9A63E)]) : null,
                                   boxShadow: i == index ? [BoxShadow(color: Brand.gold.withAlpha(90), blurRadius: 12)] : null,
                                 ),
-                                child: Icon(i == index ? _items[i].$2 : _items[i].$1, size: 23, color: i == index ? Brand.night : (dark ? const Color(0xFFC3D0CA) : Colors.black54)),
+                                child: Icon(i == index ? _items[i].$2 : _items[i].$1, size: 23, color: i == index ? Brand.night : (dark ? const Color(0xFFE3EFEA) : Colors.black54)),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 _items[i].$3,
-                                style: TextStyle(fontSize: 11.5, fontWeight: i == index ? FontWeight.w800 : FontWeight.w600, color: i == index ? (dark ? Brand.gold : Brand.emerald) : (dark ? const Color(0xFFC3D0CA) : Colors.black54)),
+                                style: TextStyle(fontSize: 11.5, fontWeight: i == index ? FontWeight.w800 : FontWeight.w600, color: i == index ? (dark ? Brand.gold : Brand.emerald) : (dark ? const Color(0xFFE3EFEA) : Colors.black54)),
                               ),
                             ],
                           ),
