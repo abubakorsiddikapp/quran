@@ -51,6 +51,13 @@ jobs:
         run: dart run flutter_launcher_icons
       - name: APK বিল্ড
         run: flutter build apk --release
+      - name: APK তথ্য (সমস্যা খুঁজতে)
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          "$BT/aapt" dump badging "$APK" | grep -E "^package|sdkVersion|targetSdk|native-code|application-label:" || true
+          "$BT/apksigner" verify --verbose --print-certs "$APK" | head -12 || true
+          unzip -l "$APK" | grep -E "lib/.*/libflutter.so" || true
       - name: APK আপলোড
         uses: actions/upload-artifact@v4
         with:
