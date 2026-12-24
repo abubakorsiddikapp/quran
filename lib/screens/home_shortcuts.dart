@@ -4,6 +4,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:provider/provider.dart';
 import '../app.dart';
 import '../core/theme.dart';
+import '../models/models.dart';
 import '../services/remote.dart';
 import 'features_screen.dart';
 import 'khatm_screen.dart';
