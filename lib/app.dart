@@ -1,3 +1,4 @@
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -133,8 +134,8 @@ class Shell extends StatelessWidget {
             BannerAdWidget(screen: _adKeys[tab]),
           ],
         ),
-        bottomNavigationBar: DecoratedBox(
-          decoration: BoxDecoration(border: Border(top: BorderSide(color: Brand.gold.withOpacity(0.25), width: 1))),
+        extendBody: false,
+        bottomNavigationBar: _GlassNav(
           child: NavigationBar(
           selectedIndex: tab,
           onDestinationSelected: (i) => appTab.value = i,
@@ -147,6 +148,39 @@ class Shell extends StatelessWidget {
           ],
         )),
       )),
+    );
+  }
+}
+
+
+/// নিচের ভাসমান গ্লাস নেভিগেশন বার (গাঢ় মোডে ঝাপসা কাঁচের মতো)।
+class _GlassNav extends StatelessWidget {
+  const _GlassNav({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    if (!context.isDark) {
+      return DecoratedBox(
+        decoration: const BoxDecoration(border: Border(top: BorderSide(color: Brand.hairline, width: 1))),
+        child: child,
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(32),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x33FFFFFF), Color(0x14FFFFFF)]),
+              borderRadius: BorderRadius.circular(32),
+              border: Border.all(color: Colors.white.withAlpha(56)),
+            ),
+            child: child,
+          ),
+        ),
+      ),
     );
   }
 }

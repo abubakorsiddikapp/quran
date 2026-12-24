@@ -187,11 +187,11 @@ class _ShortcutTile extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
         decoration: BoxDecoration(
           gradient: dark
-              ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x3322594A), Color(0x1A0D1B16)])
+              ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x2EFFFFFF), Color(0x0FFFFFFF)])
               : null,
           color: dark ? null : Colors.white,
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: Brand.gold.withOpacity(dark ? 0.35 : 0.4)),
+          border: Border.all(color: dark ? Colors.white.withAlpha(52) : Brand.gold.withOpacity(0.4)),
           boxShadow: [BoxShadow(color: Colors.black.withOpacity(dark ? 0.35 : 0.08), blurRadius: 10, offset: const Offset(0, 4))],
         ),
         child: Column(

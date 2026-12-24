@@ -67,7 +67,7 @@ ThemeData buildTheme(Brightness b) {
       height: 70,
       elevation: 0,
       surfaceTintColor: Colors.transparent,
-      backgroundColor: dark ? const Color(0xB30A1713) : Colors.white,
+      backgroundColor: dark ? Colors.transparent : Colors.white,
       indicatorColor: dark ? Brand.gold.withAlpha(70) : Brand.emerald.withAlpha(34),
       indicatorShape: const StadiumBorder(),
       labelTextStyle: WidgetStatePropertyAll(

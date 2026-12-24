@@ -1,3 +1,4 @@
+import 'dart:ui' show ImageFilter;
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -210,14 +211,27 @@ class _PrayerHeroState extends State<PrayerHero> {
     final t = p.today;
     final cur = p.current(now);
 
-    return ClipRRect(
+    final dark = context.isDark;
+    final prevT = cur != null ? t.of(cur) : nx.time.subtract(const Duration(hours: 8));
+    final span = nx.time.difference(prevT).inSeconds;
+    final left = nx.time.difference(now).inSeconds;
+    final ring = span <= 0 ? 0.0 : (1 - left / span).clamp(0.0, 1.0);
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: [BoxShadow(color: Brand.gold.withAlpha(dark ? 70 : 40), blurRadius: 26)],
+      ),
+      child: ClipRRect(
       borderRadius: BorderRadius.circular(28),
+      child: BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
       child: Container(
         decoration: BoxDecoration(
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF17705B), Color(0xFF0B4034), Color(0xFF051F19)]),
-          border: Border.all(color: Brand.gold.withAlpha(150), width: 1.3),
+          gradient: dark
+              ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x40FFFFFF), Color(0x1A5FBFA5), Color(0x14FFFFFF)])
+              : const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF17705B), Color(0xFF0B4034), Color(0xFF051F19)]),
+          border: Border.all(color: Brand.gold.withAlpha(dark ? 215 : 150), width: 1.4),
           borderRadius: BorderRadius.circular(28),
-          boxShadow: [BoxShadow(color: Brand.gold.withAlpha(40), blurRadius: 22)],
         ),
         child: Stack(
           children: [
@@ -256,20 +270,28 @@ class _PrayerHeroState extends State<PrayerHero> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(prNames[nx.prayer]!, style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, height: 1.1)),
-                            Row(children: [
-                              const Icon(Icons.hourglass_bottom_rounded, color: Brand.gold, size: 14),
+                            Text(prNames[nx.prayer]!, style: const TextStyle(color: Brand.gold, fontSize: 24, fontWeight: FontWeight.w800, height: 1.15)),
+                            Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                              Text(bnClock(nx.time), style: const TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w800, height: 1.1)),
                               const SizedBox(width: 4),
-                              Text('${bnCountdown(nx.time.difference(now))} বাকি', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 12.5)),
+                              Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(ampm(nx.time), style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w700))),
                             ]),
                           ],
                         ),
                       ),
-                      Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                        Text(bnClock(nx.time), style: const TextStyle(color: Brand.gold, fontSize: 32, fontWeight: FontWeight.w800, height: 1.1)),
-                        const SizedBox(width: 3),
-                        Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(ampm(nx.time), style: const TextStyle(color: Colors.white70, fontSize: 11.5, fontWeight: FontWeight.w700))),
-                      ]),
+                      SizedBox(
+                        width: 92,
+                        height: 92,
+                        child: Stack(alignment: Alignment.center, children: [
+                          SizedBox.expand(
+                            child: CircularProgressIndicator(value: ring, strokeWidth: 5, strokeCap: StrokeCap.round, color: Brand.gold, backgroundColor: Colors.white.withAlpha(30)),
+                          ),
+                          Column(mainAxisSize: MainAxisSize.min, children: [
+                            Text(bnCountdown(nx.time.difference(now)), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13.5)),
+                            const Text('বাকি', style: TextStyle(color: Brand.gold, fontSize: 11.5, fontWeight: FontWeight.w700)),
+                          ]),
+                        ]),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -306,7 +328,7 @@ class _PrayerHeroState extends State<PrayerHero> {
           ],
         ),
       ),
-    );
+    )));
   }
 }
 
@@ -351,24 +373,23 @@ class _PrayerChip extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 8),
             decoration: BoxDecoration(
-              gradient: active ? Brand.goldGradient : null,
-              color: active ? null : Colors.white.withAlpha(26),
+              color: active ? Brand.gold.withAlpha(46) : Colors.transparent,
               borderRadius: BorderRadius.circular(16),
-              border: active ? null : Border.all(color: Colors.white.withAlpha(30)),
-              boxShadow: active ? [BoxShadow(color: Brand.gold.withAlpha(90), blurRadius: 12)] : null,
+              border: Border.all(color: active ? Brand.gold.withAlpha(200) : Colors.transparent, width: 1.2),
+              boxShadow: active ? [BoxShadow(color: Brand.gold.withAlpha(80), blurRadius: 14)] : null,
             ),
             child: Column(
               children: [
                 Text(prNames[pr]!,
-                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: active ? Brand.night : Colors.white70)),
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: active ? Brand.gold : Colors.white70)),
                 const SizedBox(height: 2),
                 Text(bnClock(time),
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: active ? Brand.night : Colors.white)),
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: active ? Brand.gold : Colors.white)),
                 const SizedBox(height: 3),
                 Icon(
                   done ? Icons.check_circle_rounded : (active ? Icons.schedule_rounded : Icons.radio_button_unchecked_rounded),
                   size: 17,
-                  color: done ? (active ? Brand.night : Brand.gold) : (active ? Brand.night : Colors.white38),
+                  color: done ? Brand.gold : (active ? Brand.gold : Colors.white38),
                 ),
               ],
             ),
@@ -401,10 +422,10 @@ class _LastReadCard extends StatelessWidget {
         ),
         Container(
           decoration: BoxDecoration(
-            gradient: dark ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x383E8E78), Color(0x1A0D1B16)]) : null,
+            gradient: dark ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x2EFFFFFF), Color(0x0FFFFFFF)]) : null,
             color: dark ? null : Colors.white,
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: Brand.gold.withOpacity(0.4)),
+            border: Border.all(color: dark ? Colors.white.withAlpha(52) : Brand.gold.withOpacity(0.4)),
             boxShadow: [BoxShadow(color: Colors.black.withOpacity(dark ? 0.35 : 0.08), blurRadius: 14, offset: const Offset(0, 5))],
           ),
           clipBehavior: Clip.antiAlias,
@@ -688,10 +709,10 @@ class _RowCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         decoration: BoxDecoration(
-          gradient: dark ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x4422594A), Color(0x1A0D1B16)]) : null,
+          gradient: dark ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x2EFFFFFF), Color(0x0FFFFFFF)]) : null,
           color: dark ? null : Colors.white,
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: Brand.gold.withOpacity(0.45)),
+          border: Border.all(color: dark ? Colors.white.withAlpha(52) : Brand.gold.withOpacity(0.45)),
           boxShadow: [BoxShadow(color: Colors.black.withOpacity(dark ? 0.35 : 0.08), blurRadius: 12, offset: const Offset(0, 5))],
         ),
         child: Row(children: [
