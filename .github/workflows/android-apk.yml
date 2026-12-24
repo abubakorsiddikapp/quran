@@ -27,6 +27,20 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: স্থায়ী সাইনিং কী প্রস্তুত (আপডেট যাতে আগের অ্যাপের ওপর বসে)
+        env:
+          KS_PASS: ${{ secrets.KEYSTORE_PASSPHRASE }}
+        run: |
+          if [ -n "$KS_PASS" ]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in tool/signing/test.jks.enc -out "$RUNNER_TEMP/test.jks" -pass env:KS_PASS
+            echo "CM_KEYSTORE_PATH=$RUNNER_TEMP/test.jks" >> "$GITHUB_ENV"
+            echo "CM_KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+            echo "CM_KEY_ALIAS=quran" >> "$GITHUB_ENV"
+            echo "CM_KEY_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+            echo "স্থায়ী কী দিয়ে সই হবে"
+          else
+            echo "KEYSTORE_PASSPHRASE সেট করা নেই — অস্থায়ী কী দিয়ে সই হবে"
+          fi
       - name: Android প্রজেক্ট তৈরি
         run: flutter create --platforms=android --org "${APP_ID%.*}" --project-name noor_quran .
       - name: প্যাচ
