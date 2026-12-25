@@ -5,6 +5,7 @@ import '../core/theme.dart';
 import '../models/models.dart';
 import '../services/remote.dart';
 import 'features_screen.dart';
+import 'dua_screens.dart';
 import 'khatm_screen.dart';
 import 'library_screen.dart';
 import 'namaz_shikkha_screen.dart';
@@ -42,8 +43,8 @@ void _feat(BuildContext c, RemoteHub hub, String id) {
 
 final List<_Sc> _catalog = [
   _Sc('hadith', 'হাদিস গ্রন্থ', 'বুখারী, মুসলিম ও আরও', Icons.library_books_rounded, (c, h) => appTab.value = 2),
-  _Sc('names99', 'আসমাউল হুসনা', '৯৯ নাম', Icons.star_rounded, (c, h) => _feat(c, h, 'names99')),
-  _Sc('duas', 'দোয়া সমূহ', 'দৈনন্দিন দোয়া', Icons.volunteer_activism_rounded, (c, h) => _feat(c, h, 'duas')),
+  _Sc('names99', 'আসমাউল হুসনা', '৯৯ নাম', Icons.star_rounded, (c, h) => _go(c, const AsmaulHusnaScreen())),
+  _Sc('duas', 'দোয়া সমূহ', 'দৈনন্দিন দোয়া', Icons.volunteer_activism_rounded, (c, h) => _go(c, const DuaScreen())),
   _Sc('khatm', 'খতম পরিকল্পনা', 'দিনের ভাগ', Icons.event_available_rounded, (c, h) => _go(c, const KhatmScreen())),
   _Sc('namaz_shikkha', 'নামাজ শিক্ষা', 'নামাজ শেখার পাঠ', Icons.school_rounded, (c, h) => _go(c, const NamazShikkhaScreen())),
   _Sc('library', 'ইসলামিক বই', 'বইয়ের সংগ্রহ', Icons.local_library_rounded, (c, h) => _go(c, const LibraryScreen())),

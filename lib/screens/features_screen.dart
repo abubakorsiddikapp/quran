@@ -10,6 +10,7 @@ import '../services/remote.dart';
 import '../widgets/common.dart';
 import 'calendar_screen.dart';
 import 'content_screens.dart';
+import 'dua_screens.dart';
 import 'notices_screen.dart';
 import 'prayer_screen.dart';
 import 'qibla_screen.dart';
@@ -20,6 +21,10 @@ import 'zakat_screen.dart';
 /// ফিচার খোলার কেন্দ্রীয় ফাংশন — বিল্ট-ইন, লেখা-পাতা, তালিকা বা লিংক।
 void openFeature(BuildContext context, FeatureDef f) {
   Boot.track('f_${f.id}');
+  if (f.id == 'names99' || f.id == 'duas') {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => f.id == 'duas' ? const DuaScreen() : const AsmaulHusnaScreen()));
+    return;
+  }
   Widget? page;
   switch (f.kind) {
     case 'link':
