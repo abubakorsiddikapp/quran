@@ -1,3 +1,5 @@
+import 'translit_more.dart';
+
 /// ৩০তম পারার (সূরা নাবা – নাস) বাংলা উচ্চারণ। আয়াতগুলো '|' দিয়ে আলাদা; আয়াত-সংখ্যা মিলিয়ে তবেই ব্যবহার হয়।
 /// এগুলো সংকলিত উচ্চারণ-সহায়িকা; শুদ্ধ তিলাওয়াতের জন্য ক্বারী/হাফেজের কাছে শুনে নিতে হবে।
 const Map<int, String> kJuz30Translit = {
@@ -40,10 +42,16 @@ const Map<int, String> kJuz30Translit = {
   114: 'কুল আ‘ঊযু বিরাব্বিন নাস।|মালিকিন নাস।|ইলাহিন নাস।|মিন শাররিল ওয়াসওয়াসিল খান্নাস।|আল্লাযী ইউওয়াসউইসু ফী সুদূরিন নাস।|মিনাল জিন্নাতি ওয়ান নাস।',
 };
 
-/// সূরা নম্বর → আয়াতের উচ্চারণ-তালিকা (ঠিক আয়াত-সংখ্যা না মিললে null)।
+/// সূরা নম্বর → আয়াতের উচ্চারণ-তালিকা। আয়াত-সংখ্যা না মিললে null।
+/// আংশিক সূরায় (যেমন বাকারা, কাহফ) যে আয়াতের উচ্চারণ নেই তার জায়গায় '' থাকে।
 List<String>? builtinTranslit(int surah, int ayahCount) {
-  final s = kJuz30Translit[surah];
-  if (s == null) return null;
-  final l = s.split('|');
-  return l.length == ayahCount ? l : null;
+  final full = kJuz30Translit[surah] ?? kMoreFullTranslit[surah];
+  if (full != null) {
+    final l = full.split('|');
+    return l.length == ayahCount ? l : null;
+  }
+  final part = kPartialTranslit[surah];
+  if (part == null) return null;
+  if (part.keys.any((k) => k < 1 || k > ayahCount)) return null;
+  return [for (var i = 1; i <= ayahCount; i++) part[i] ?? ''];
 }

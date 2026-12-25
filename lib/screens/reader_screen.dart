@@ -397,7 +397,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
             words: words,
             segs: _segs?[a.n],
             altText: (s.trSource == 'taisirul' && _alt != null && i - 1 < _alt!.length) ? _alt![i - 1] : null,
-            translit: (_translit != null && i - 1 < _translit!.length && s.showTranslit) ? _translit![i - 1] : null,
+            translit: (_translit != null && i - 1 < _translit!.length && s.showTranslit && _translit![i - 1].isNotEmpty) ? _translit![i - 1] : null,
             highlighted: playingThis,
             playing: playingThis && audio.playing,
             wordMode: s.readMode == 'word',
