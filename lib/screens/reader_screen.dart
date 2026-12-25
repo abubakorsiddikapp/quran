@@ -239,23 +239,36 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('সূরা ${meta.bn}', style: const TextStyle(fontSize: 18)),
-            Text('${meta.meccan ? 'মাক্কী' : 'মাদানী'} • ${bn(meta.ayahs)} আয়াত • ${meta.ar}',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: context.softText)),
-          ],
+        leadingWidth: 44,
+        titleSpacing: 2,
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('সূরা ${meta.bn}', maxLines: 1, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              Text('${meta.meccan ? 'মাক্কী' : 'মাদানী'} • ${bn(meta.ayahs)} আয়াত', maxLines: 1, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: context.softText)),
+            ],
+          ),
         ),
         actions: [
-          IconButton(tooltip: 'লেখা ছোট', onPressed: () => s.arabicSize = s.arabicSize - 2, icon: const Icon(Icons.text_decrease_rounded)),
-          IconButton(tooltip: 'লেখা বড়', onPressed: () => s.arabicSize = s.arabicSize + 2, icon: const Icon(Icons.text_increase_rounded)),
-          IconButton(tooltip: 'ক্বারী', onPressed: _pickReciter, icon: const Icon(Icons.headphones_rounded)),
-          IconButton(
-            tooltip: 'এই সুরার অ্যালার্ম',
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SurahAlarmScreen(initialSurah: widget.surah))),
-            icon: const Icon(Icons.alarm_add_rounded, color: Brand.gold),
-          ),
+          for (final a in [
+            (Icons.text_decrease_rounded, 'লেখা ছোট', () => s.arabicSize = s.arabicSize - 2, false),
+            (Icons.text_increase_rounded, 'লেখা বড়', () => s.arabicSize = s.arabicSize + 2, false),
+            (Icons.headphones_rounded, 'ক্বারী', _pickReciter, false),
+            (Icons.alarm_add_rounded, 'এই সুরার অ্যালার্ম', () => Navigator.push(context, MaterialPageRoute(builder: (_) => SurahAlarmScreen(initialSurah: widget.surah))), true),
+          ])
+            IconButton(
+              tooltip: a.$2,
+              onPressed: a.$3,
+              iconSize: 22,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 36, minHeight: 40),
+              icon: Icon(a.$1, color: a.$4 ? Brand.gold : null),
+            ),
+          const SizedBox(width: 4),
         ],
       ),
       bottomNavigationBar: const MiniPlayer(openOnTap: false),
