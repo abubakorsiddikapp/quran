@@ -18,6 +18,7 @@ import '../services/quran_service.dart';
 import '../services/remote.dart';
 import '../widgets/ayah_image.dart';
 import '../widgets/common.dart';
+import '../widgets/text_block.dart';
 import '../widgets/mini_player.dart';
 import 'surah_alarm_screen.dart';
 
@@ -557,25 +558,24 @@ class _AyahCard extends StatelessWidget {
               child: Text(ayah.ar, textDirection: TextDirection.rtl, textAlign: TextAlign.right, style: arabicStyle(s.arabicSize)),
             ),
           if (translit != null && translit!.trim().isNotEmpty) ...[
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              child: Text(
-                translit!,
-                style: TextStyle(fontSize: 15, height: 1.7, fontStyle: FontStyle.italic, color: context.softText),
-              ),
+            const SizedBox(height: 12),
+            TextBlock(
+              label: 'উচ্চারণ',
+              icon: Icons.record_voice_over_rounded,
+              accent: context.isDark ? const Color(0xFF5EE0C0) : const Color(0xFF0B7A66),
+              text: translit!.trim(),
+              italic: true,
+              fontSize: 16,
             ),
           ],
           if (s.showTranslation) ...[
             const SizedBox(height: 10),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Brand.gold.withAlpha(context.isDark ? 22 : 28),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Text(altText ?? ayah.bn, style: const TextStyle(fontSize: 16, height: 1.7)),
+            TextBlock(
+              label: 'অনুবাদ',
+              icon: Icons.translate_rounded,
+              accent: context.isDark ? Brand.gold : Brand.goldDeep,
+              text: altText ?? ayah.bn,
+              fontSize: 16.5,
             ),
           ],
         ],

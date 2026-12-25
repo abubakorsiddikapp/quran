@@ -8,6 +8,7 @@ import '../core/theme.dart';
 import '../models/models.dart';
 import '../services/remote.dart';
 import '../widgets/common.dart';
+import '../widgets/text_block.dart';
 import 'dua_data.dart';
 
 /// এডমিন প্যানেল থেকে যোগ করা আইটেম (feature_items) — বিল্ট-ইন তালিকার সাথে যুক্ত হয়।
@@ -122,9 +123,9 @@ class _AsmaulHusnaScreenState extends State<AsmaulHusnaScreen> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(e.$2.bn, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                          Text(e.$2.bn, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16.5, fontStyle: FontStyle.italic, color: context.isDark ? const Color(0xFF5EE0C0) : const Color(0xFF0B7A66))),
                           const SizedBox(height: 2),
-                          Text(e.$2.meaning, style: TextStyle(color: context.softText, height: 1.5, fontSize: 13.5)),
+                          Text(e.$2.meaning, style: TextStyle(color: context.isDark ? Brand.gold : Brand.goldDeep, height: 1.5, fontSize: 13.5, fontWeight: FontWeight.w600)),
                         ]),
                       ),
                       const SizedBox(width: 8),
@@ -210,23 +211,24 @@ class _DuaScreenState extends State<DuaScreen> {
                                   padding: const EdgeInsets.symmetric(vertical: 6),
                                   child: Align(alignment: Alignment.centerRight, child: Text(d.ar, textDirection: TextDirection.rtl, style: arabicStyle(25))),
                                 ),
-                              if (d.tr.isNotEmpty)
-                                Container(
-                                  width: double.infinity,
-                                  margin: const EdgeInsets.only(bottom: 8),
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: Brand.gold.withOpacity(.10),
-                                    borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(color: Brand.gold.withOpacity(.30)),
-                                  ),
-                                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                    Text('উচ্চারণ', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: context.accent, letterSpacing: .5)),
-                                    const SizedBox(height: 4),
-                                    Text(d.tr, style: const TextStyle(height: 1.75, fontSize: 15.5, fontWeight: FontWeight.w600)),
-                                  ]),
+                              if (d.tr.isNotEmpty) ...[
+                                TextBlock(
+                                  label: 'উচ্চারণ',
+                                  icon: Icons.record_voice_over_rounded,
+                                  accent: context.isDark ? const Color(0xFF5EE0C0) : const Color(0xFF0B7A66),
+                                  text: d.tr,
+                                  italic: true,
+                                  fontSize: 15.5,
                                 ),
-                              Text(d.meaning, style: const TextStyle(height: 1.7, fontSize: 15)),
+                                const SizedBox(height: 8),
+                              ],
+                              TextBlock(
+                                label: 'অর্থ',
+                                icon: Icons.translate_rounded,
+                                accent: context.isDark ? Brand.gold : Brand.goldDeep,
+                                text: d.meaning,
+                                fontSize: 15.5,
+                              ),
                               if (d.ref.isNotEmpty) ...[
                                 const SizedBox(height: 8),
                                 Container(
