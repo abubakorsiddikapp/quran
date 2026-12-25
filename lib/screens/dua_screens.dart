@@ -203,12 +203,28 @@ class _DuaScreenState extends State<DuaScreen> {
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Row(children: [
                                 Expanded(child: Text(d.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5))),
-                                _actions(context, '${d.title}\n\n${d.ar}\n\n${d.meaning}${d.ref.isEmpty ? '' : '\n(${d.ref})'}'),
+                                _actions(context, '${d.title}\n\n${d.ar}\n\n${d.tr.isEmpty ? '' : 'উচ্চারণ: ${d.tr}\n\n'}${d.meaning}${d.ref.isEmpty ? '' : '\n(${d.ref})'}'),
                               ]),
                               if (d.ar.isNotEmpty)
                                 Padding(
                                   padding: const EdgeInsets.symmetric(vertical: 6),
                                   child: Align(alignment: Alignment.centerRight, child: Text(d.ar, textDirection: TextDirection.rtl, style: arabicStyle(25))),
+                                ),
+                              if (d.tr.isNotEmpty)
+                                Container(
+                                  width: double.infinity,
+                                  margin: const EdgeInsets.only(bottom: 8),
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: Brand.gold.withOpacity(.10),
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(color: Brand.gold.withOpacity(.30)),
+                                  ),
+                                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                    Text('উচ্চারণ', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: context.accent, letterSpacing: .5)),
+                                    const SizedBox(height: 4),
+                                    Text(d.tr, style: const TextStyle(height: 1.75, fontSize: 15.5, fontWeight: FontWeight.w600)),
+                                  ]),
                                 ),
                               Text(d.meaning, style: const TextStyle(height: 1.7, fontSize: 15)),
                               if (d.ref.isNotEmpty) ...[
