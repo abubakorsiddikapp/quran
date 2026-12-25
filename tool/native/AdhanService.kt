@@ -9,6 +9,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
 import android.media.MediaPlayer
 import android.os.Build
 import android.os.IBinder
@@ -19,6 +23,58 @@ import android.os.PowerManager
 class AdhanService : Service() {
     private var player: MediaPlayer? = null
     private var wake: PowerManager.WakeLock? = null
+    private val handler = Handler(Looper.getMainLooper())
+    private var watching = false
+    private var finished = false
+    private var restarts = 0
+    private var focusReq: AudioFocusRequest? = null
+
+    // ফোন/সিস্টেম (নোটিফিকেশন শেড খোলা, অন্য অ্যাপ চালু ইত্যাদিতে) আজান থামিয়ে দিলে নিজে থেকেই আবার চালু করে।
+    private val watchdog = object : Runnable {
+        override fun run() {
+            if (!watching || finished) return
+            val p = player
+            try {
+                if (p != null && !p.isPlaying && restarts < 25) {
+                    restarts++
+                    err("সিস্টেম আজান থামিয়েছিল, আবার চালু ($restarts)")
+                    p.start()
+                }
+            } catch (e: Exception) {
+                err("watchdog: " + e.toString())
+            }
+            handler.postDelayed(this, 700)
+        }
+    }
+
+    private fun takeFocus() {
+        try {
+            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            if (Build.VERSION.SDK_INT >= 26) {
+                val r = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                    .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                    .setOnAudioFocusChangeListener { change ->
+                        // ফোকাস হারালেও আজান থামানো হবে না
+                        if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+                            try { getSharedPreferences("noor_adhan", Context.MODE_PRIVATE).edit().putString("focus", "ফোকাস হারিয়েছে ($change), তবুও চলছে").apply() } catch (_: Exception) {}
+                            try { if (player?.isPlaying == false) player?.start() } catch (_: Exception) {}
+                        }
+                    }
+                    .build()
+                focusReq = r
+                am.requestAudioFocus(r)
+            }
+        } catch (_: Exception) {}
+    }
+
+    private fun startWatch() {
+        finished = false
+        restarts = 0
+        if (!watching) {
+            watching = true
+            handler.postDelayed(watchdog, 1500)
+        }
+    }
 
     companion object {
         const val ACTION_PLAY = "noor.adhan.PLAY"
@@ -30,8 +86,9 @@ class AdhanService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        try { getSharedPreferences("noor_adhan", Context.MODE_PRIVATE).edit().putString("lastCmd", "${intent?.action} flags=$flags at=${System.currentTimeMillis()}").apply() } catch (_: Exception) {}
         if (intent?.action == ACTION_STOP) {
-            stopAll()
+            stopAll("ব্যবহারকারী 'বন্ধ করুন' চেপেছে")
             return START_NOT_STICKY
         }
         val title = intent?.getStringExtra("title") ?: "নামাজের সময় হয়েছে"
@@ -79,7 +136,13 @@ class AdhanService : Service() {
                 // সত্যিই শেষ হলো, নাকি মাঝপথে থেমে গেল — কারণ লিখে রাখা হয় (সেটিংসের আজান-পরীক্ষায় দেখা যায়)
                 val pos = try { m.currentPosition } catch (_: Exception) { -1 }
                 val dur = try { m.duration } catch (_: Exception) { -1 }
-                stopAll("শেষ হয়েছে $pos/$dur ms")
+                if (dur > 0 && pos in 0 until (dur - 2500) && retried < 3) {
+                    retried++
+                    err("আগেই শেষ ধরেছিল $pos/$dur, আবার চালু")
+                    resumeAdhan(raw, pos)
+                } else {
+                    stopAll("শেষ হয়েছে $pos/$dur ms")
+                }
             }
             mp.setOnErrorListener { m, w, x ->
                 val pos = try { m.currentPosition } catch (_: Exception) { 0 }
@@ -94,8 +157,10 @@ class AdhanService : Service() {
                 true
             }
             mp.prepare()
+            takeFocus()
             mp.start()
             player = mp
+            startWatch()
         } catch (e: Exception) {
             err("play: " + e.toString())
             stopAll()
@@ -122,6 +187,7 @@ class AdhanService : Service() {
             mp.seekTo(pos)
             mp.start()
             player = mp
+            startWatch()
         } catch (e: Exception) {
             stopAll("পুনরায় চালু ব্যর্থ: " + e.toString())
         }
@@ -222,6 +288,12 @@ class AdhanService : Service() {
     }
 
     private fun stopAll(why: String = "ব্যবহারকারী/সিস্টেম বন্ধ করেছে") {
+        finished = true
+        watching = false
+        handler.removeCallbacks(watchdog)
+        try {
+            if (Build.VERSION.SDK_INT >= 26) focusReq?.let { (getSystemService(Context.AUDIO_SERVICE) as AudioManager).abandonAudioFocusRequest(it) }
+        } catch (_: Exception) {}
         try {
             getSharedPreferences("noor_adhan", Context.MODE_PRIVATE).edit().putString("stopWhy", why).putLong("stopAt", System.currentTimeMillis()).apply()
         } catch (_: Exception) {
