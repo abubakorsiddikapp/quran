@@ -128,6 +128,13 @@ class _TasbihScreenState extends State<TasbihScreen> with SingleTickerProviderSt
     }
   }
 
+  void _untap(AppSettings s, _Dhikr d) {
+    final c = s.tasbihCountOf(d.id);
+    if (c <= 0) return;
+    s.setTasbihCountOf(d.id, c - 1);
+    if (s.tasbihVibrate) HapticFeedback.selectionClick();
+  }
+
   Future<void> _customTarget(AppSettings s, _Dhikr d) async {
     final c = TextEditingController(text: '${s.tasbihTargetOf(d.id, d.target)}');
     final v = await showDialog<int>(
@@ -167,6 +174,21 @@ class _TasbihScreenState extends State<TasbihScreen> with SingleTickerProviderSt
       appBar: AppBar(
         title: const Text('তাসবীহ'),
         actions: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 9),
+            child: GestureDetector(
+              onTap: () => _addCustom(s),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 11),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: Brand.gold, width: 1.3)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.add_circle_rounded, size: 17, color: context.accent),
+                  const SizedBox(width: 4),
+                  const Text('নিজের যোগ', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
+                ]),
+              ),
+            ),
+          ),
           IconButton(
             tooltip: s.tasbihVibrate ? 'কম্পন চালু' : 'কম্পন বন্ধ',
             onPressed: () => s.tasbihVibrate = !s.tasbihVibrate,
@@ -198,24 +220,9 @@ class _TasbihScreenState extends State<TasbihScreen> with SingleTickerProviderSt
               final all = _all(s);
               return ListView.separated(
                 scrollDirection: Axis.horizontal,
-                itemCount: all.length + 1,
+                itemCount: all.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 8),
                 itemBuilder: (_, i) {
-                  if (i == all.length) {
-                    return GestureDetector(
-                      onTap: () => _addCustom(s),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: Brand.gold, width: 1.3)),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(Icons.add_circle_rounded, size: 17, color: context.accent),
-                          const SizedBox(width: 5),
-                          const Text('নিজের যোগ করুন', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-                        ]),
-                      ),
-                    );
-                  }
                   final x = all[i];
                   final sel = x.id == d.id;
                   final custom = x.id.startsWith('c');
@@ -274,6 +281,7 @@ class _TasbihScreenState extends State<TasbihScreen> with SingleTickerProviderSt
             ),
           const SizedBox(height: 20),
           // ---- প্রধান বোতাম ----
+          Stack(alignment: Alignment.center, children: [
           Center(
             child: GestureDetector(
               onTap: () => _tap(s, d),
@@ -324,6 +332,24 @@ class _TasbihScreenState extends State<TasbihScreen> with SingleTickerProviderSt
               ),
             ),
           ),
+          Positioned(
+            right: 6,
+            bottom: 6,
+            child: Tooltip(
+              message: 'ভুল হলে ১ কমান',
+              child: Material(
+                color: context.isDark ? const Color(0xFF1B3A30) : Colors.white,
+                shape: CircleBorder(side: BorderSide(color: Brand.gold.withAlpha(200), width: 1.4)),
+                elevation: 3,
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: count == 0 ? null : () => _untap(s, d),
+                  child: SizedBox(width: 46, height: 46, child: Icon(Icons.remove_rounded, size: 26, color: count == 0 ? Colors.grey : context.accent)),
+                ),
+              ),
+            ),
+          ),
+          ]),
           const SizedBox(height: 8),
           Center(child: Text('গোল বোতামের যেকোনো জায়গায় চাপ দিন', style: TextStyle(fontSize: 12, color: context.softText))),
           const SizedBox(height: 18),

@@ -160,7 +160,7 @@ TextStyle arabicStyle(double size, {Color? color}) => ArabicFonts.style(size, co
 extension ThemeX on BuildContext {
   bool get isDark => Theme.of(this).brightness == Brightness.dark;
   Color get cardColor => isDark ? Brand.nightCard : Colors.white;
-  Color get softText => isDark ? const Color(0xFFDCE8E3) : Colors.black54;
+  Color get softText => isDark ? const Color(0xFFDCE8E3) : const Color(0xFF3F4F49);
   Color get accent => isDark ? Brand.gold : Brand.emerald;
 }
 

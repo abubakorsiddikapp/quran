@@ -151,20 +151,20 @@ class _Header extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 ShaderMask(
-                  shaderCallback: (r) => const LinearGradient(colors: [Color(0xFFF6DC8E), Color(0xFFE0AE45)]).createShader(r),
+                  shaderCallback: (r) => LinearGradient(colors: dark ? const [Color(0xFFF6DC8E), Color(0xFFE0AE45)] : const [Color(0xFF0B4D3F), Color(0xFF0E6B57)]).createShader(r),
                   blendMode: BlendMode.srcIn,
                   child: Text(AppInfo.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 18, fontWeight: FontWeight.w900, height: 1.15, color: Colors.white)),
                 ),
                 const SizedBox(height: 1),
                 Row(children: [
-                  Icon(Icons.location_on_rounded, size: 13, color: Brand.gold.withAlpha(230)),
+                  Icon(Icons.location_on_rounded, size: 13, color: dark ? Brand.gold.withAlpha(230) : Brand.goldDeep),
                   const SizedBox(width: 3),
                   Flexible(
                     child: Text(
                       prayer.place.split(',').first,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11.5, color: context.softText),
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.softText),
                     ),
                   ),
                 ]),

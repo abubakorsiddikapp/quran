@@ -192,6 +192,34 @@ class _ReaderScreenState extends State<ReaderScreen> {
     }
   }
 
+  void _pickFont() {
+    final st = context.read<AppSettings>();
+    showModalBottomSheet(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('আরবি লেখার ফন্ট', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 4),
+            for (final o in ArabicFonts.options)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                onTap: () {
+                  st.arabicFont = o.$1;
+                  Navigator.pop(ctx);
+                },
+                leading: Icon(st.arabicFont == o.$1 ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded),
+                title: Text(o.$2, style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(o.$3),
+              ),
+            const Text('প্রথমবার নতুন ফন্ট নামাতে ইন্টারনেট লাগতে পারে।', style: TextStyle(fontSize: 12)),
+          ]),
+        ),
+      ),
+    );
+  }
+
   void _pickReciter() {
     final hub = context.read<RemoteHub>();
     final s = context.read<AppSettings>();
@@ -265,6 +293,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
           for (final a in [
             (Icons.text_decrease_rounded, 'লেখা ছোট', () => s.arabicSize = s.arabicSize - 2, false),
             (Icons.text_increase_rounded, 'লেখা বড়', () => s.arabicSize = s.arabicSize + 2, false),
+            (Icons.font_download_rounded, 'আরবি ফন্ট', _pickFont, false),
             (Icons.headphones_rounded, 'ক্বারী', _pickReciter, false),
             (Icons.alarm_add_rounded, 'এই সুরার অ্যালার্ম', () => Navigator.push(context, MaterialPageRoute(builder: (_) => SurahAlarmScreen(initialSurah: widget.surah))), true),
           ])
