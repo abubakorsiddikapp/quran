@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../core/theme.dart' show ArabicFonts;
 
 /// ব্যবহারকারীর সেটিংস, বুকমার্ক ও সর্বশেষ পঠিত — ফোনেই সংরক্ষিত।
 class AppSettings extends ChangeNotifier {
-  AppSettings._(this._p);
+  AppSettings._(this._p) {
+    ArabicFonts.current = _p.getString('arabicFont') ?? 'amiri';
+  }
   final SharedPreferences _p;
 
   static Future<AppSettings> load() async =>
@@ -19,6 +22,14 @@ class AppSettings extends ChangeNotifier {
   }
 
   // ---- কুরআন ----
+  /// আরবি লেখার ফন্ট (পুরো অ্যাপে — কুরআন, দোয়া, আসমাউল হুসনা সব জায়গায়)
+  String get arabicFont => _p.getString('arabicFont') ?? 'amiri';
+  set arabicFont(String v) {
+    _p.setString('arabicFont', v);
+    ArabicFonts.current = v;
+    _done();
+  }
+
   double get arabicSize => _p.getDouble('arabicSize') ?? 30;
   set arabicSize(double v) {
     _p.setDouble('arabicSize', v.clamp(22.0, 52.0).toDouble());

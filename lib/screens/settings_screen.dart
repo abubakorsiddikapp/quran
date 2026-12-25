@@ -192,6 +192,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   textDirection: TextDirection.rtl,
                   child: Center(child: Text(QuranService.instance.bismillah ?? QuranService.bismillahFallback, style: arabicStyle(s.arabicSize))),
                 ),
+                const SizedBox(height: 10),
+                const Divider(height: 1),
+                const SizedBox(height: 10),
+                Row(children: const [
+                  Icon(Icons.font_download_rounded),
+                  SizedBox(width: 10),
+                  Expanded(child: Text('আরবি লেখার ফন্ট', style: TextStyle(fontWeight: FontWeight.w700))),
+                ]),
+                const SizedBox(height: 8),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final f in ArabicFonts.options)
+                    ChoiceChip(
+                      label: Text('${f.$2} • ${f.$3}'),
+                      selected: s.arabicFont == f.$1,
+                      onSelected: (_) => s.arabicFont = f.$1,
+                    ),
+                ]),
+                const SizedBox(height: 6),
+                Text('কুরআন, দোয়া, আসমাউল হুসনাসহ সব আরবি লেখায় প্রযোজ্য। প্রথমবার ফন্ট নামাতে ইন্টারনেট লাগতে পারে।',
+                    style: TextStyle(fontSize: 11.5, color: context.softText)),
               ],
             ),
           ),

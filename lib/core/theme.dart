@@ -52,6 +52,7 @@ ThemeData buildTheme(Brightness b) {
   );
   final ink = dark ? const Color(0xFFE8EFEC) : const Color(0xFF14201C);
   return base.copyWith(
+    extensions: [ArabicFontKey(ArabicFonts.current)],
     textTheme: text,
     scaffoldBackgroundColor: dark ? Colors.transparent : Brand.ivory,
     appBarTheme: AppBarTheme(
@@ -113,8 +114,48 @@ ThemeData buildTheme(Brightness b) {
   );
 }
 
-TextStyle arabicStyle(double size, {Color? color}) =>
-    GoogleFonts.amiri(fontSize: size, height: 2.0, color: color);
+/// আরবি লেখার ফন্টের তালিকা — সেটিংস থেকে ব্যবহারকারী বেছে নিতে পারে।
+class ArabicFonts {
+  static const options = <(String, String, String)>[
+    ('amiri', 'আমিরি', 'ক্লাসিক নাসখ — ডিফল্ট'),
+    ('amiriQuran', 'আমিরি কুরআন', 'কুরআন ছাপার ঢং'),
+    ('scheherazade', 'শেহেরাজাদে', 'বড় ও পরিষ্কার'),
+    ('naskh', 'নোটো নাসখ', 'আধুনিক ও সরল'),
+    ('lateef', 'লতিফ', 'হালকা ও কোমল'),
+  ];
+  static String current = 'amiri';
+
+  static TextStyle style(double size, Color? color) {
+    switch (current) {
+      case 'amiriQuran':
+        return GoogleFonts.amiriQuran(fontSize: size, height: 2.0, color: color);
+      case 'scheherazade':
+        return GoogleFonts.scheherazadeNew(fontSize: size, height: 1.9, color: color);
+      case 'naskh':
+        return GoogleFonts.notoNaskhArabic(fontSize: size, height: 2.0, color: color);
+      case 'lateef':
+        return GoogleFonts.lateef(fontSize: size * 1.12, height: 1.8, color: color);
+      default:
+        return GoogleFonts.amiri(fontSize: size, height: 2.0, color: color);
+    }
+  }
+}
+
+/// ফন্ট বদলালে পুরো অ্যাপ নতুন করে আঁকার জন্য থিমে বসানো চিহ্ন।
+class ArabicFontKey extends ThemeExtension<ArabicFontKey> {
+  const ArabicFontKey(this.key);
+  final String key;
+  @override
+  ArabicFontKey copyWith({String? key}) => ArabicFontKey(key ?? this.key);
+  @override
+  ArabicFontKey lerp(ThemeExtension<ArabicFontKey>? other, double t) => this;
+  @override
+  bool operator ==(Object other) => other is ArabicFontKey && other.key == key;
+  @override
+  int get hashCode => key.hashCode;
+}
+
+TextStyle arabicStyle(double size, {Color? color}) => ArabicFonts.style(size, color);
 
 extension ThemeX on BuildContext {
   bool get isDark => Theme.of(this).brightness == Brightness.dark;
