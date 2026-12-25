@@ -63,8 +63,6 @@ def patch_manifest():
             '                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>\n'
             '                <action android:name="android.intent.action.TIME_SET"/>\n'
             '                <action android:name="android.intent.action.TIMEZONE_CHANGED"/>\n'
-            '                <action android:name="android.intent.action.TIME_SET"/>\n'
-            '                <action android:name="android.intent.action.TIMEZONE_CHANGED"/>\n'
             '                <action android:name="android.intent.action.QUICKBOOT_POWERON"/>\n'
             '                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>\n'
             '            </intent-filter>\n'
@@ -134,6 +132,8 @@ def patch_adhan_native():
             '            <intent-filter>\n'
             '                <action android:name="android.intent.action.BOOT_COMPLETED"/>\n'
             '                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>\n'
+            '                <action android:name="android.intent.action.TIME_SET"/>\n'
+            '                <action android:name="android.intent.action.TIMEZONE_CHANGED"/>\n'
             '            </intent-filter>\n'
             '        </receiver>\n'
         )
