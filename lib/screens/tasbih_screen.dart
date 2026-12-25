@@ -38,7 +38,80 @@ class _TasbihScreenState extends State<TasbihScreen> with SingleTickerProviderSt
     super.dispose();
   }
 
-  _Dhikr _cur(AppSettings s) => _dhikrs.firstWhere((d) => d.id == s.tasbihDhikr, orElse: () => _dhikrs.first);
+  /// ডিফল্ট ৭টি + ব্যবহারকারীর নিজের যোগ করা; "নিজের যিকির" মুক্ত কাউন্টার সবার শেষে
+  List<_Dhikr> _all(AppSettings s) => [
+        ..._dhikrs.where((d) => d.id != 'free'),
+        for (final c in s.customDhikrs)
+          if (c.length >= 4) _Dhikr(c[0], c[2], c[1], 'আপনার নিজের যোগ করা তাসবীহ', int.tryParse(c[3]) ?? 100),
+        _dhikrs.firstWhere((d) => d.id == 'free'),
+      ];
+
+  _Dhikr _cur(AppSettings s) => _all(s).firstWhere((d) => d.id == s.tasbihDhikr, orElse: () => _dhikrs.first);
+
+  Future<void> _addCustom(AppSettings s) async {
+    final name = TextEditingController();
+    final ar = TextEditingController();
+    final tg = TextEditingController(text: '33');
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(shape: BoxShape.circle, gradient: const LinearGradient(colors: [Color(0xFFF6DC8E), Color(0xFFD9A93F)]), boxShadow: [BoxShadow(color: Brand.gold.withAlpha(80), blurRadius: 12)]),
+                  child: const Icon(Icons.add_rounded, color: Color(0xFF2A1F00), size: 26),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(child: Text('নিজের তাসবীহ যোগ করুন', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900))),
+              ]),
+              const SizedBox(height: 16),
+              TextField(controller: name, autofocus: true, textInputAction: TextInputAction.next, decoration: const InputDecoration(labelText: 'নাম (যেমন: ইয়া রাহমান)', prefixIcon: Icon(Icons.edit_rounded))),
+              const SizedBox(height: 12),
+              TextField(controller: ar, textDirection: TextDirection.rtl, textInputAction: TextInputAction.next, decoration: const InputDecoration(labelText: 'আরবি লেখা (ঐচ্ছিক)', prefixIcon: Icon(Icons.translate_rounded))),
+              const SizedBox(height: 12),
+              TextField(
+                controller: tg,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+                decoration: const InputDecoration(labelText: 'লক্ষ্য (কতবার)', suffixText: 'বার', prefixIcon: Icon(Icons.flag_rounded)),
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(backgroundColor: Brand.gold, foregroundColor: const Color(0xFF2A1F00), padding: const EdgeInsets.symmetric(vertical: 14)),
+                onPressed: () => Navigator.pop(ctx, true),
+                icon: const Icon(Icons.check_rounded),
+                label: const Text('সংরক্ষণ করুন', style: TextStyle(fontWeight: FontWeight.w900)),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+    final n = name.text.trim();
+    if (ok == true && n.isNotEmpty) {
+      s.addCustomDhikr(n.replaceAll('\u0001', ' '), ar.text.trim().replaceAll('\u0001', ' '), (int.tryParse(tg.text.trim()) ?? 33).clamp(1, 999999));
+    }
+  }
+
+  Future<void> _removeCustom(AppSettings s, _Dhikr d) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('"${d.bnName}" মুছবেন?'),
+        content: const Text('এই তাসবীহ ও এর গণনা মুছে যাবে।'),
+        actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('না')), FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('মুছুন'))],
+      ),
+    );
+    if (ok == true) s.removeCustomDhikr(d.id);
+  }
 
   void _tap(AppSettings s, _Dhikr d) {
     final target = s.tasbihTargetOf(d.id, d.target);
@@ -121,32 +194,62 @@ class _TasbihScreenState extends State<TasbihScreen> with SingleTickerProviderSt
           // ---- যিকির বাছাই ----
           SizedBox(
             height: 40,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: _dhikrs.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
-              itemBuilder: (_, i) {
-                final x = _dhikrs[i];
-                final sel = x.id == d.id;
-                return GestureDetector(
-                  onTap: () => s.tasbihDhikr = x.id,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(20),
-                      gradient: sel ? const LinearGradient(colors: [Color(0xFFF6DC8E), Color(0xFFD9A93F)]) : null,
-                      color: sel ? null : (context.isDark ? Colors.white.withAlpha(14) : Colors.black.withAlpha(10)),
-                      border: Border.all(color: Brand.gold.withAlpha(sel ? 255 : 90)),
-                      boxShadow: sel ? [BoxShadow(color: Brand.gold.withAlpha(70), blurRadius: 10)] : null,
+            child: Builder(builder: (context) {
+              final all = _all(s);
+              return ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: all.length + 1,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (_, i) {
+                  if (i == all.length) {
+                    return GestureDetector(
+                      onTap: () => _addCustom(s),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: Brand.gold, width: 1.3)),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(Icons.add_circle_rounded, size: 17, color: context.accent),
+                          const SizedBox(width: 5),
+                          const Text('নিজের যোগ করুন', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                        ]),
+                      ),
+                    );
+                  }
+                  final x = all[i];
+                  final sel = x.id == d.id;
+                  final custom = x.id.startsWith('c');
+                  return GestureDetector(
+                    onTap: () => s.tasbihDhikr = x.id,
+                    onLongPress: custom ? () => _removeCustom(s, x) : null,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(20),
+                        gradient: sel ? const LinearGradient(colors: [Color(0xFFF6DC8E), Color(0xFFD9A93F)]) : null,
+                        color: sel ? null : (context.isDark ? Colors.white.withAlpha(14) : Colors.black.withAlpha(10)),
+                        border: Border.all(color: Brand.gold.withAlpha(sel ? 255 : 90)),
+                        boxShadow: sel ? [BoxShadow(color: Brand.gold.withAlpha(70), blurRadius: 10)] : null,
+                      ),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        if (custom) Padding(padding: const EdgeInsets.only(right: 5), child: Icon(Icons.person_rounded, size: 14, color: sel ? const Color(0xFF2A1F00) : context.accent)),
+                        Text(x.bnName, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: sel ? const Color(0xFF2A1F00) : null)),
+                      ]),
                     ),
-                    child: Text(x.bnName, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: sel ? const Color(0xFF2A1F00) : null)),
-                  ),
-                );
-              },
-            ),
+                  );
+                },
+              );
+            }),
           ),
+          if (d.id.startsWith('c'))
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                TextButton.icon(onPressed: () => _removeCustom(s, d), icon: const Icon(Icons.delete_outline_rounded, size: 17), label: const Text('এই তাসবীহ মুছুন'), style: TextButton.styleFrom(foregroundColor: Colors.redAccent, visualDensity: VisualDensity.compact)),
+              ]),
+            ),
           const SizedBox(height: 14),
           // ---- আরবি পাঠ ----
           if (d.ar.isNotEmpty)

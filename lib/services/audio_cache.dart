@@ -11,6 +11,7 @@ class AudioCache extends ChangeNotifier {
   Directory? _dir;
   final Map<String, double> progress = {}; // key -> ০..১
   final Set<String> _active = {};
+  final Set<String> _cancelled = {};
 
   Future<Directory> _root() async {
     if (_dir != null) return _dir!;
@@ -42,6 +43,14 @@ class AudioCache extends ChangeNotifier {
 
   bool isDownloading(String key) => _active.contains(key);
 
+  /// চলমান ডাউনলোড বাতিল (যা নেমে গেছে তা থাকবে, বাকিটা নামবে না)
+  void cancel(String key) {
+    if (_active.contains(key)) {
+      _cancelled.add(key);
+      notifyListeners();
+    }
+  }
+
   /// সূরার সব আয়াতের অডিও ধীরে ধীরে নামায়। [key] = "সূরা_ক্বারী"।
   Future<void> downloadSurah(String key, List<String> urls) async {
     if (_active.contains(key)) return;
@@ -51,6 +60,7 @@ class AudioCache extends ChangeNotifier {
     try {
       final root = await _root();
       for (var i = 0; i < urls.length; i++) {
+        if (_cancelled.contains(key)) break;
         final u = urls[i];
         if (await cached(u) == null) {
           try {
@@ -69,6 +79,7 @@ class AudioCache extends ChangeNotifier {
       }
     } finally {
       _active.remove(key);
+      _cancelled.remove(key);
       progress.remove(key);
       notifyListeners();
     }

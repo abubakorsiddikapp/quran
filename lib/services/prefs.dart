@@ -81,6 +81,14 @@ class AppSettings extends ChangeNotifier {
     _done();
   }
 
+  /// অডিওতে একটি আয়াত শোনা হলে: সর্বশেষ পঠিত ঠিক হয় ও আজকের গণনায় ঠিক ১টি যোগ হয়।
+  void recordListen(int surah, int ayah) {
+    _countRead(1);
+    _p.setInt('lastSurah', surah);
+    _p.setInt('lastAyah', ayah);
+    _done();
+  }
+
   bool get onboarded => _p.getBool('onboarded') ?? false;
   set onboarded(bool v) {
     _p.setBool('onboarded', v);
@@ -214,6 +222,26 @@ class AppSettings extends ChangeNotifier {
   String get tasbihDhikr => _p.getString('tasbihDhikr') ?? 'subhanallah';
   set tasbihDhikr(String v) {
     _p.setString('tasbihDhikr', v);
+    _done();
+  }
+
+  /// ব্যবহারকারীর নিজের যোগ করা তাসবীহ: প্রতিটি "id|নাম|আরবি|লক্ষ্য" আকারে
+  List<List<String>> get customDhikrs => [for (final e in (_p.getStringList('customDhikr') ?? const <String>[])) e.split('\u0001')];
+  void addCustomDhikr(String name, String arabic, int target) {
+    final list = _p.getStringList('customDhikr') ?? <String>[];
+    final id = 'c${DateTime.now().millisecondsSinceEpoch}';
+    list.add([id, name, arabic, '$target'].join('\u0001'));
+    _p.setStringList('customDhikr', list);
+    _p.setString('tasbihDhikr', id);
+    _done();
+  }
+
+  void removeCustomDhikr(String id) {
+    final list = (_p.getStringList('customDhikr') ?? <String>[]).where((e) => !e.startsWith('$id\u0001')).toList();
+    _p.setStringList('customDhikr', list);
+    _p.remove('tc_$id');
+    _p.remove('tt_$id');
+    if (tasbihDhikr == id) _p.setString('tasbihDhikr', 'subhanallah');
     _done();
   }
 

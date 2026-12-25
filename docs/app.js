@@ -266,6 +266,21 @@ const DEFAULT_FEATURES = [
   { id: 'notices', title: 'নোটিশ', subtitle: 'নতুন ঘোষণা', icon: 'notifications', category: 'অন্যান্য', onHome: false, order: 8 },
   { id: 'duas', title: 'দোয়া সমূহ', subtitle: 'দৈনন্দিন দোয়া', icon: 'dua', category: 'দোয়া ও আমল', kind: 'list', onHome: false, order: 9 },
   { id: 'names99', title: 'আসমাউল হুসনা', subtitle: '৯৯ নাম', icon: 'star', category: 'দোয়া ও আমল', kind: 'list', onHome: false, order: 10 },
+  { id: 'topics', title: 'বিষয়ভিত্তিক আয়াত', subtitle: 'বিষয় ধরে পড়ুন', icon: 'list', category: 'কুরআন', onHome: false, order: 11 },
+  { id: 'hifz', title: 'হিফজ মোড', subtitle: 'মুখস্থ ও রিভিশন', icon: 'book', category: 'কুরআন', onHome: false, order: 12 },
+  { id: 'khatm', title: 'খতম পরিকল্পনা', subtitle: 'দিনের ভাগ', icon: 'calendar', category: 'কুরআন', onHome: false, order: 13 },
+  { id: 'words', title: 'কুরআনের অনুবাদ শিখি', subtitle: 'বেশি আসা ৩০০ শব্দ', icon: 'language', category: 'কুরআন', onHome: false, order: 14 },
+  { id: 'surah_alarm', title: 'সুরা অ্যালার্ম', subtitle: 'সময়মতো তিলাওয়াত বাজবে', icon: 'time', category: 'কুরআন', onHome: false, order: 15 },
+  { id: 'bookmarks', title: 'সংরক্ষিত আয়াত', subtitle: 'বুকমার্ক', icon: 'favorite', category: 'কুরআন', onHome: false, order: 16 },
+  { id: 'namaz_shikkha', title: 'নামাজ শিক্ষা', subtitle: 'নামাজ শেখার পাঠ', icon: 'mosque', category: 'নামাজ', onHome: false, order: 17 },
+  { id: 'tracker', title: 'নামাজ ট্র্যাকার', subtitle: 'ওয়াক্তের হিসাব', icon: 'list', category: 'নামাজ', onHome: false, order: 18 },
+  { id: 'mosque', title: 'মসজিদ আশেপাশে', subtitle: 'ম্যাপে খুঁজুন', icon: 'mosque', category: 'নামাজ', onHome: false, order: 19 },
+  { id: 'hadith', title: 'হাদিস গ্রন্থ', subtitle: 'বুখারী, মুসলিম ও আরও', icon: 'menu_book', category: 'হাদিস', onHome: false, order: 20 },
+  { id: 'waaz', title: 'ওয়াজ ও গজল', subtitle: 'ভিডিও দেখুন-শুনুন', icon: 'article', category: 'হাদিস', onHome: false, order: 21 },
+  { id: 'library', title: 'ইসলামিক বই', subtitle: 'বইয়ের সংগ্রহ', icon: 'book', category: 'হাদিস', onHome: false, order: 22 },
+  { id: 'qa', title: 'প্রশ্নোত্তর', subtitle: 'জানুন ও জিজ্ঞাসা করুন', icon: 'info', category: 'হাদিস', onHome: false, order: 23 },
+  { id: 'hajj', title: 'হজ্ব ট্র্যাকার', subtitle: 'ধাপে ধাপে হজ্ব ও ওমরাহ', icon: 'mosque', category: 'বিশেষ দিন', onHome: false, order: 24 },
+  { id: 'mirath', title: 'মীরাস ক্যালকুলেটর', subtitle: 'উত্তরাধিকার হিসাব', icon: 'calculate', category: 'হিসাব-নিকাশ', onHome: false, order: 25 },
 ];
 const ICONS = ['menu_book', 'explore', 'touch_app', 'mosque', 'calendar', 'calculate', 'star', 'favorite', 'book', 'language', 'info', 'link', 'article', 'notifications', 'shield', 'dua', 'water', 'moon', 'time', 'list'];
 
@@ -494,6 +509,8 @@ const controlPage = (root) => configPage(root, {
       { path: 'links.playStore', label: 'প্লে স্টোরে অ্যাপের লিংক (থাকলে শেয়ারে এটাই যাবে)' }, { path: 'links.downloadUrl', label: 'বিকল্প ডাউনলোড লিংক (প্লে স্টোর লিংক খালি থাকলে শেয়ারে যাবে)' }, { path: 'links.moreApps', label: '"আরও অ্যাপ" লিংক' },
       { path: 'links.privacy', label: 'প্রাইভেসি পলিসির লিংক' }, { path: 'links.email', label: 'যোগাযোগের ইমেইল' },
       { path: 'shareText', label: 'শেয়ার করার বার্তা', type: 'textarea' }] },
+    { title: 'সূরা ফাতিহার আগে আউযুবিল্লাহ (অডিও)', fields: [
+      { path: 'isteadhaAudio', label: 'আউযুবিল্লাহর অডিও (mp3) লিংক', help: 'এখানে সরাসরি .mp3 লিংক দিলে সূরা ফাতিহা শোনার শুরুতে এটি বাজবে। ফাঁকা থাকলে শুধু লেখা দেখাবে।' }] },
     { title: 'আজকের হাদিস', fields: [
       { path: 'hadithOverrideId', label: 'নির্দিষ্ট হাদিসের আইডি (ফাঁকা = প্রতিদিন ঘুরে ঘুরে)', help: 'কনটেন্ট পেজের হাদিস তালিকা থেকে ডকুমেন্ট আইডি কপি করতে হবে (Firebase Console এ দেখা যায়)।' }] },
     { title: 'শব্দার্থ (Word by word) সোর্স', note: 'Quran.com / Quran Foundation API ব্যবহার করা হয়। API-এর কী লাগলে এখানে দিন; কাজ না করলে অ্যাপ নিজে থেকে শব্দার্থ লুকিয়ে ফেলে।', fields: [

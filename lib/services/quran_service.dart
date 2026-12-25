@@ -130,13 +130,15 @@ class QuranService {
   }
 
   /// সব সূরার টেক্সট অফলাইনের জন্য নামিয়ে রাখা।
-  Future<void> downloadAll(void Function(int done) onProgress) async {
+  Future<bool> downloadAll(void Function(int done) onProgress, {bool Function()? cancelled}) async {
     for (var s = 1; s <= 114; s++) {
+      if (cancelled?.call() == true) return false;
       if (!await isCached(s)) {
         await loadText(s);
       }
       onProgress(s);
     }
+    return true;
   }
 
   // ---------- অনুবাদ নির্বাচন: Quran.com থেকে (যেমন তাইসিরুল কুরআন = রিসোর্স 161) ----------

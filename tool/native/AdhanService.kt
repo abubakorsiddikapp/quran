@@ -75,14 +75,55 @@ class AdhanService : Service() {
             )
             mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
             afd.close()
-            mp.setOnCompletionListener { stopAll() }
-            mp.setOnErrorListener { _, w, x -> err("mp error $w/$x"); stopAll(); true }
+            mp.setOnCompletionListener { m ->
+                // সত্যিই শেষ হলো, নাকি মাঝপথে থেমে গেল — কারণ লিখে রাখা হয় (সেটিংসের আজান-পরীক্ষায় দেখা যায়)
+                val pos = try { m.currentPosition } catch (_: Exception) { -1 }
+                val dur = try { m.duration } catch (_: Exception) { -1 }
+                stopAll("শেষ হয়েছে $pos/$dur ms")
+            }
+            mp.setOnErrorListener { m, w, x ->
+                val pos = try { m.currentPosition } catch (_: Exception) { 0 }
+                err("mp error $w/$x at $pos")
+                if (retried < 2) {
+                    // মাঝপথে ত্রুটি হলে একই জায়গা থেকে আবার চালানোর চেষ্টা
+                    retried++
+                    resumeAdhan(raw, pos)
+                } else {
+                    stopAll("ত্রুটিতে থামল $w/$x at $pos")
+                }
+                true
+            }
             mp.prepare()
             mp.start()
             player = mp
         } catch (e: Exception) {
             err("play: " + e.toString())
             stopAll()
+        }
+    }
+
+    private var retried = 0
+
+    private fun resumeAdhan(raw: String, pos: Int) {
+        try {
+            player?.release()
+            player = null
+            val id = resources.getIdentifier(raw, "raw", packageName)
+            val afd = resources.openRawResourceFd(id)
+            val mp = MediaPlayer()
+            mp.setAudioAttributes(
+                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
+            )
+            mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+            afd.close()
+            mp.setOnCompletionListener { stopAll("শেষ হয়েছে (পুনরায় চালু হওয়ার পর)") }
+            mp.setOnErrorListener { _, w, x -> err("mp error2 $w/$x"); stopAll("ত্রুটিতে থামল (২য়) $w/$x"); true }
+            mp.prepare()
+            mp.seekTo(pos)
+            mp.start()
+            player = mp
+        } catch (e: Exception) {
+            stopAll("পুনরায় চালু ব্যর্থ: " + e.toString())
         }
     }
 
@@ -180,7 +221,11 @@ class AdhanService : Service() {
         return b.build()
     }
 
-    private fun stopAll() {
+    private fun stopAll(why: String = "ব্যবহারকারী/সিস্টেম বন্ধ করেছে") {
+        try {
+            getSharedPreferences("noor_adhan", Context.MODE_PRIVATE).edit().putString("stopWhy", why).putLong("stopAt", System.currentTimeMillis()).apply()
+        } catch (_: Exception) {
+        }
         try { player?.stop() } catch (_: Exception) {}
         try { player?.release() } catch (_: Exception) {}
         player = null
@@ -190,7 +235,20 @@ class AdhanService : Service() {
         stopSelf()
     }
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        // অ্যাপ রিসেন্ট থেকে সরালেও আজান বাজতে থাকবে; শুধু কারণ লিখে রাখি
+        try { getSharedPreferences("noor_adhan", Context.MODE_PRIVATE).edit().putString("taskRemoved", "অ্যাপ রিসেন্ট থেকে সরানো হয়েছিল").apply() } catch (_: Exception) {}
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onDestroy() {
+        try {
+            val sp = getSharedPreferences("noor_adhan", Context.MODE_PRIVATE)
+            if (sp.getLong("stopAt", 0L) < System.currentTimeMillis() - 5000) {
+                // stopAll ছাড়াই সার্ভিস শেষ — সিস্টেম/ফোনের ব্যাটারি-ম্যানেজার মেরে ফেলেছে
+                sp.edit().putString("stopWhy", "সিস্টেম সার্ভিস বন্ধ করেছে (ব্যাটারি/মেমোরি ম্যানেজার)").putLong("stopAt", System.currentTimeMillis()).apply()
+            }
+        } catch (_: Exception) {}
         try { player?.release() } catch (_: Exception) {}
         player = null
         try { if (wake?.isHeld == true) wake?.release() } catch (_: Exception) {}

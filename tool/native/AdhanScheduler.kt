@@ -62,6 +62,9 @@ object AdhanScheduler {
                     m["next"] = next
                     m["lastFire"] = sp.getLong("lastFire", 0L)
                     m["err"] = sp.getString("err", "") ?: ""
+                    m["stopWhy"] = sp.getString("stopWhy", "") ?: ""
+                    m["stopAt"] = sp.getLong("stopAt", 0L)
+                    m["taskRemoved"] = sp.getString("taskRemoved", "") ?: ""
                     result.success(m)
                 }
                 "surahSet" -> {

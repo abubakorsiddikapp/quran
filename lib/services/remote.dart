@@ -43,6 +43,7 @@ final Map<String, dynamic> defaultConfig = {
   'links': {'playStore': '', 'downloadUrl': '', 'moreApps': '', 'privacy': '', 'email': ''},
   'shareText': 'বাংলা অর্থসহ কুরআন, নামাজের সময়, কিবলা ও আরও অনেক কিছু — এই অ্যাপটি ব্যবহার করে দেখুন।',
   'hadithOverrideId': '',
+  'isteadhaAudio': '',
   'homeShortcuts': ['hadith', 'names99', 'duas', 'khatm', 'namaz_shikkha', 'library', 'ayatul_kursi', 'words', 'tracker', 'qibla', 'calendar', 'zakat'],
   'namazShikkha': [],
 };
@@ -59,6 +60,21 @@ const List<FeatureDef> defaultFeatures = [
   FeatureDef(id: 'notices', title: 'নোটিশ', subtitle: 'নতুন ঘোষণা', icon: 'notifications', category: 'অন্যান্য', order: 8),
   FeatureDef(id: 'duas', title: 'দোয়া সমূহ', subtitle: 'দৈনন্দিন দোয়া', icon: 'dua', category: 'দোয়া ও আমল', kind: 'list', order: 9),
   FeatureDef(id: 'names99', title: 'আসমাউল হুসনা', subtitle: '৯৯ নাম', icon: 'star', category: 'দোয়া ও আমল', kind: 'list', order: 10),
+  FeatureDef(id: 'topics', title: 'বিষয়ভিত্তিক আয়াত', subtitle: 'বিষয় ধরে পড়ুন', icon: 'list', category: 'কুরআন', order: 11),
+  FeatureDef(id: 'hifz', title: 'হিফজ মোড', subtitle: 'মুখস্থ ও রিভিশন', icon: 'book', category: 'কুরআন', order: 12),
+  FeatureDef(id: 'khatm', title: 'খতম পরিকল্পনা', subtitle: 'দিনের ভাগ', icon: 'calendar', category: 'কুরআন', order: 13),
+  FeatureDef(id: 'words', title: 'কুরআনের অনুবাদ শিখি', subtitle: 'বেশি আসা ৩০০ শব্দ', icon: 'language', category: 'কুরআন', order: 14),
+  FeatureDef(id: 'surah_alarm', title: 'সুরা অ্যালার্ম', subtitle: 'সময়মতো তিলাওয়াত বাজবে', icon: 'time', category: 'কুরআন', order: 15),
+  FeatureDef(id: 'bookmarks', title: 'সংরক্ষিত আয়াত', subtitle: 'বুকমার্ক', icon: 'favorite', category: 'কুরআন', order: 16),
+  FeatureDef(id: 'namaz_shikkha', title: 'নামাজ শিক্ষা', subtitle: 'নামাজ শেখার পাঠ', icon: 'mosque', category: 'নামাজ', order: 17),
+  FeatureDef(id: 'tracker', title: 'নামাজ ট্র্যাকার', subtitle: 'ওয়াক্তের হিসাব', icon: 'list', category: 'নামাজ', order: 18),
+  FeatureDef(id: 'mosque', title: 'মসজিদ আশেপাশে', subtitle: 'ম্যাপে খুঁজুন', icon: 'mosque', category: 'নামাজ', order: 19),
+  FeatureDef(id: 'hadith', title: 'হাদিস গ্রন্থ', subtitle: 'বুখারী, মুসলিম ও আরও', icon: 'menu_book', category: 'হাদিস', order: 20),
+  FeatureDef(id: 'waaz', title: 'ওয়াজ ও গজল', subtitle: 'ভিডিও দেখুন-শুনুন', icon: 'article', category: 'হাদিস', order: 21),
+  FeatureDef(id: 'library', title: 'ইসলামিক বই', subtitle: 'বইয়ের সংগ্রহ', icon: 'book', category: 'হাদিস', order: 22),
+  FeatureDef(id: 'qa', title: 'প্রশ্নোত্তর', subtitle: 'জানুন ও জিজ্ঞাসা করুন', icon: 'info', category: 'হাদিস', order: 23),
+  FeatureDef(id: 'hajj', title: 'হজ্ব ট্র্যাকার', subtitle: 'ধাপে ধাপে হজ্ব ও ওমরাহ', icon: 'mosque', category: 'বিশেষ দিন', order: 24),
+  FeatureDef(id: 'mirath', title: 'মীরাস ক্যালকুলেটর', subtitle: 'উত্তরাধিকার হিসাব', icon: 'calculate', category: 'হিসাব-নিকাশ', order: 25),
 ];
 
 /// Firestore থেকে লাইভ কনফিগ, ফিচার, নোটিশ ও হাদিস — এডমিন প্যানেলের পরিবর্তন সাথে সাথে অ্যাপে আসে।

@@ -290,7 +290,10 @@ class PrayerService extends ChangeNotifier {
       final err = '${m['err'] ?? ''}';
       final nx = next == 0 ? 'নেই' : bnTime(DateTime.fromMillisecondsSinceEpoch(next));
       final lf = last == 0 ? 'এখনো বাজেনি' : bnTime(DateTime.fromMillisecondsSinceEpoch(last));
-      return 'নির্ধারিত আজান: ${bn(cnt)}টি • পরেরটি: $nx • শেষবার চালু: $lf${err.isEmpty ? '' : '\nত্রুটি: $err'}';
+      final why = '${m['stopWhy'] ?? ''}';
+      final stopAt = (m['stopAt'] ?? 0) as int;
+      final sw = why.isEmpty ? '' : '\nশেষ আজান থামার কারণ: $why (${bnTime(DateTime.fromMillisecondsSinceEpoch(stopAt))})';
+      return 'নির্ধারিত আজান: ${bn(cnt)}টি • পরেরটি: $nx • শেষবার চালু: $lf${err.isEmpty ? '' : '\nত্রুটি: $err'}$sw';
     } catch (e) {
       return 'আজান সার্ভিস পাওয়া যায়নি ($e)';
     }

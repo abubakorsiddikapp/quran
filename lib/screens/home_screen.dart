@@ -161,7 +161,7 @@ class _Header extends StatelessWidget {
                   const SizedBox(width: 3),
                   Flexible(
                     child: Text(
-                      '${prayer.place.split(',').first} • ${hijriString(DateTime.now(), s.hijriOffset)}',
+                      prayer.place.split(',').first,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 11.5, color: context.softText),
@@ -260,7 +260,17 @@ class _PrayerHeroState extends State<PrayerHero> {
                 children: [
                   Row(
                     children: [
-                      const Expanded(child: Text('পরবর্তী ওয়াক্ত', style: TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w600))),
+                      Expanded(
+                        child: Text.rich(
+                          TextSpan(children: [
+                            const TextSpan(text: 'পরবর্তী ওয়াক্ত', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
+                            TextSpan(text: '  •  ${hijriString(now, s.hijriOffset)}', style: const TextStyle(color: Brand.gold, fontWeight: FontWeight.w700, fontSize: 11.5)),
+                          ]),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12.5),
+                        ),
+                      ),
                       InkWell(
                         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QiblaScreen())),
                         borderRadius: BorderRadius.circular(20),

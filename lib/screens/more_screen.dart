@@ -125,10 +125,15 @@ class _MoreScreenState extends State<MoreScreen> {
   @override
   Widget build(BuildContext context) {
     final hub = context.watch<RemoteHub>();
+    final built = _builtIn();
+    final bIds = {for (final b in built) b.id};
+    // বিল্ট-ইন ফিচারও এডমিন প্যানেল থেকে চালু/বন্ধ করা যায় (প্যানেলে না থাকলে ডিফল্ট চালু)
     final items = <_Item>[
       for (final f in hub.activeFeatures)
-        _Item(f.id, f.title, f.subtitle, iconFor(f.icon), _place[f.id] ?? _alias[f.category] ?? f.category, (c) => openFeature(c, f)),
-      ..._builtIn(),
+        if (!bIds.contains(f.id)) _Item(f.id, f.title, f.subtitle, iconFor(f.icon), _place[f.id] ?? _alias[f.category] ?? f.category, (c) => openFeature(c, f)),
+      for (final b in built)
+        if (hub.featureById(b.id)?.enabled != false)
+          _Item(b.id, b.title, b.sub, b.icon, b.section, b.open),
     ];
     final secs = <String>[...order.where((s) => items.any((i) => i.section == s)), ...{for (final i in items) i.section}.where((s) => !order.contains(s))];
     final shown = items.where((i) {

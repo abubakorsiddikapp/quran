@@ -60,6 +60,7 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   int? _dl; // ডাউনলোড অগ্রগতি
+  bool _dlCancel = false;
 
   @override
   Widget build(BuildContext context) {
@@ -198,17 +199,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
           tile(
             Icons.download_for_offline_rounded,
             'অফলাইনের জন্য নামিয়ে রাখুন',
-            _dl == null ? 'সব সূরার আরবি ও অনুবাদ ফোনে সংরক্ষণ' : 'ডাউনলোড হচ্ছে... ${bn(_dl!)}/${bn(114)}',
-            trailing: _dl == null ? const Icon(Icons.chevron_right_rounded) : const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)),
+            _dl == null
+                ? 'সব সূরার আরবি ও অনুবাদ ফোনে সংরক্ষণ (চাপলে শুরু হবে)'
+                : (_dlCancel ? 'বাতিল হচ্ছে...' : 'ডাউনলোড হচ্ছে... ${bn(_dl!)}/${bn(114)}'),
+            trailing: _dl == null
+                ? const Icon(Icons.chevron_right_rounded)
+                : TextButton.icon(
+                    style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
+                    onPressed: _dlCancel ? null : () => setState(() => _dlCancel = true),
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                    label: const Text('বাতিল'),
+                  ),
             onTap: _dl != null
                 ? null
                 : () async {
-                    setState(() => _dl = 0);
+                    final ok = await showDialog<bool>(
+                      context: context,
+                      builder: (c) => AlertDialog(
+                        title: const Text('সব সূরা নামাবেন?'),
+                        content: const Text('১১৪টি সূরার আরবি ও অনুবাদ ফোনে নামবে, যাতে ইন্টারনেট ছাড়াও পড়া যায়। চালানোর সময় যেকোনো মুহূর্তে "বাতিল" চাপা যাবে।'),
+                        actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('না')), FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('নামান'))],
+                      ),
+                    );
+                    if (ok != true) return;
+                    setState(() {
+                      _dl = 0;
+                      _dlCancel = false;
+                    });
                     try {
-                      await QuranService.instance.downloadAll((d) {
+                      final done = await QuranService.instance.downloadAll((d) {
                         if (mounted) setState(() => _dl = d);
-                      });
-                      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('সব সূরা অফলাইনের জন্য প্রস্তুত')));
+                      }, cancelled: () => _dlCancel);
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(done ? 'সব সূরা অফলাইনের জন্য প্রস্তুত' : 'ডাউনলোড বাতিল করা হয়েছে (যা নেমেছে তা থাকবে)')));
+                      }
                     } catch (_) {
                       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ডাউনলোড থেমে গেছে। ইন্টারনেট দেখে আবার চেষ্টা করুন।')));
                     }

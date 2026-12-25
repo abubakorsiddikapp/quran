@@ -141,7 +141,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
     _pending = first == 0 ? 1 : first;
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 700), () {
-      if (mounted) context.read<AppSettings>().setLastRead(widget.surah, _pending);
+      if (!mounted) return;
+      final au = context.read<AudioController>();
+      // এই সূরার তিলাওয়াত বাজলে অডিওই "সর্বশেষ পঠিত" ঠিক করে; স্ক্রল তখন হিসাবে ঢোকে না
+      if (au.isActive(widget.surah) && au.playing) return;
+      context.read<AppSettings>().setLastRead(widget.surah, _pending);
     });
   }
 
@@ -166,6 +170,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
       for (final r in hub.reciters) {
         if (r.id == s.reciter) reciterName = r.name;
       }
+      // সূরা ফাতিহা শুরুর আগে আউযুবিল্লাহর অডিও (এডমিন প্যানেলে লিংক দিলে)
+      final ist = '${hub.config['isteadhaAudio'] ?? ''}'.trim();
+      if (widget.surah == 1 && zeroIndex == 0 && ist.isNotEmpty) bis = ist;
       await audio.playSurah(widget.surah, urls,
           start: zeroIndex, bismillahUrl: bis, surahName: meta.bn, reciterName: reciterName);
     } catch (_) {
@@ -740,8 +747,17 @@ class _OfflineButtonState extends State<_OfflineButton> {
         child: Column(
           children: [
             LinearProgressIndicator(value: p, color: Brand.gold, backgroundColor: Colors.white24, minHeight: 4),
-            const SizedBox(height: 4),
-            Text('অডিও নামছে ${bn((p * 100).round())}%', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+            const SizedBox(height: 2),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text('অডিও নামছে ${bn((p * 100).round())}%', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              const SizedBox(width: 8),
+              TextButton.icon(
+                style: TextButton.styleFrom(foregroundColor: Colors.redAccent.shade100, visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8)),
+                onPressed: () => _cache.cancel(_key),
+                icon: const Icon(Icons.close_rounded, size: 16),
+                label: const Text('বাতিল', style: TextStyle(fontSize: 12)),
+              ),
+            ]),
           ],
         ),
       );

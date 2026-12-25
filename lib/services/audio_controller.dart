@@ -33,6 +33,17 @@ class AudioController extends ChangeNotifier {
   }
   StreamSubscription? _a, _b;
 
+  /// ব্যবহারকারী সত্যিই যে আয়াতটি শুনছে তা জানায় (সূরা, আয়াত নম্বর ১ থেকে) — "সর্বশেষ পঠিত" ও দৈনিক লক্ষ্যের হিসাবের জন্য।
+  void Function(int surah, int ayah)? onAyah;
+  String? _lastReported;
+
+  void _report(int s, int ayah) {
+    final k = '$s:$ayah';
+    if (_lastReported == k) return;
+    _lastReported = k;
+    onAyah?.call(s, ayah);
+  }
+
   /// তিলাওয়াতের গতি (০.৫x – ২x); ফোনে মনে রাখা হয়।
   double speed = 1.0;
   static const speeds = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
@@ -64,6 +75,7 @@ class AudioController extends ChangeNotifier {
     _a = player.currentIndexStream.listen((i) {
       if (i == null) return;
       final ai = i - _offset;
+      if (ai >= 0 && surah != null && !_hifz) _report(surah!, ai + 1);
       if (ai != index) {
         index = ai;
         notifyListeners();
@@ -164,6 +176,7 @@ class AudioController extends ChangeNotifier {
       surah = s;
       _offset = bismillahUrl != null ? 1 : 0;
       index = start == 0 && bismillahUrl != null ? -1 : start;
+      _lastReported = null;
       final cache = AudioCache.instance;
       final art = await _cover();
       Future<AudioSource> src(String url, MediaItem tag) async {
@@ -173,7 +186,7 @@ class AudioController extends ChangeNotifier {
 
       final children = <AudioSource>[
         if (bismillahUrl != null)
-          await src(bismillahUrl, MediaItem(id: 'b_$s', title: 'বিসমিল্লাহ', album: 'সূরা $surahName', artist: reciterName, artUri: art)),
+          await src(bismillahUrl, MediaItem(id: 'b_$s', title: s == 1 ? 'আউযুবিল্লাহ' : 'বিসমিল্লাহ', album: 'সূরা $surahName', artist: reciterName, artUri: art)),
         for (var i = 0; i < urls.length; i++)
           await src(urls[i],
               MediaItem(id: 'a_${s}_$i', title: 'সূরা $surahName • আয়াত ${bn(i + 1)}', album: 'কুরআন', artist: reciterName, artUri: art)),
@@ -181,8 +194,7 @@ class AudioController extends ChangeNotifier {
       final initial = (start == 0 && bismillahUrl != null) ? 0 : start + _offset;
       await player.setAudioSource(ConcatenatingAudioSource(children: children), initialIndex: initial);
       notifyListeners();
-      // বাজানো শুরু হলে পেছনে নিজে থেকে সূরার অডিও ফোনে নামতে থাকে (পরেরবার অফলাইনেও চলবে)
-      AudioCache.instance.downloadSurah('${s}_$reciterName', [if (bismillahUrl != null) bismillahUrl, ...urls]);
+      // ডাউনলোড শুধু ব্যবহারকারী নিজে বোতাম চাপলেই হয় — শোনার সময় নিজে থেকে কিছু নামে না
       // await করা হয় না: play() সূরা শেষ না হওয়া পর্যন্ত ফেরে না, তাতে পরের সূরা আটকে যেত
       player.play().catchError((_) {});
     } catch (e) {

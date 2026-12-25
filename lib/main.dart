@@ -32,6 +32,7 @@ Future<void> main() async {
       ChangeNotifierProvider.value(value: prayer),
       ChangeNotifierProvider(
         create: (_) => AudioController()
+          ..onAyah = settings.recordListen
           ..configure(
             reciterId: () => settings.reciter,
             reciterName: (id) {
