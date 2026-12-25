@@ -33,15 +33,30 @@ class AudioController extends ChangeNotifier {
   }
   StreamSubscription? _a, _b;
 
-  /// ব্যবহারকারী সত্যিই যে আয়াতটি শুনছে তা জানায় (সূরা, আয়াত নম্বর ১ থেকে) — "সর্বশেষ পঠিত" ও দৈনিক লক্ষ্যের হিসাবের জন্য।
+  /// ব্যবহারকারী সত্যিই যে আয়াতটি শুনেছে (সূরা, আয়াত নম্বর ১ থেকে) — একটি আয়াতে টানা কিছুক্ষণ বাজলেই শুধু জানানো হয়।
+  /// এটাই "সর্বশেষ পঠিত" ও দৈনিক লক্ষ্যের একমাত্র উৎস; তাই দ্রুত স্কিপ করলে বা শুধু ডাউনলোড করলে কিছু যোগ হয় না।
   void Function(int surah, int ayah)? onAyah;
   String? _lastReported;
+  Timer? _listenTimer;
 
-  void _report(int s, int ayah) {
+  /// শেষবার অডিওতে কিছু ঘটার সময় — রিডার পেজ এর পরপর স্ক্রলকে "সর্বশেষ পঠিত" হিসেবে ধরে না।
+  DateTime lastActivity = DateTime.fromMillisecondsSinceEpoch(0);
+
+  void _armListen() {
+    _listenTimer?.cancel();
+    _listenTimer = null;
+    lastActivity = DateTime.now();
+    final s = surah;
+    if (s == null || _hifz || !playing || index < 0) return;
+    final ayah = index + 1;
     final k = '$s:$ayah';
     if (_lastReported == k) return;
-    _lastReported = k;
-    onAyah?.call(s, ayah);
+    _listenTimer = Timer(const Duration(milliseconds: 1500), () {
+      if (surah == s && index + 1 == ayah && playing && !_hifz && _lastReported != k) {
+        _lastReported = k;
+        onAyah?.call(s, ayah);
+      }
+    });
   }
 
   /// তিলাওয়াতের গতি (০.৫x – ২x); ফোনে মনে রাখা হয়।
@@ -75,17 +90,18 @@ class AudioController extends ChangeNotifier {
     _a = player.currentIndexStream.listen((i) {
       if (i == null) return;
       final ai = i - _offset;
-      if (ai >= 0 && surah != null && !_hifz) _report(surah!, ai + 1);
       if (ai != index) {
         index = ai;
         notifyListeners();
       }
+      _armListen();
     });
     _b = player.playerStateStream.listen((st) {
       final p = st.playing && st.processingState != ProcessingState.completed;
       if (p != playing) {
         playing = p;
         notifyListeners();
+        _armListen();
       }
       if (st.processingState == ProcessingState.completed) {
         playing = false;
@@ -278,6 +294,7 @@ class AudioController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _listenTimer?.cancel();
     _a?.cancel();
     _b?.cancel();
     player.dispose();

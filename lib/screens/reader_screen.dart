@@ -143,8 +143,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
     _debounce = Timer(const Duration(milliseconds: 700), () {
       if (!mounted) return;
       final au = context.read<AudioController>();
-      // এই সূরার তিলাওয়াত বাজলে অডিওই "সর্বশেষ পঠিত" ঠিক করে; স্ক্রল তখন হিসাবে ঢোকে না
-      if (au.isActive(widget.surah) && au.playing) return;
+      // তিলাওয়াত চললে (যেকোনো সূরার) অডিওই "সর্বশেষ পঠিত" ঠিক করে; পেজের নিজে-নিজে স্ক্রল তা বদলায় না
+      if (au.playing || DateTime.now().difference(au.lastActivity).inSeconds < 5) return;
       context.read<AppSettings>().setLastRead(widget.surah, _pending);
     });
   }

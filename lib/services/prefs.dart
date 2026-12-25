@@ -72,10 +72,8 @@ class AppSettings extends ChangeNotifier {
 
   int get lastSurah => _p.getInt('lastSurah') ?? 0;
   int get lastAyah => _p.getInt('lastAyah') ?? 0;
+  /// পড়ার সময় স্ক্রল করে থাকা জায়গা মনে রাখে — দৈনিক লক্ষ্যে কিছু যোগ করে না (লক্ষ্য শুধু শোনা আয়াত গোনে)।
   void setLastRead(int surah, int ayah) {
-    final sameSurah = surah == lastSurah;
-    final diff = ayah - lastAyah;
-    _countRead(sameSurah && diff > 0 && diff <= 40 ? diff : 1);
     _p.setInt('lastSurah', surah);
     _p.setInt('lastAyah', ayah);
     _done();
