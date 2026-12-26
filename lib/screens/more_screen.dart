@@ -20,6 +20,8 @@ import 'hajj_screen.dart';
 import 'waaz_screen.dart';
 import 'surah_alarm_screen.dart';
 import 'words_screen.dart';
+import 'ramadan_screen.dart';
+import 'fitra_screen.dart';
 import '../hub/hubs.dart';
 
 class MoreScreen extends StatefulWidget {
@@ -106,6 +108,8 @@ class _MoreScreenState extends State<MoreScreen> {
         _Item('qa', 'প্রশ্নোত্তর', 'জানুন ও জিজ্ঞাসা করুন', Icons.forum_rounded, 'হাদিস ও ইসলামিক জ্ঞান', (c) => appTab.value = 3),
         _Item('hajj', 'হজ্ব ট্র্যাকার', 'ধাপে ধাপে হজ্ব ও ওমরাহ', Icons.mosque_rounded, 'বিশেষ দিন', (c) => _go(c, const HajjScreen())),
         for (final e in kHubEntries) _Item(e.id, e.title, e.sub, e.icon, e.section, (c) => openHub(c, e.def)),
+        _Item('ramadan_time', 'রমজানের সময়সূচী', 'সাহরি-ইফতার ও কাউন্টডাউন', Icons.nights_stay_rounded, 'বিশেষ দিন', (c) => _go(c, const RamadanScreen())),
+        _Item('fitra_calc', 'ফিতরা ক্যালকুলেটর', 'জনপ্রতি ও মোট হিসাব', Icons.calculate_rounded, 'হিসাব-নিকাশ', (c) => _go(c, const FitraScreen())),
         _Item('quiz', 'ইসলামিক কুইজ', 'জ্ঞান যাচাই করুন', Icons.quiz_rounded, 'হাদিস ও ইসলামিক জ্ঞান', (c) => openQuiz(c)),
         _Item('mirath', 'মীরাস ক্যালকুলেটর', 'উত্তরাধিকার হিসাব', Icons.balance_rounded, 'হিসাব-নিকাশ', (c) => _go(c, const MirathScreen())),
       ];
