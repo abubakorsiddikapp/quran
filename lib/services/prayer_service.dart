@@ -115,6 +115,7 @@ class PrayerService extends ChangeNotifier {
     lat = d.lat;
     lng = d.lng;
     place = '${d.bn}, বাংলাদেশ';
+    s.saveCountry('BD');
     s.saveLocation(lat, lng, place);
     notifyListeners();
     scheduleAll();
@@ -154,6 +155,7 @@ class PrayerService extends ChangeNotifier {
           ? p.locality!
           : (p.subAdministrativeArea ?? p.administrativeArea ?? '');
       final country = p.country ?? '';
+      s.saveCountry(p.isoCountryCode ?? '');
       final out = [city, country].where((e) => e.isNotEmpty).join(', ');
       return out.isEmpty ? place : out;
     } catch (_) {

@@ -168,12 +168,21 @@ class AppSettings extends ChangeNotifier {
 
   // ---- হিজরি ও নামাজ ----
   /// এডমিন প্যানেল থেকে সবার জন্য ঘোষিত হিজরি সংশোধন (থাকলে এটাই প্রযোজ্য)
-  int? adminHijri;
-  void setAdminHijri(int? v) {
-    if (v == adminHijri) return;
-    adminHijri = v;
+  Map<String, int>? adminHijriMap;
+  void setAdminHijriMap(Map<String, int>? m) {
+    adminHijriMap = m;
     _done();
   }
+
+  /// ব্যবহারকারীর দেশের কোড (লোকেশন থেকে; না থাকলে BD)
+  String get countryCode => _p.getString('cc') ?? 'BD';
+  void saveCountry(String cc) {
+    if (cc.isEmpty || cc == countryCode) return;
+    _p.setString('cc', cc.toUpperCase());
+    _done();
+  }
+
+  int? get adminHijri => adminHijriMap?[countryCode];
 
   int get userHijriOffset => _p.getInt('hijriOffset') ?? -1;
   int get hijriOffset => adminHijri ?? userHijriOffset;

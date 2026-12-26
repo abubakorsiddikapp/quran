@@ -9,7 +9,7 @@ const testInterstitial = 'ca-app-pub-3940256099942544/1033173712';
 /// ডিফল্ট কনফিগ — Firestore এর `config/app` ডকুমেন্ট এগুলোকে ওভাররাইড করে।
 final Map<String, dynamic> defaultConfig = {
   'maintenance': {'enabled': false, 'message': 'অ্যাপটি সাময়িকভাবে রক্ষণাবেক্ষণের কাজে আছে। একটু পরে আবার চেষ্টা করুন।'},
-  'hijriAdmin': {'enabled': false, 'offset': -1},
+  'hijriAdmin': {'enabled': false, 'offset': -1, 'countries': 'BD=-1'},
   'minBuild': 0,
   'latestBuild': 0,
   'updateUrl': '',
@@ -183,10 +183,20 @@ class RemoteHub extends ChangeNotifier {
   bool get maintenance => sub('maintenance')['enabled'] == true;
   String get maintenanceMsg => (sub('maintenance')['message'] ?? '') as String;
   /// এডমিন ঘোষিত হিজরি সংশোধন (বন্ধ থাকলে null — তখন ব্যবহারকারীর নিজের সেটিং)
-  int? get hijriAdminOffset {
+  Map<String, int>? get hijriAdminMap {
     final m = config['hijriAdmin'];
-    if (m is Map && m['enabled'] == true) return (((m['offset'] ?? 0) as num).toInt()).clamp(-3, 3).toInt();
-    return null;
+    if (m is! Map || m['enabled'] != true) return null;
+    final out = <String, int>{};
+    final txt = '${m['countries'] ?? ''}';
+    for (final line in txt.split(RegExp(r'[\n,;]'))) {
+      final p = line.split('=');
+      if (p.length != 2) continue;
+      final v = int.tryParse(p[1].trim().replaceAll('−', '-').replaceAll('+', ''));
+      final cc = p[0].trim().toUpperCase();
+      if (v != null && cc.isNotEmpty) out[cc] = v.clamp(-3, 3).toInt();
+    }
+    if (out.isEmpty) out['BD'] = (((m['offset'] ?? -1) as num).toInt()).clamp(-3, 3).toInt();
+    return out;
   }
 
   int get minBuild => ((config['minBuild'] ?? 0) as num).toInt();
