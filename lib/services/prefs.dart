@@ -167,7 +167,16 @@ class AppSettings extends ChangeNotifier {
   }
 
   // ---- হিজরি ও নামাজ ----
-  int get hijriOffset => _p.getInt('hijriOffset') ?? -1;
+  /// এডমিন প্যানেল থেকে সবার জন্য ঘোষিত হিজরি সংশোধন (থাকলে এটাই প্রযোজ্য)
+  int? adminHijri;
+  void setAdminHijri(int? v) {
+    if (v == adminHijri) return;
+    adminHijri = v;
+    _done();
+  }
+
+  int get userHijriOffset => _p.getInt('hijriOffset') ?? -1;
+  int get hijriOffset => adminHijri ?? userHijriOffset;
   set hijriOffset(int v) {
     _p.setInt('hijriOffset', v.clamp(-3, 3).toInt());
     _done();

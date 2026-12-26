@@ -294,6 +294,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ]),
           ),
+          if (s.adminHijri != null)
+            tile(Icons.calendar_month_rounded, 'হিজরি তারিখ (চাঁদ দেখা অনুযায়ী)', 'ঘোষণা অনুযায়ী অ্যাপ নিজেই ঠিক করেছে — আপনাকে কিছু করতে হবে না',
+                trailing: Text(s.adminHijri! > 0 ? '+${bn(s.adminHijri!)}' : (s.adminHijri! < 0 ? '−${bn(-s.adminHijri!)}' : bn(0)), style: const TextStyle(fontWeight: FontWeight.w800)))
+          else
           tile(Icons.calendar_month_rounded, 'হিজরি তারিখ সংশোধন', 'চাঁদ দেখার সাথে মেলাতে (বাংলাদেশে সাধারণত −১ দিন)',
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 IconButton(onPressed: () => s.hijriOffset = s.hijriOffset - 1, icon: const Icon(Icons.remove_circle_outline_rounded)),

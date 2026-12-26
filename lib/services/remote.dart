@@ -9,6 +9,7 @@ const testInterstitial = 'ca-app-pub-3940256099942544/1033173712';
 /// ডিফল্ট কনফিগ — Firestore এর `config/app` ডকুমেন্ট এগুলোকে ওভাররাইড করে।
 final Map<String, dynamic> defaultConfig = {
   'maintenance': {'enabled': false, 'message': 'অ্যাপটি সাময়িকভাবে রক্ষণাবেক্ষণের কাজে আছে। একটু পরে আবার চেষ্টা করুন।'},
+  'hijriAdmin': {'enabled': false, 'offset': -1},
   'minBuild': 0,
   'latestBuild': 0,
   'updateUrl': '',
@@ -181,6 +182,13 @@ class RemoteHub extends ChangeNotifier {
 
   bool get maintenance => sub('maintenance')['enabled'] == true;
   String get maintenanceMsg => (sub('maintenance')['message'] ?? '') as String;
+  /// এডমিন ঘোষিত হিজরি সংশোধন (বন্ধ থাকলে null — তখন ব্যবহারকারীর নিজের সেটিং)
+  int? get hijriAdminOffset {
+    final m = config['hijriAdmin'];
+    if (m is Map && m['enabled'] == true) return (((m['offset'] ?? 0) as num).toInt()).clamp(-3, 3).toInt();
+    return null;
+  }
+
   int get minBuild => ((config['minBuild'] ?? 0) as num).toInt();
   int get latestBuild => ((config['latestBuild'] ?? 0) as num).toInt();
   String get updateUrl => (config['updateUrl'] ?? '') as String;

@@ -24,6 +24,9 @@ Future<void> main() async {
   await QuranService.instance.loadMeta();
   final remote = RemoteHub(enabled: Boot.firebaseOk)..start();
   final prayer = PrayerService(settings);
+  void syncHijri() => settings.setAdminHijri(remote.hijriAdminOffset);
+  remote.addListener(syncHijri);
+  syncHijri();
 
   runApp(MultiProvider(
     providers: [
