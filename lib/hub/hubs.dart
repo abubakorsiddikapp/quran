@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../screens/quiz_screen.dart';
 import 'hub_model.dart';
 import 'hub_screen.dart';
 import 'data_amol.dart';
@@ -7,6 +8,10 @@ import 'data_janaza.dart';
 import 'data_kalima.dart';
 import 'data_munajat.dart';
 import 'data_ruqyah.dart';
+import 'data_names.dart';
+import 'data_qaida.dart';
+import 'data_ramadan.dart';
+import 'data_seerat.dart';
 import 'data_sunnah.dart';
 import 'data_masail.dart';
 import 'data_wudu.dart';
@@ -29,6 +34,12 @@ final List<HubEntry> kHubEntries = [
   HubEntry('munajat', 'মুনাজাত', 'কুরআনি ও বিষয়ভিত্তিক', Icons.front_hand_rounded, 'দোয়া, যিকির ও আমল', kMunajatHub),
   HubEntry('kalima', '৫ কালেমা', 'কালেমা ও ঈমান মুখস্থ', Icons.favorite_rounded, 'হাদিস ও ইসলামিক জ্ঞান', kKalimaHub),
   HubEntry('ruqyah', 'রুকইয়াহ শারইয়্যাহ', 'কুরআন ও মাসনুন দোয়া', Icons.health_and_safety_rounded, 'দোয়া, যিকির ও আমল', kRuqyahHub),
+  HubEntry('nurani_qaida', 'নুরানী কায়দা', 'কুরআন পড়া শিখুন', Icons.abc_rounded, 'কুরআন', kQaidaHub),
+  HubEntry('seerat', 'সীরাতুন্নবী ﷺ', 'নবীজির জীবনী', Icons.auto_stories_rounded, 'হাদিস ও ইসলামিক জ্ঞান', kSeeratHub),
+  HubEntry('islamic_names', 'ইসলামিক নাম', 'অর্থসহ নাম', Icons.badge_rounded, 'হাদিস ও ইসলামিক জ্ঞান', kNamesHub),
+  HubEntry('ramadan_special', 'রমজান, ঈদ ও কুরবানি', 'রোজা, ফিতরা ও বিশেষ দিন', Icons.nightlight_round, 'বিশেষ দিন', kRamadanHub),
 ];
+
+void openQuiz(BuildContext c) => Navigator.push(c, MaterialPageRoute(builder: (_) => const QuizScreen()));
 
 void openHub(BuildContext c, HubDef d) => Navigator.push(c, MaterialPageRoute(builder: (_) => HubScreen(d)));
