@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../core/bn.dart';
-import '../core/theme.dart';
+import '../hub/data_namaz.dart';
+import '../hub/hub_model.dart';
+import '../hub/hub_screen.dart';
 import '../services/remote.dart';
-import '../widgets/common.dart';
 
-/// নামাজ শিক্ষা — পাঠগুলো এডমিন প্যানেল থেকে যোগ হয় (config/app → namazShikkha)।
-/// প্রতিটি পাঠ: {"title": "...", "text": "..."}। কনটেন্ট না থাকলে "শীঘ্রই আসছে" দেখায়।
+/// নামাজ শিক্ষা — অ্যাপের ভেতরের পূর্ণ গাইড; এডমিন প্যানেলের পাঠ (config/app → namazShikkha) থাকলে অতিরিক্ত ট্যাবে আসে।
 class NamazShikkhaScreen extends StatelessWidget {
   const NamazShikkhaScreen({super.key});
 
@@ -22,51 +21,25 @@ class NamazShikkhaScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hub = context.watch<RemoteHub>();
-    final list = lessons(hub);
-    return Scaffold(
-      appBar: AppBar(title: const Text('নামাজ শিক্ষা')),
-      body: list.isEmpty
-          ? const EmptyState(Icons.school_rounded, 'নামাজ শিক্ষার পাঠ শীঘ্রই যুক্ত হবে, ইনশাআল্লাহ।')
-          : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-              itemCount: list.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
-              itemBuilder: (context, i) {
-                final l = list[i];
-                return SoftCard(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => _LessonScreen(title: l['title']!, text: l['text']!))),
-                  child: Row(children: [
-                    Container(
-                      width: 38,
-                      height: 38,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: Brand.gold.withOpacity(0.16), border: Border.all(color: Brand.gold.withOpacity(0.6))),
-                      child: Text(bn(i + 1), style: TextStyle(fontWeight: FontWeight.w800, color: context.accent)),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(child: Text(l['title']!, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, height: 1.3))),
-                    const Icon(Icons.chevron_right_rounded),
-                  ]),
-                );
-              },
-            ),
-    );
+    final list = lessons(context.watch<RemoteHub>());
+    if (list.isEmpty) return HubScreen(kNamazHub);
+    final extra = HT('অতিরিক্ত পাঠ', [
+      HS('cards', [
+        for (var i = 0; i < list.length; i++) HI('adm_$i', list[i]['title']!, pts: [list[i]['text']!]),
+      ]),
+    ]);
+    return HubScreen(HubDef(
+      id: kNamazHub.id,
+      title: kNamazHub.title,
+      sub: kNamazHub.sub,
+      arTitle: kNamazHub.arTitle,
+      heroLabel: kNamazHub.heroLabel,
+      heroAr: kNamazHub.heroAr,
+      heroMn: kNamazHub.heroMn,
+      heroRef: kNamazHub.heroRef,
+      stats: kNamazHub.stats,
+      note: kNamazHub.note,
+      tabs: [...kNamazHub.tabs, extra],
+    ));
   }
-}
-
-class _LessonScreen extends StatelessWidget {
-  const _LessonScreen({required this.title, required this.text});
-  final String title, text;
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(title)),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
-          children: [
-            SelectableText(text.isEmpty ? 'এই পাঠের লেখা শীঘ্রই যুক্ত হবে।' : text, style: const TextStyle(fontSize: 17, height: 1.85)),
-          ],
-        ),
-      );
 }

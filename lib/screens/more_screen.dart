@@ -20,6 +20,7 @@ import 'hajj_screen.dart';
 import 'waaz_screen.dart';
 import 'surah_alarm_screen.dart';
 import 'words_screen.dart';
+import '../hub/hubs.dart';
 
 class MoreScreen extends StatefulWidget {
   const MoreScreen({super.key});
@@ -104,6 +105,7 @@ class _MoreScreenState extends State<MoreScreen> {
         _Item('library', 'ইসলামিক বই', 'বইয়ের সংগ্রহ', Icons.local_library_rounded, 'হাদিস ও ইসলামিক জ্ঞান', (c) => _go(c, const LibraryScreen())),
         _Item('qa', 'প্রশ্নোত্তর', 'জানুন ও জিজ্ঞাসা করুন', Icons.forum_rounded, 'হাদিস ও ইসলামিক জ্ঞান', (c) => appTab.value = 3),
         _Item('hajj', 'হজ্ব ট্র্যাকার', 'ধাপে ধাপে হজ্ব ও ওমরাহ', Icons.mosque_rounded, 'বিশেষ দিন', (c) => _go(c, const HajjScreen())),
+        for (final e in kHubEntries) _Item(e.id, e.title, e.sub, e.icon, e.section, (c) => openHub(c, e.def)),
         _Item('mirath', 'মীরাস ক্যালকুলেটর', 'উত্তরাধিকার হিসাব', Icons.balance_rounded, 'হিসাব-নিকাশ', (c) => _go(c, const MirathScreen())),
       ];
 

@@ -1,0 +1,22 @@
+import 'package:flutter/material.dart';
+import 'hub_model.dart';
+import 'hub_screen.dart';
+import 'data_janaza.dart';
+import 'data_masail.dart';
+import 'data_wudu.dart';
+
+/// হাব-ভিত্তিক ফিচারের তালিকা (আরও পেজে স্বয়ংক্রিয়ভাবে যুক্ত হয়)।
+class HubEntry {
+  const HubEntry(this.id, this.title, this.sub, this.icon, this.section, this.def);
+  final String id, title, sub, section;
+  final IconData icon;
+  final HubDef def;
+}
+
+final List<HubEntry> kHubEntries = [
+  HubEntry('wudu', 'অজু, গোসল ও তায়াম্মুম', 'পবিত্রতার নিয়ম', Icons.water_drop_rounded, 'নামাজ ও পবিত্রতা', kWuduHub),
+  HubEntry('masail', 'মাসআলা', 'দৈনন্দিন মাসআলা', Icons.help_center_rounded, 'হাদিস ও ইসলামিক জ্ঞান', kMasailHub),
+  HubEntry('janaza', 'জানাযা ও দাফন', 'মৃত্যু থেকে দাফন', Icons.spa_rounded, 'বিশেষ দিন', kJanazaHub),
+];
+
+void openHub(BuildContext c, HubDef d) => Navigator.push(c, MaterialPageRoute(builder: (_) => HubScreen(d)));
