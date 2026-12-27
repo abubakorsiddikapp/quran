@@ -20,6 +20,7 @@ import '../widgets/ayah_image.dart';
 import '../widgets/common.dart';
 import '../widgets/text_block.dart';
 import '../widgets/mini_player.dart';
+import 'download_screen.dart';
 import 'surah_alarm_screen.dart';
 
 class ReaderScreen extends StatefulWidget {
@@ -194,7 +195,43 @@ class _ReaderScreenState extends State<ReaderScreen> {
     }
   }
 
-  /// লেখার আকার, ফন্ট ও অফলাইন ডাউনলোড — একটি প্যানেলে
+  /// এই সূরার তিলাওয়াত অফলাইনের জন্য নামানো — হেডারের বাটন থেকে
+  void _openDownloadSheet() {
+    showModalBottomSheet(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 22),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              const IconBadge(Icons.download_for_offline_rounded, size: 40, gold: true),
+              const SizedBox(width: 12),
+              Expanded(child: Text('সূরা ${meta.bn} — অফলাইন', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+            ]),
+            const SizedBox(height: 10),
+            Text('নির্বাচিত ক্বারীর পুরো তিলাওয়াত ফোনে জমা থাকবে, ইন্টারনেট ছাড়াই শুনতে পারবেন। সূরার লেখা একবার লোড হলে অফলাইনেও পড়া যায়।', style: TextStyle(fontSize: 13, color: ctx.softText, height: 1.5)),
+            const SizedBox(height: 10),
+            Center(child: _OfflineButton(surah: widget.surah, onDark: false)),
+            const Divider(height: 26),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => const DownloadScreen()));
+                },
+                icon: const Icon(Icons.library_add_check_rounded),
+                label: const Text('একাধিক সূরা একসাথে নামান'),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  /// লেখার আকার ও ফন্ট
   void _openTextPanel() {
     showModalBottomSheet(
       context: context,
@@ -251,16 +288,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
               ]),
               const SizedBox(height: 4),
               Text('প্রথমবার নতুন ফন্ট নামাতে ইন্টারনেট লাগতে পারে।', style: TextStyle(fontSize: 12, color: ctx.softText)),
-              const Divider(height: 28),
-              Row(children: [
-                Icon(Icons.download_for_offline_rounded, color: ctx.accent),
-                const SizedBox(width: 8),
-                const Text('অফলাইনে শুনতে ডাউনলোড', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-              ]),
-              const SizedBox(height: 4),
-              Text('সূরা ${meta.bn} — নির্বাচিত ক্বারীর পুরো তিলাওয়াত ফোনে জমা থাকবে। সূরার লেখা একবার লোড হলে অফলাইনেও পড়া যায়।', style: TextStyle(fontSize: 12.5, color: ctx.softText, height: 1.5)),
-              const SizedBox(height: 6),
-              _OfflineButton(surah: widget.surah, onDark: false),
             ]),
           ),
         ),
@@ -382,7 +409,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
         ),
         actions: [
           for (final a in [
-            (Icons.text_fields_rounded, 'লেখা, ফন্ট ও ডাউনলোড', _openTextPanel, false),
+            (Icons.text_fields_rounded, 'লেখা ও ফন্ট', _openTextPanel, false),
+            (Icons.download_for_offline_rounded, 'অফলাইন ডাউনলোড', _openDownloadSheet, false),
             (Icons.headphones_rounded, 'ক্বারী', _pickReciter, false),
             (Icons.alarm_add_rounded, 'এই সুরার অ্যালার্ম', () => Navigator.push(context, MaterialPageRoute(builder: (_) => SurahAlarmScreen(initialSurah: widget.surah))), true),
           ])

@@ -6,6 +6,7 @@ import '../models/models.dart';
 import '../services/prefs.dart';
 import '../services/quran_service.dart';
 import '../widgets/common.dart';
+import 'download_screen.dart';
 import 'reader_screen.dart';
 import 'surah_alarm_screen.dart';
 
@@ -56,6 +57,13 @@ class _QuranListScreenState extends State<QuranListScreen> with SingleTickerProv
               if (!_searching) _q = '';
             }),
             icon: Icon(_searching ? Icons.close_rounded : Icons.search_rounded),
+          ),
+          IconButton(
+            tooltip: 'একসাথে ডাউনলোড',
+            iconSize: 22,
+            visualDensity: VisualDensity.compact,
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DownloadScreen())),
+            icon: const Icon(Icons.download_for_offline_rounded),
           ),
           IconButton(
             tooltip: 'সুরা অ্যালার্ম',

@@ -85,31 +85,6 @@ class _TasbihScreenState extends State<TasbihScreen> with SingleTickerProviderSt
               const SizedBox(height: 16),
               TextField(controller: name, autofocus: true, textInputAction: TextInputAction.next, decoration: const InputDecoration(labelText: 'নাম (যেমন: ইয়া রাহমান)', prefixIcon: Icon(Icons.edit_rounded))),
               const SizedBox(height: 12),
-          InkWell(
-            borderRadius: BorderRadius.circular(18),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => HubScreen(kAmolHub))),
-            child: Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
-                gradient: const LinearGradient(colors: [Color(0xFF0E3B33), Color(0xFF14574A)]),
-                border: Border.all(color: Brand.gold.withAlpha(140)),
-              ),
-              child: Row(children: [
-                const Icon(Icons.auto_awesome_rounded, color: Brand.gold, size: 28),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('আমল ও যিকির ভান্ডার', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15.5)),
-                    SizedBox(height: 2),
-                    Text('সকাল-সন্ধ্যা, নামাজের পর, ঘুমের আগে—ফজিলতসহ আরও যিকির', style: TextStyle(color: Colors.white70, fontSize: 12)),
-                  ]),
-                ),
-                const Icon(Icons.chevron_right_rounded, color: Brand.gold),
-              ]),
-            ),
-          ),
-          const SizedBox(height: 12),
               TextField(controller: ar, textDirection: TextDirection.rtl, textInputAction: TextInputAction.next, decoration: const InputDecoration(labelText: 'আরবি লেখা (ঐচ্ছিক)', prefixIcon: Icon(Icons.translate_rounded))),
               const SizedBox(height: 12),
               TextField(
@@ -426,6 +401,38 @@ class _TasbihScreenState extends State<TasbihScreen> with SingleTickerProviderSt
               ),
             ),
           ]),
+          const SizedBox(height: 22),
+          InkWell(
+            borderRadius: BorderRadius.circular(22),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => HubScreen(kAmolHub))),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(22),
+                gradient: const LinearGradient(colors: [Color(0xFF0E3B33), Color(0xFF1B7A63)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                border: Border.all(color: Brand.gold.withAlpha(170), width: 1.2),
+                boxShadow: [BoxShadow(color: Brand.gold.withAlpha(40), blurRadius: 16, offset: const Offset(0, 6))],
+              ),
+              child: Row(children: [
+                Container(
+                  width: 50,
+                  height: 50,
+                  decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFFF6DC8E), Color(0xFFD9A93F)])),
+                  child: const Icon(Icons.auto_awesome_rounded, color: Color(0xFF2A1F00), size: 26),
+                ),
+                const SizedBox(width: 14),
+                const Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('এখানে ক্লিক করে আপনার প্রতিদিনের আমল সম্পন্ন করুন', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15, height: 1.35)),
+                    SizedBox(height: 4),
+                    Text('আমল ও যিকির ভান্ডার • সকাল-সন্ধ্যা, নামাজের পর, ঘুমের আগে—ফজিলতসহ', style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.4)),
+                  ]),
+                ),
+                const Icon(Icons.chevron_right_rounded, color: Brand.gold, size: 28),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 16),
         ],
       ),
     );
