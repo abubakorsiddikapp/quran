@@ -30,6 +30,8 @@ final Map<String, dynamic> defaultConfig = {
     {'id': 'muslim', 'name': 'সহীহ মুসলিম', 'ben': 'ben-muslim', 'ara': 'ara-muslim', 'sections': 56, 'arName': 'صحيح مسلم'},
     {'id': 'tirmidhi', 'name': 'জামে তিরমিজি', 'ben': 'ben-tirmidhi', 'ara': 'ara-tirmidhi', 'sections': 50, 'arName': 'جامع الترمذي'},
     {'id': 'abudawud', 'name': 'সুনান আবু দাউদ', 'ben': 'ben-abudawud', 'ara': 'ara-abudawud', 'sections': 43, 'arName': 'سنن أبي داود'},
+    {'id': 'nasai', 'name': 'সুনান নাসাই', 'ben': 'ben-nasai', 'ara': 'ara-nasai', 'sections': 51, 'arName': 'سنن النسائي'},
+    {'id': 'ibnmajah', 'name': 'সুনান ইবনে মাজাহ', 'ben': 'ben-ibnmajah', 'ara': 'ara-ibnmajah', 'sections': 37, 'arName': 'سنن ابن ماجه'},
   ],
   'reciters': [
     {'id': 'ar.alafasy', 'name': 'মিশারী রাশিদ আল-আফাসী'},
