@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../services/audio_controller.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -48,6 +49,71 @@ Future<void> showFeedbackDialog(BuildContext context) async {
           child: const Text('পাঠান'),
         ),
       ],
+    ),
+  );
+}
+
+/// যোগাযোগ — অ্যাপ থেকে সরাসরি বার্তা অথবা ইমেইল
+Future<void> showContactSheet(BuildContext context) async {
+  final hub = context.read<RemoteHub>();
+  final email = hub.link('email').trim();
+  await showModalBottomSheet(
+    context: context,
+    showDragHandle: true,
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('যোগাযোগ করুন', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 4),
+          Text('মতামত, সমস্যা বা পরামর্শ — যেভাবে সুবিধা, জানান।', style: TextStyle(color: ctx.softText)),
+          const SizedBox(height: 12),
+          if (email.isNotEmpty)
+            SoftCard(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              onTap: () async {
+                Navigator.pop(ctx);
+                final subject = Uri.encodeComponent('${AppInfo.name} — মতামত');
+                final body = Uri.encodeComponent('\n\n—\nঅ্যাপ: ${AppInfo.name} (সংস্করণ ${Boot.version})');
+                final ok = await launchUrl(Uri.parse('mailto:$email?subject=$subject&body=$body'));
+                if (!ok && context.mounted) {
+                  await Clipboard.setData(ClipboardData(text: email));
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('মেইল অ্যাপ পাওয়া যায়নি। ঠিকানা কপি হয়েছে: $email')));
+                }
+              },
+              child: Row(children: [
+                const IconBadge(Icons.alternate_email_rounded, size: 42, gold: true),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('ইমেইল পাঠান', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+                    Text(email, style: TextStyle(color: ctx.softText, fontSize: 12.5)),
+                  ]),
+                ),
+                const Icon(Icons.chevron_right_rounded),
+              ]),
+            ),
+          if (email.isNotEmpty) const SizedBox(height: 10),
+          SoftCard(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            onTap: () {
+              Navigator.pop(ctx);
+              showFeedbackDialog(context);
+            },
+            child: Row(children: [
+              const IconBadge(Icons.chat_bubble_rounded, size: 42),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
+                  Text('অ্যাপ থেকেই বার্তা লিখুন', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+                  Text('মেইল অ্যাপ ছাড়াই সরাসরি পৌঁছে যাবে', style: TextStyle(fontSize: 12.5)),
+                ]),
+              ),
+              const Icon(Icons.chevron_right_rounded),
+            ]),
+          ),
+        ]),
+      ),
     ),
   );
 }
@@ -341,7 +407,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           }),
           if (hub.link('playStore').isNotEmpty)
             tile(Icons.star_rate_rounded, 'রেটিং দিন', 'প্লে স্টোরে আপনার মতামত', onTap: () => launchUrl(Uri.parse(hub.link('playStore')), mode: LaunchMode.externalApplication)),
-          tile(Icons.mail_rounded, 'মতামত ও সমস্যা জানান', 'আমাদের লিখুন', onTap: () => showFeedbackDialog(context)),
+          tile(Icons.mail_rounded, 'যোগাযোগ', 'ইমেইল বা অ্যাপ থেকে বার্তা পাঠান', onTap: () => showContactSheet(context)),
           if (hub.link('privacy').isNotEmpty)
             tile(Icons.privacy_tip_rounded, 'প্রাইভেসি পলিসি', '', onTap: () => launchUrl(Uri.parse(hub.link('privacy')), mode: LaunchMode.externalApplication)),
           const SizedBox(height: 16),

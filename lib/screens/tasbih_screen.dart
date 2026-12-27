@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../core/bn.dart';
 import '../core/theme.dart';
 import '../services/prefs.dart';
+import '../hub/hub_screen.dart';
+import '../hub/data_amol.dart';
 
 class _Dhikr {
   const _Dhikr(this.id, this.ar, this.bnName, this.meaning, this.target);
@@ -20,6 +22,14 @@ const _dhikrs = <_Dhikr>[
   _Dhikr('istighfar', 'أَسْتَغْفِرُ اللّٰهَ', 'আস্তাগফিরুল্লাহ', 'আমি আল্লাহর কাছে ক্ষমা চাই', 100),
   _Dhikr('durood', 'اللّٰهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ', 'দরুদ', 'হে আল্লাহ, মুহাম্মাদ ﷺ-এর উপর রহমত বর্ষণ করুন', 100),
   _Dhikr('hawqala', 'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللّٰهِ', 'লা হাওলা ওয়ালা কুওওয়াতা', 'আল্লাহর সাহায্য ছাড়া কোনো শক্তি ও ক্ষমতা নেই', 100),
+  _Dhikr('subhan_bihamdihi', 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ', 'সুবহানাল্লাহি ওয়া বিহামদিহী', 'আল্লাহ পবিত্র এবং তাঁরই প্রশংসা', 100),
+  _Dhikr('subhan_azim', 'سُبْحَانَ اللَّهِ الْعَظِيمِ وَبِحَمْدِهِ', 'সুবহানাল্লাহিল আযীম ওয়া বিহামদিহী', 'মহান আল্লাহ পবিত্র এবং তাঁরই প্রশংসা', 100),
+  _Dhikr('tahlil_full', 'لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ', 'লা ইলাহা ইল্লাল্লাহু ওয়াহদাহু', 'আল্লাহ ছাড়া কোনো ইলাহ নেই, তিনি একক', 100),
+  _Dhikr('kalima_tayyiba', 'لَا إِلَهَ إِلَّا اللَّهُ مُحَمَّدٌ رَسُولُ اللَّهِ', 'কালেমা তাইয়্যিবা', 'আল্লাহ ছাড়া কোনো ইলাহ নেই, মুহাম্মাদ ﷺ আল্লাহর রাসূল', 100),
+  _Dhikr('hasbunallah', 'حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ', 'হাসবুনাল্লাহু ওয়া নি‘মাল ওয়াকীল', 'আল্লাহই আমাদের জন্য যথেষ্ট, তিনি উত্তম কর্মবিধায়ক', 100),
+  _Dhikr('tawba', 'رَبِّ اغْفِرْ لِي وَتُبْ عَلَيَّ إِنَّكَ أَنْتَ التَّوَّابُ الرَّحِيمُ', 'রাব্বিগফিরলী ওয়া তুব ‘আলাইয়্যা', 'হে প্রভু, আমাকে ক্ষমা করুন ও তওবা কবুল করুন', 100),
+  _Dhikr('ya_hayyu', 'يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ', 'ইয়া হাইয়ু ইয়া কাইয়ুমু', 'হে চিরঞ্জীব, হে চিরস্থায়ী, আপনার রহমতের উসিলায় সাহায্য চাই', 100),
+  _Dhikr('radhitu', 'رَضِيتُ بِاللَّهِ رَبًّا وَبِالْإِسْلَامِ دِينًا وَبِمُحَمَّدٍ نَبِيًّا', 'রাদীতু বিল্লাহি রাব্বা', 'আল্লাহকে রব, ইসলামকে দ্বীন, মুহাম্মাদ ﷺ-কে নবী হিসেবে সন্তুষ্টচিত্তে মেনে নিলাম', 3),
   _Dhikr('free', '', 'নিজের যিকির', 'যেকোনো যিকিরের জন্য মুক্ত কাউন্টার', 100),
 ];
 
@@ -75,6 +85,31 @@ class _TasbihScreenState extends State<TasbihScreen> with SingleTickerProviderSt
               const SizedBox(height: 16),
               TextField(controller: name, autofocus: true, textInputAction: TextInputAction.next, decoration: const InputDecoration(labelText: 'নাম (যেমন: ইয়া রাহমান)', prefixIcon: Icon(Icons.edit_rounded))),
               const SizedBox(height: 12),
+          InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => HubScreen(kAmolHub))),
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                gradient: const LinearGradient(colors: [Color(0xFF0E3B33), Color(0xFF14574A)]),
+                border: Border.all(color: Brand.gold.withAlpha(140)),
+              ),
+              child: Row(children: [
+                const Icon(Icons.auto_awesome_rounded, color: Brand.gold, size: 28),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('আমল ও যিকির ভান্ডার', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15.5)),
+                    SizedBox(height: 2),
+                    Text('সকাল-সন্ধ্যা, নামাজের পর, ঘুমের আগে—ফজিলতসহ আরও যিকির', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                  ]),
+                ),
+                const Icon(Icons.chevron_right_rounded, color: Brand.gold),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 12),
               TextField(controller: ar, textDirection: TextDirection.rtl, textInputAction: TextInputAction.next, decoration: const InputDecoration(labelText: 'আরবি লেখা (ঐচ্ছিক)', prefixIcon: Icon(Icons.translate_rounded))),
               const SizedBox(height: 12),
               TextField(

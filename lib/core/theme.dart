@@ -6,6 +6,8 @@ import 'package:google_fonts/google_fonts.dart';
 class AppInfo {
   static const name = 'কুরআন - হাদিস';
   static const nameEn = 'Quran - Hadith';
+  /// শেয়ার করা লেখার শেষে যোগ হয়
+  static const shareLine = 'App এর নাম : কুরআন - হাদিস';
   static const credit = 'Developed by Abu Bakor Siddik';
   static const tagline = 'কুরআন, হাদিস ও দৈনন্দিন ইবাদতের নির্ভরযোগ্য সঙ্গী';
 }

@@ -118,7 +118,7 @@ class _ItemCard extends StatelessWidget {
                 IconButton(
                   onPressed: () {
                     Boot.track('shares');
-                    Share.share('$shareText\n\n${AppInfo.name}');
+                    Share.share('$shareText\n\n${AppInfo.shareLine}');
                   },
                   icon: const Icon(Icons.share_rounded, size: 20),
                 ),

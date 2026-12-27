@@ -48,7 +48,7 @@ class _AyahImageSheetState extends State<_AyahImageSheet> {
       final dir = await getTemporaryDirectory();
       final f = File('${dir.path}/ayah_${DateTime.now().millisecondsSinceEpoch}.png');
       await f.writeAsBytes(bd!.buffer.asUint8List(), flush: true);
-      await Share.shareXFiles([XFile(f.path)], text: 'সূরা ${widget.surahName} ${bn(widget.surah)}:${bn(widget.ayah)} • ${AppInfo.name}');
+      await Share.shareXFiles([XFile(f.path)], text: 'সূরা ${widget.surahName} ${bn(widget.surah)}:${bn(widget.ayah)} • ${AppInfo.shareLine}');
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ছবি বানানো যায়নি। আবার চেষ্টা করুন।')));
     }
@@ -256,7 +256,15 @@ class _AyahPoster extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            Text(AppInfo.name, style: TextStyle(color: textColor.withOpacity(0.65), fontSize: 11.5, letterSpacing: .6)),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.asset('assets/icon/cover.png', width: 40, height: 40, fit: BoxFit.cover)),
+              const SizedBox(width: 10),
+              Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text('App এর নাম :', style: TextStyle(color: textColor.withOpacity(0.6), fontSize: 10.5, height: 1.1)),
+                const SizedBox(height: 2),
+                _Gold(colors: goldColors, child: const Text(AppInfo.name, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16, height: 1.1))),
+              ]),
+            ]),
           ]),
         ),
       ]),

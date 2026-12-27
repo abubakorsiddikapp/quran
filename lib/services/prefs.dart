@@ -30,7 +30,7 @@ class AppSettings extends ChangeNotifier {
     _done();
   }
 
-  double get arabicSize => _p.getDouble('arabicSize') ?? 30;
+  double get arabicSize => _p.getDouble('arabicSize') ?? 44;
   set arabicSize(double v) {
     _p.setDouble('arabicSize', v.clamp(22.0, 52.0).toDouble());
     _done();
@@ -121,7 +121,7 @@ class AppSettings extends ChangeNotifier {
   // ---- দৈনিক তিলাওয়াত লক্ষ্য ও ধারাবাহিকতা (শুধু ফোনে থাকে) ----
   static String _dayKey(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-  int get dailyGoal => _p.getInt('dailyGoal') ?? 10;
+  int get dailyGoal => _p.getInt('dailyGoal') ?? 100;
   set dailyGoal(int v) {
     _p.setInt('dailyGoal', v);
     _done();

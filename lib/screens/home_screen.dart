@@ -542,7 +542,7 @@ class _HadithCard extends StatelessWidget {
               const SizedBox(width: 10),
               const Expanded(child: Text('আজকের হাদিস', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
               IconButton(
-                onPressed: () => Share.share('$text\n— $source\n\n${AppInfo.name}'),
+                onPressed: () => Share.share('$text\n— $source\n\n${AppInfo.shareLine}'),
                 icon: const Icon(Icons.share_rounded, size: 20),
               ),
             ],
@@ -745,7 +745,7 @@ class _AppDrawer extends StatelessWidget {
             item(Icons.star_rate_rounded, 'রেটিং দিন', 'প্লে স্টোরে আপনার মতামত', () => launchUrl(Uri.parse(hub.link('playStore')), mode: LaunchMode.externalApplication)),
           if (hub.link('moreApps').isNotEmpty)
             item(Icons.apps_rounded, 'আরও অ্যাপ', 'আমাদের অন্যান্য অ্যাপ', () => launchUrl(Uri.parse(hub.link('moreApps')), mode: LaunchMode.externalApplication)),
-          item(Icons.mail_rounded, 'মতামত ও সমস্যা জানান', 'আমাদের লিখুন', () => showFeedbackDialog(context)),
+          item(Icons.mail_rounded, 'যোগাযোগ', 'ইমেইল বা বার্তা পাঠান', () => showContactSheet(context)),
         ],
       ),
     );

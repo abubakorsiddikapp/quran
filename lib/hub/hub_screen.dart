@@ -470,7 +470,7 @@ class _ItemCard extends StatelessWidget {
             },
             icon: const Icon(Icons.copy_rounded, size: 20),
           ),
-          IconButton(tooltip: 'শেয়ার', visualDensity: VisualDensity.compact, onPressed: () => Share.share('${_copyText(it)}\n\n${AppInfo.name}'), icon: const Icon(Icons.share_rounded, size: 20)),
+          IconButton(tooltip: 'শেয়ার', visualDensity: VisualDensity.compact, onPressed: () => Share.share('${_copyText(it)}\n\n${AppInfo.shareLine}'), icon: const Icon(Icons.share_rounded, size: 20)),
         ]),
       ]),
     );
@@ -640,7 +640,7 @@ class _QaCardState extends State<_QaCard> {
               if (it.src.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('সূত্র: ${it.src}', style: TextStyle(fontSize: 11.5, color: context.softText))),
               Align(
                 alignment: Alignment.centerRight,
-                child: IconButton(tooltip: 'শেয়ার', onPressed: () => Share.share('${it.title}\n\n${it.sub}${it.pts.isEmpty ? '' : '\n${it.pts.map((e) => '• $e').join('\n')}'}\n\n${AppInfo.name}'), icon: const Icon(Icons.share_rounded, size: 20)),
+                child: IconButton(tooltip: 'শেয়ার', onPressed: () => Share.share('${it.title}\n\n${it.sub}${it.pts.isEmpty ? '' : '\n${it.pts.map((e) => '• $e').join('\n')}'}\n\n${AppInfo.shareLine}'), icon: const Icon(Icons.share_rounded, size: 20)),
               ),
             ]),
           ),
@@ -742,7 +742,7 @@ class _CounterCard extends StatelessWidget {
           const SizedBox(width: 8),
           IconButton.filledTonal(tooltip: '১ কমান', onPressed: c == 0 ? null : () => st.dec(it.id), icon: const Icon(Icons.remove_rounded)),
           IconButton.filledTonal(tooltip: 'শূন্য করুন', onPressed: c == 0 ? null : () => st.reset(it.id), icon: const Icon(Icons.restart_alt_rounded)),
-          IconButton.filledTonal(tooltip: 'শেয়ার', onPressed: () => Share.share('${_copyText(it)}\n\n${AppInfo.name}'), icon: const Icon(Icons.share_rounded)),
+          IconButton.filledTonal(tooltip: 'শেয়ার', onPressed: () => Share.share('${_copyText(it)}\n\n${AppInfo.shareLine}'), icon: const Icon(Icons.share_rounded)),
         ]),
       ]),
     );

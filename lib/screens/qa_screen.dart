@@ -95,7 +95,7 @@ class _QaCard extends StatelessWidget {
     final a = (m['answer'] ?? '') as String;
     final refs = (m['references'] ?? '') as String;
     final cat = (m['category'] ?? '') as String;
-    final text = '$q\n\n$a${refs.isNotEmpty ? '\n\nসূত্র: $refs' : ''}\n\n${AppInfo.name}';
+    final text = '$q\n\n$a${refs.isNotEmpty ? '\n\nসূত্র: $refs' : ''}\n\n${AppInfo.shareLine}';
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: SoftCard(

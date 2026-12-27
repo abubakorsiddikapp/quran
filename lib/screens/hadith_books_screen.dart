@@ -187,11 +187,6 @@ class BooksScreen extends StatelessWidget {
                 ),
             ],
           ),
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: Text('ডেটা: hadith-api (ওপেন সোর্স)। অধ্যায় প্রথমবার খুললে ইন্টারনেট লাগে, পরে অফলাইনেও চলে।',
-                style: TextStyle(fontSize: 12, color: context.softText)),
-          ),
         ],
       ),
     );
@@ -475,7 +470,7 @@ class _Card extends StatelessWidget {
         .where((s) => s.length > 2)
         .toList();
     final source = '${book.name}, হাদিস নং $numBn';
-    final share = [if (ar.isNotEmpty) ar, text, 'সূত্র: $source', if (grades.isNotEmpty) 'মান: ${grades.join(', ')}', AppInfo.name].join('\n\n');
+    final share = [if (ar.isNotEmpty) ar, text, 'সূত্র: $source', if (grades.isNotEmpty) 'মান: ${grades.join(', ')}', AppInfo.shareLine].join('\n\n');
     return Container(
       margin: const EdgeInsets.fromLTRB(10, 0, 10, 14),
       decoration: BoxDecoration(

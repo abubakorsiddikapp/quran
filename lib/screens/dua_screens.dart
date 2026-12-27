@@ -55,7 +55,7 @@ Widget _actions(BuildContext context, String text) => Row(mainAxisSize: MainAxis
       ),
       IconButton(
         visualDensity: VisualDensity.compact,
-        onPressed: () => Share.share('$text\n\n${AppInfo.name}'),
+        onPressed: () => Share.share('$text\n\n${AppInfo.shareLine}'),
         icon: const Icon(Icons.share_rounded, size: 19),
       ),
     ]);
@@ -340,7 +340,7 @@ class _NameSheetState extends State<_NameSheet> {
                   },
                   icon: const Icon(Icons.copy_rounded),
                 ),
-                IconButton.filledTonal(onPressed: () => Share.share('$text\n\n${AppInfo.name}'), icon: const Icon(Icons.share_rounded)),
+                IconButton.filledTonal(onPressed: () => Share.share('$text\n\n${AppInfo.shareLine}'), icon: const Icon(Icons.share_rounded)),
               ]),
               const SizedBox(height: 10),
               Row(children: [

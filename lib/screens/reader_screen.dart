@@ -54,6 +54,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
   String? _error;
   int _pending = 1;
   int _lastAudioIdx = -1;
+  bool _wasActive = false;
+  bool _advanced = false;
   Timer? _debounce;
   bool _wbwTried = false;
   List<String>? _translit;
@@ -192,6 +194,80 @@ class _ReaderScreenState extends State<ReaderScreen> {
     }
   }
 
+  /// লেখার আকার, ফন্ট ও অফলাইন ডাউনলোড — একটি প্যানেলে
+  void _openTextPanel() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => Consumer<AppSettings>(
+        builder: (ctx, st, _) => SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 20),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                const IconBadge(Icons.text_fields_rounded, size: 38, gold: true),
+                const SizedBox(width: 10),
+                const Expanded(child: Text('পাঠের সেটিংস', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+                TextButton(onPressed: () => st.arabicSize = 44, child: const Text('ডিফল্ট ৪৪')),
+              ]),
+              const SizedBox(height: 10),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  color: ctx.cardColor,
+                  border: Border.all(color: Brand.gold.withOpacity(0.55)),
+                ),
+                child: Text('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ', textAlign: TextAlign.center, textDirection: TextDirection.rtl, style: arabicStyle(st.arabicSize).copyWith(height: 1.8)),
+              ),
+              const SizedBox(height: 10),
+              Row(children: [
+                IconButton.filledTonal(tooltip: 'ছোট', onPressed: () => st.arabicSize = st.arabicSize - 2, icon: const Icon(Icons.text_decrease_rounded)),
+                Expanded(
+                  child: Slider(
+                    value: st.arabicSize.clamp(22.0, 52.0).toDouble(),
+                    min: 22,
+                    max: 52,
+                    divisions: 15,
+                    label: bn(st.arabicSize.round()),
+                    onChanged: (v) => st.arabicSize = v,
+                  ),
+                ),
+                IconButton.filledTonal(tooltip: 'বড়', onPressed: () => st.arabicSize = st.arabicSize + 2, icon: const Icon(Icons.text_increase_rounded)),
+                SizedBox(width: 34, child: Text(bn(st.arabicSize.round()), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800))),
+              ]),
+              const SizedBox(height: 6),
+              Text('আরবি ফন্ট', style: TextStyle(fontWeight: FontWeight.w800, color: ctx.accent)),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final o in ArabicFonts.options)
+                  ChoiceChip(
+                    label: Text(o.$2),
+                    selected: st.arabicFont == o.$1,
+                    onSelected: (_) => st.arabicFont = o.$1,
+                  ),
+              ]),
+              const SizedBox(height: 4),
+              Text('প্রথমবার নতুন ফন্ট নামাতে ইন্টারনেট লাগতে পারে।', style: TextStyle(fontSize: 12, color: ctx.softText)),
+              const Divider(height: 28),
+              Row(children: [
+                Icon(Icons.download_for_offline_rounded, color: ctx.accent),
+                const SizedBox(width: 8),
+                const Text('অফলাইনে শুনতে ডাউনলোড', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              ]),
+              const SizedBox(height: 4),
+              Text('সূরা ${meta.bn} — নির্বাচিত ক্বারীর পুরো তিলাওয়াত ফোনে জমা থাকবে। সূরার লেখা একবার লোড হলে অফলাইনেও পড়া যায়।', style: TextStyle(fontSize: 12.5, color: ctx.softText, height: 1.5)),
+              const SizedBox(height: 6),
+              _OfflineButton(surah: widget.surah, onDark: false),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
   void _pickFont() {
     final st = context.read<AppSettings>();
     showModalBottomSheet(
@@ -257,6 +333,21 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final audio = context.watch<AudioController>();
     final wbwOn = hub.sub('wbw')['enabled'] == true;
 
+    if (audio.isActive(widget.surah)) _wasActive = true;
+    // এই সূরার তিলাওয়াত শেষ হয়ে অডিও পরের সূরায় গেলে পেজও পরের সূরায় চলে যাবে
+    if (_wasActive && !_advanced && audio.surah == widget.surah + 1 && widget.surah < 114) {
+      _advanced = true;
+      final next = widget.surah + 1;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (ModalRoute.of(context)?.isCurrent != true) return;
+        Navigator.of(context).pushReplacement(PageRouteBuilder(
+          transitionDuration: const Duration(milliseconds: 350),
+          pageBuilder: (_, __, ___) => ReaderScreen(surah: next),
+          transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
+        ));
+      });
+    }
     if (audio.isActive(widget.surah) && audio.index != _lastAudioIdx) {
       _lastAudioIdx = audio.index;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -291,9 +382,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
         ),
         actions: [
           for (final a in [
-            (Icons.text_decrease_rounded, 'লেখা ছোট', () => s.arabicSize = s.arabicSize - 2, false),
-            (Icons.text_increase_rounded, 'লেখা বড়', () => s.arabicSize = s.arabicSize + 2, false),
-            (Icons.font_download_rounded, 'আরবি ফন্ট', _pickFont, false),
+            (Icons.text_fields_rounded, 'লেখা, ফন্ট ও ডাউনলোড', _openTextPanel, false),
             (Icons.headphones_rounded, 'ক্বারী', _pickReciter, false),
             (Icons.alarm_add_rounded, 'এই সুরার অ্যালার্ম', () => Navigator.push(context, MaterialPageRoute(builder: (_) => SurahAlarmScreen(initialSurah: widget.surah))), true),
           ])
@@ -516,7 +605,7 @@ class _AyahCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<AppSettings>();
     final marked = s.isBookmarked(surah, ayah.n);
-    final shareText = '${ayah.ar}\n\n${altText ?? ayah.bn}\n\n— সূরা ${meta.bn} ${bn(surah)}:${bn(ayah.n)}\n${AppInfo.name}';
+    final shareText = '${ayah.ar}\n\n${altText ?? ayah.bn}\n\n— সূরা ${meta.bn} ${bn(surah)}:${bn(ayah.n)}\n${AppInfo.shareLine}';
     return Container(
       decoration: BoxDecoration(
         color: context.cardColor,
@@ -724,8 +813,9 @@ String _arDigits(int n) {
 
 /// অফলাইনের জন্য সূরার অডিও নামানো / মোছার বোতাম (বাজালে নিজে থেকেও নামে)।
 class _OfflineButton extends StatefulWidget {
-  const _OfflineButton({required this.surah});
+  const _OfflineButton({required this.surah, this.onDark = true});
   final int surah;
+  final bool onDark;
   @override
   State<_OfflineButton> createState() => _OfflineButtonState();
 }
@@ -795,10 +885,10 @@ class _OfflineButtonState extends State<_OfflineButton> {
         padding: const EdgeInsets.only(top: 6),
         child: Column(
           children: [
-            LinearProgressIndicator(value: p, color: Brand.gold, backgroundColor: Colors.white24, minHeight: 4),
+            LinearProgressIndicator(value: p, color: Brand.gold, backgroundColor: widget.onDark ? Colors.white24 : Colors.black12, minHeight: 4),
             const SizedBox(height: 2),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text('অডিও নামছে ${bn((p * 100).round())}%', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              Text('অডিও নামছে ${bn((p * 100).round())}%', style: TextStyle(color: widget.onDark ? Colors.white70 : context.softText, fontSize: 12)),
               const SizedBox(width: 8),
               TextButton.icon(
                 style: TextButton.styleFrom(foregroundColor: Colors.redAccent.shade100, visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8)),
@@ -813,7 +903,7 @@ class _OfflineButtonState extends State<_OfflineButton> {
     }
     if (_complete) {
       return TextButton.icon(
-        style: TextButton.styleFrom(foregroundColor: Colors.white70),
+        style: TextButton.styleFrom(foregroundColor: widget.onDark ? Colors.white70 : context.accent),
         onPressed: () async {
           if (_urls != null) await _cache.deleteSurah(_urls!);
           await _refresh();
@@ -823,7 +913,7 @@ class _OfflineButtonState extends State<_OfflineButton> {
       );
     }
     return TextButton.icon(
-      style: TextButton.styleFrom(foregroundColor: Colors.white70),
+      style: TextButton.styleFrom(foregroundColor: widget.onDark ? Colors.white70 : context.accent),
       onPressed: _download,
       icon: const Icon(Icons.download_rounded, size: 18),
       label: const Text('অফলাইনের জন্য ডাউনলোড'),
