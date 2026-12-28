@@ -4,6 +4,7 @@ import 'translit_nisa.dart';
 import 'translit_maidah.dart';
 import 'translit_anam.dart';
 import 'translit_araf.dart';
+import 'translit_anfal.dart';
 import 'translit_more.dart';
 
 /// ৩০তম পারার (সূরা নাবা – নাস) বাংলা উচ্চারণ। আয়াতগুলো '|' দিয়ে আলাদা; আয়াত-সংখ্যা মিলিয়ে তবেই ব্যবহার হয়।
@@ -53,6 +54,9 @@ const Map<int, String> kJuz30Translit = {
 List<String>? builtinTranslit(int surah, int ayahCount) {
   if (surah == 2 && kBaqarahTranslit.length == ayahCount) return kBaqarahTranslit;
   // আল-ইমরান: এখন পর্যন্ত লেখা আয়াতগুলো দেখায়, বাকিগুলো ফাঁকা (আংশিক সূরার নিয়মে)।
+  if (surah == 8 && ayahCount >= kAnfalTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kAnfalTranslit.length ? kAnfalTranslit[i] : ''];
+  }
   if (surah == 7 && ayahCount >= kArafTranslit.length) {
     return [for (var i = 0; i < ayahCount; i++) i < kArafTranslit.length ? kArafTranslit[i] : ''];
   }
