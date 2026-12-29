@@ -524,7 +524,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
       );
     }
 
-    return ScrollablePositionedList.builder(
+    final list = ScrollablePositionedList.builder(
       itemScrollController: _scroll,
       itemPositionsListener: _positions,
       initialScrollIndex: widget.ayah == null ? 0 : start,
@@ -554,6 +554,17 @@ class _ReaderScreenState extends State<ReaderScreen> {
         );
       },
     );
+    return Stack(children: [
+      list,
+      Positioned.fill(
+        child: _FastScroller(
+          itemCount: ayahs.length + 1,
+          positions: _positions,
+          onJump: (i) => _scroll.jumpTo(index: i),
+          onEdge: (i) => _scroll.scrollTo(index: i, duration: const Duration(milliseconds: 450), curve: Curves.easeInOutCubic),
+        ),
+      ),
+    ]);
   }
 
   Widget _header(BuildContext context, AudioController audio) {
@@ -946,5 +957,128 @@ class _OfflineButtonState extends State<_OfflineButton> {
       icon: const Icon(Icons.download_rounded, size: 18),
       label: const Text('অফলাইনের জন্য ডাউনলোড'),
     );
+  }
+}
+
+
+/// দ্রুত স্ক্রলের জন্য ডান পাশের হ্যান্ডেল: টেনে ধরলে আয়াত নম্বর দেখায়, উপরে/নিচে বাটনও আছে।
+class _FastScroller extends StatefulWidget {
+  const _FastScroller({required this.itemCount, required this.positions, required this.onJump, required this.onEdge});
+  final int itemCount;
+  final ItemPositionsListener positions;
+  final void Function(int) onJump;
+  final void Function(int) onEdge;
+  @override
+  State<_FastScroller> createState() => _FastScrollerState();
+}
+
+class _FastScrollerState extends State<_FastScroller> {
+  bool _drag = false;
+  double _f = 0;
+  int _last = -1;
+
+  static const double _h = 52, _btn = 34;
+
+  void _update(double dy, double trackH) {
+    final f = ((dy - _h / 2) / (trackH - _h)).clamp(0.0, 1.0);
+    final idx = (f * (widget.itemCount - 1)).round();
+    setState(() => _f = f);
+    if (idx != _last) {
+      _last = idx;
+      HapticFeedback.selectionClick();
+      widget.onJump(idx);
+    }
+  }
+
+  Widget _edgeBtn(IconData ic, VoidCallback f) => GestureDetector(
+        onTap: f,
+        child: Container(
+          width: _btn,
+          height: _btn,
+          decoration: BoxDecoration(
+            color: Brand.night.withAlpha(200),
+            shape: BoxShape.circle,
+            border: Border.all(color: Brand.gold.withAlpha(150)),
+          ),
+          child: Icon(ic, color: Brand.gold, size: 22),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, c) {
+      final top = _btn + 14, bottom = _btn + 14;
+      final trackH = c.maxHeight - top - bottom;
+      if (trackH < 120 || widget.itemCount < 8) return const SizedBox.shrink();
+      return ValueListenableBuilder<Iterable<ItemPosition>>(
+        valueListenable: widget.positions.itemPositions,
+        builder: (context, pos, _) {
+          var cur = 0;
+          if (pos.isNotEmpty) {
+            cur = pos.map((e) => e.index).reduce((a, b) => a < b ? a : b);
+            if (pos.any((e) => e.index == widget.itemCount - 1)) cur = widget.itemCount - 1;
+          }
+          final f = _drag ? _f : (widget.itemCount <= 1 ? 0.0 : cur / (widget.itemCount - 1));
+          final y = top + f * (trackH - _h);
+          final shown = _drag ? _last : cur;
+          return Stack(children: [
+            Positioned(right: 6, top: 8, child: _edgeBtn(Icons.keyboard_double_arrow_up_rounded, () => widget.onEdge(0))),
+            Positioned(right: 6, bottom: 8, child: _edgeBtn(Icons.keyboard_double_arrow_down_rounded, () => widget.onEdge(widget.itemCount - 1))),
+            if (_drag)
+              Positioned(
+                right: 46,
+                top: y + _h / 2 - 22,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: Brand.gold,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 8)],
+                  ),
+                  child: Text(shown <= 0 ? 'শুরু' : 'আয়াত ${bn(shown)}',
+                      style: const TextStyle(color: Brand.night, fontWeight: FontWeight.w800, fontSize: 16)),
+                ),
+              ),
+            Positioned(
+              right: 0,
+              top: y,
+              width: 36,
+              height: _h,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onVerticalDragStart: (d) {
+                  setState(() {
+                    _drag = true;
+                    _f = f;
+                    _last = cur;
+                  });
+                },
+                onVerticalDragUpdate: (d) {
+                  final nf = (_f + d.delta.dy / (trackH - _h)).clamp(0.0, 1.0);
+                  _update(nf * (trackH - _h) + _h / 2, trackH);
+                },
+                onVerticalDragEnd: (_) => setState(() => _drag = false),
+                onVerticalDragCancel: () => setState(() => _drag = false),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 150),
+                    width: _drag ? 16 : 10,
+                    height: _h,
+                    margin: const EdgeInsets.only(right: 4),
+                    decoration: BoxDecoration(
+                      color: Brand.gold.withAlpha(_drag ? 255 : 170),
+                      borderRadius: BorderRadius.circular(10),
+                      boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 4)],
+                    ),
+                    child: _drag ? null : const Icon(Icons.drag_indicator_rounded, size: 10, color: Brand.night),
+                  ),
+                ),
+              ),
+            ),
+          ]);
+        },
+      );
+    });
   }
 }
