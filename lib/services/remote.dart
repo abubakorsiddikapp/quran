@@ -60,6 +60,7 @@ final Map<String, dynamic> defaultConfig = {
     {'id': 'ar.shaatree', 'name': 'আবু বকর আশ-শাতেরী'},
   ],
   'links': {'playStore': '', 'downloadUrl': '', 'moreApps': '', 'privacy': '', 'email': ''},
+  'developer': {'name': 'Md. Abu Bakor Siddik', 'address': 'Sherpur, Bogura, Bangladesh', 'email': 'quranhadith.abs@gmail.com', 'whatsapp': 'https://wa.me/mr.abubakorsiddik', 'photo': '', 'facebook': ''},
   'shareText': 'বাংলা অর্থসহ কুরআন, নামাজের সময়, কিবলা ও আরও অনেক কিছু — এই অ্যাপটি ব্যবহার করে দেখুন।',
   'hadithOverrideId': '',
   'isteadhaAudio': '',

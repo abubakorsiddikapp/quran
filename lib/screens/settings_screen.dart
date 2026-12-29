@@ -13,6 +13,8 @@ import '../services/prefs.dart';
 import '../services/quran_service.dart';
 import '../services/remote.dart';
 import '../widgets/common.dart';
+import 'package:geolocator/geolocator.dart';
+import 'about_screens.dart';
 import 'prayer_screen.dart';
 import 'surah_alarm_screen.dart';
 
@@ -243,6 +245,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
           if (hub.sub('wbw')['enabled'] == true)
             tile(Icons.abc_rounded, 'শব্দার্থ', 'প্রতিটি আরবি শব্দের নিচে বাংলা অর্থ',
                 trailing: Switch(value: s.showWords, onChanged: (v) => s.showWords = v)),
+          tile(Icons.record_voice_over_outlined, 'বাংলা উচ্চারণ', 'আয়াতের নিচে উচ্চারণ দেখান',
+              trailing: Switch(value: s.showTranslit, onChanged: (v) => s.showTranslit = v)),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: SoftCard(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: const [
+                  IconBadge(Icons.chrome_reader_mode_rounded, size: 40),
+                  SizedBox(width: 12),
+                  Expanded(child: Text('পড়ার ধরন', style: TextStyle(fontWeight: FontWeight.w700))),
+                ]),
+                const SizedBox(height: 10),
+                Wrap(spacing: 8, children: [
+                  for (final m in const [['ayah', 'আয়াত'], ['word', 'শব্দ'], ['page', 'পাঠ']])
+                    ChoiceChip(label: Text(m[1]), selected: s.readMode == m[0], onSelected: (_) => s.readMode = m[0]),
+                ]),
+              ]),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: SoftCard(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  const IconBadge(Icons.flag_rounded, size: 40),
+                  const SizedBox(width: 12),
+                  const Expanded(child: Text('দৈনিক তিলাওয়াতের লক্ষ্য', style: TextStyle(fontWeight: FontWeight.w700))),
+                  Text('${bn(s.dailyGoal)} আয়াত', style: TextStyle(color: context.softText)),
+                ]),
+                const SizedBox(height: 10),
+                Wrap(spacing: 8, children: [
+                  for (final g in const [5, 10, 20, 50, 100])
+                    ChoiceChip(label: Text(bn(g)), selected: s.dailyGoal == g, onSelected: (_) => s.dailyGoal = g),
+                ]),
+              ]),
+            ),
+          ),
           SoftCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -327,6 +368,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SectionTitle('নামাজ ও তারিখ'),
           tile(Icons.location_on_rounded, 'লোকেশন', p.place, trailing: const Icon(Icons.chevron_right_rounded), onTap: () => showLocationSheet(context)),
+          tile(Icons.my_location_rounded, 'স্বয়ংক্রিয় লোকেশন', 'ফোনের অবস্থান থেকে নিজে নিজে এলাকা ঠিক করবে',
+              trailing: Switch(
+                value: s.autoLocation,
+                onChanged: (v) {
+                  s.autoLocation = v;
+                  if (v) p.refreshLocation();
+                },
+              )),
           tile(Icons.mosque_rounded, 'আসরের হিসাব', s.asrHanafi ? 'হানাফী (ছায়া দ্বিগুণ)' : 'শাফিয়ী/মালিকী/হাম্বলী (ছায়া সমান)',
               trailing: Switch(
                 value: s.asrHanafi,
@@ -388,6 +437,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 p.scheduleDailyAyah();
               }
             }),
+          const SectionTitle('তাসবীহ ও নোটিফিকেশন'),
+          tile(Icons.vibration_rounded, 'তাসবীহে ভাইব্রেশন', 'প্রতি গণনায় হালকা কাঁপুনি',
+              trailing: Switch(value: s.tasbihVibrate, onChanged: (v) => s.tasbihVibrate = v)),
+          tile(Icons.notifications_active_rounded, 'নোটিফিকেশন সেটিংস', 'আজান ও অ্যালার্মের অনুমতি ফোনের সেটিংসে দেখুন',
+              trailing: const Icon(Icons.open_in_new_rounded, size: 20), onTap: () => Geolocator.openAppSettings()),
           const SectionTitle('থিম'),
           SoftCard(
             child: SegmentedButton<ThemeMode>(
@@ -410,6 +464,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           tile(Icons.mail_rounded, 'যোগাযোগ', 'ইমেইল বা অ্যাপ থেকে বার্তা পাঠান', onTap: () => showContactSheet(context)),
           if (hub.link('privacy').isNotEmpty)
             tile(Icons.privacy_tip_rounded, 'প্রাইভেসি পলিসি', '', onTap: () => launchUrl(Uri.parse(hub.link('privacy')), mode: LaunchMode.externalApplication)),
+          const SectionTitle('তথ্য'),
+          tile(Icons.info_outline_rounded, 'অ্যাপ সম্পর্কে', 'অ্যাপে কী কী সুবিধা আছে',
+              trailing: const Icon(Icons.chevron_right_rounded), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutAppScreen()))),
+          tile(Icons.groups_rounded, 'ডেভেলপার সম্পর্কে', 'অ্যাপ নির্মাতার পরিচয়',
+              trailing: const Icon(Icons.chevron_right_rounded), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DeveloperScreen()))),
           const SizedBox(height: 16),
           Center(
             child: Text('${AppInfo.name} • সংস্করণ ${bn(Boot.version)}\nকুরআনের টেক্সট: Tanzil • অনুবাদ: তাইসিরুল কুরআন (Quran.com), মুহিউদ্দীন খান (Tanzil)\nহাদিস: hadith-api',

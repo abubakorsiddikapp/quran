@@ -1,3 +1,4 @@
+import 'about_screens.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../services/ads.dart';
@@ -750,6 +751,16 @@ class _AppDrawer extends StatelessWidget {
           if (hub.link('moreApps').isNotEmpty)
             item(Icons.apps_rounded, 'আরও অ্যাপ', 'আমাদের অন্যান্য অ্যাপ', () => launchUrl(Uri.parse(hub.link('moreApps')), mode: LaunchMode.externalApplication)),
           item(Icons.mail_rounded, 'যোগাযোগ', 'ইমেইল বা বার্তা পাঠান', () => showContactSheet(context)),
+          const Divider(),
+          if (hub.link('privacy').isNotEmpty)
+            item(Icons.privacy_tip_rounded, 'প্রাইভেসি পলিসি', 'আপনার তথ্য কীভাবে সুরক্ষিত', () => launchUrl(Uri.parse(hub.link('privacy')), mode: LaunchMode.externalApplication)),
+          item(Icons.info_outline_rounded, 'অ্যাপ সম্পর্কে', 'অ্যাপে কী কী সুবিধা আছে', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutAppScreen()))),
+          item(Icons.groups_rounded, 'ডেভেলপার সম্পর্কে', 'অ্যাপ নির্মাতার পরিচয়', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DeveloperScreen()))),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+            child: Text('“তোমাদের মধ্যে সর্বোত্তম সেই ব্যক্তি, যে নিজে কুরআন শেখে ও অন্যকে শেখায়।” — সহীহ বুখারী ৫০২৭',
+                textAlign: TextAlign.center, style: TextStyle(color: context.softText, fontSize: 12.5, height: 1.6)),
+          ),
         ],
       ),
     );

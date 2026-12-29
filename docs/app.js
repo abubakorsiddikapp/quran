@@ -582,6 +582,13 @@ const controlPage = (root) => configPage(root, {
       { path: 'links.playStore', label: 'প্লে স্টোরে অ্যাপের লিংক (থাকলে শেয়ারে এটাই যাবে)' }, { path: 'links.downloadUrl', label: 'বিকল্প ডাউনলোড লিংক (প্লে স্টোর লিংক খালি থাকলে শেয়ারে যাবে)' }, { path: 'links.moreApps', label: '"আরও অ্যাপ" লিংক' },
       { path: 'links.privacy', label: 'প্রাইভেসি পলিসির লিংক' }, { path: 'links.email', label: 'যোগাযোগের ইমেইল' },
       { path: 'shareText', label: 'শেয়ার করার বার্তা', type: 'textarea' }] },
+    { title: 'ডেভেলপার সম্পর্কে পেজ', note: 'ছবি বদলাতে: ছবি imgbb.com এ আপলোড করে "Direct link" (i.ibb.co/... দিয়ে শুরু, শেষে .jpg/.png) এখানে বসান। ফাঁকা রাখলে নামের আদ্যক্ষর দেখাবে।', fields: [
+      { path: 'developer.photo', label: 'প্রোফাইল ছবির লিংক (Direct link)' },
+      { path: 'developer.name', label: 'নাম', default: 'Md. Abu Bakor Siddik' },
+      { path: 'developer.address', label: 'ঠিকানা', default: 'Sherpur, Bogura, Bangladesh' },
+      { path: 'developer.email', label: 'ইমেইল', default: 'quranhadith.abs@gmail.com' },
+      { path: 'developer.whatsapp', label: 'WhatsApp লিংক', default: 'https://wa.me/mr.abubakorsiddik' },
+      { path: 'developer.facebook', label: 'Facebook লিংক (ঐচ্ছিক)' }] },
     { title: 'সূরা ফাতিহার আগে আউযুবিল্লাহ (অডিও)', fields: [
       { path: 'isteadhaAudio', label: 'আউযুবিল্লাহর অডিও (mp3) লিংক', help: 'এখানে সরাসরি .mp3 লিংক দিলে সূরা ফাতিহা শোনার শুরুতে এটি বাজবে। ফাঁকা থাকলে শুধু লেখা দেখাবে।' }] },
     { title: 'আজকের হাদিস', fields: [

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'core/theme.dart';
@@ -158,28 +159,27 @@ class _PremiumNav extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: dark ? const [Color(0xFF0F3A2F), Color(0xFF071E18)] : const [Colors.white, Color(0xFFF4EEDC)]),
-        boxShadow: [BoxShadow(color: Colors.black.withAlpha(dark ? 120 : 30), blurRadius: 16, offset: const Offset(0, -4))],
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+        border: Border(top: BorderSide(color: Brand.gold.withAlpha(dark ? 120 : 160), width: 1.2)),
+        boxShadow: [BoxShadow(color: Colors.black.withAlpha(dark ? 140 : 36), blurRadius: 20, offset: const Offset(0, -5))],
       ),
       child: SafeArea(
         top: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              height: 1.5,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(colors: [Brand.gold.withAlpha(0), Brand.gold, Brand.gold.withAlpha(0)]),
-              ),
-            ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
               child: Row(
                 children: [
                   for (var i = 0; i < _items.length; i++)
                     Expanded(
                       child: InkWell(
                         borderRadius: BorderRadius.circular(18),
-                        onTap: () => onTap(i),
+                        onTap: () {
+                          if (i != index) HapticFeedback.selectionClick();
+                          onTap(i);
+                        },
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 2),
                           child: Column(
@@ -188,8 +188,8 @@ class _PremiumNav extends StatelessWidget {
                               AnimatedContainer(
                                 duration: const Duration(milliseconds: 220),
                                 curve: Curves.easeOut,
-                                width: i == index ? 52 : 40,
-                                height: 34,
+                                width: i == index ? 60 : 42,
+                                height: 36,
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(17),
                                   gradient: i == index ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF6DC8E), Color(0xFFD9A63E)]) : null,
@@ -197,7 +197,7 @@ class _PremiumNav extends StatelessWidget {
                                 ),
                                 child: Icon(i == index ? _items[i].$2 : _items[i].$1, size: 23, color: i == index ? Brand.night : (dark ? const Color(0xFFE3EFEA) : Colors.black54)),
                               ),
-                              const SizedBox(height: 2),
+                              const SizedBox(height: 3),
                               Text(
                                 _items[i].$3,
                                 style: TextStyle(fontSize: 11.5, fontWeight: i == index ? FontWeight.w800 : FontWeight.w600, color: i == index ? (dark ? Brand.gold : Brand.emerald) : (dark ? const Color(0xFFE3EFEA) : Colors.black54)),
