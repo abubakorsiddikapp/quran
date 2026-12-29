@@ -15,6 +15,10 @@ import 'translit_hijr.dart';
 import 'translit_nahl.dart';
 import 'translit_isra.dart';
 import 'translit_kahf.dart';
+import 'translit_maryam.dart';
+import 'translit_taha.dart';
+import 'translit_anbiya.dart';
+import 'translit_hajj.dart';
 import 'translit_more.dart';
 
 /// ৩০তম পারার (সূরা নাবা – নাস) বাংলা উচ্চারণ। আয়াতগুলো '|' দিয়ে আলাদা; আয়াত-সংখ্যা মিলিয়ে তবেই ব্যবহার হয়।
@@ -64,6 +68,18 @@ const Map<int, String> kJuz30Translit = {
 List<String>? builtinTranslit(int surah, int ayahCount) {
   if (surah == 2 && kBaqarahTranslit.length == ayahCount) return kBaqarahTranslit;
   // আল-ইমরান: এখন পর্যন্ত লেখা আয়াতগুলো দেখায়, বাকিগুলো ফাঁকা (আংশিক সূরার নিয়মে)।
+  if (surah == 22 && ayahCount >= kHajjTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kHajjTranslit.length ? kHajjTranslit[i] : ''];
+  }
+  if (surah == 21 && ayahCount >= kAnbiyaTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kAnbiyaTranslit.length ? kAnbiyaTranslit[i] : ''];
+  }
+  if (surah == 20 && ayahCount >= kTahaTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kTahaTranslit.length ? kTahaTranslit[i] : ''];
+  }
+  if (surah == 19 && ayahCount >= kMaryamTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kMaryamTranslit.length ? kMaryamTranslit[i] : ''];
+  }
   if (surah == 18 && ayahCount >= kKahfTranslit.length) {
     return [for (var i = 0; i < ayahCount; i++) i < kKahfTranslit.length ? kKahfTranslit[i] : ''];
   }
