@@ -425,8 +425,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
           const SizedBox(width: 4),
         ],
       ),
-      bottomNavigationBar: const MiniPlayer(openOnTap: false),
-      bottomNavigationBar: const AdSlot(slot: 'reader_bottom', sticky: true, safeBottom: true),
+      bottomNavigationBar: const Column(mainAxisSize: MainAxisSize.min, children: [MiniPlayer(openOnTap: false), AdSlot(slot: 'reader_bottom', sticky: true, safeBottom: true)]),
       body: Column(
         children: [
           SingleChildScrollView(
