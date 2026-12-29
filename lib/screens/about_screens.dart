@@ -135,6 +135,10 @@ class DeveloperScreen extends StatelessWidget {
     final d = context.watch<RemoteHub>().sub('developer');
     String g(String k) => ((d[k] ?? '') as String).trim();
     final name = g('name'), address = g('address'), email = g('email'), wa = g('whatsapp'), photo = g('photo'), fb = g('facebook');
+    final edu = [
+      for (final e in (d['education'] is List ? d['education'] as List : const []))
+        if (e is Map) Map<String, dynamic>.from(e)
+    ];
     final initials = name.split(RegExp(r'[ .]+')).where((e) => e.isNotEmpty).map((e) => e[0].toUpperCase()).take(3).join();
 
     Widget avatar = Container(
@@ -237,6 +241,71 @@ class DeveloperScreen extends StatelessWidget {
                 )),
           if (wa.isNotEmpty) info(Icons.chat_rounded, 'WhatsApp', wa.replaceFirst('https://wa.me/', '@'), onTap: () => _open(context, wa), trailing: const Icon(Icons.open_in_new_rounded, size: 20)),
           if (fb.isNotEmpty) info(Icons.public_rounded, 'Facebook', fb, onTap: () => _open(context, fb), trailing: const Icon(Icons.open_in_new_rounded, size: 20)),
+          if (edu.isNotEmpty) ...[
+            SoftCard(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), gradient: const LinearGradient(colors: [Color(0xFF1E8A63), Color(0xFF15634A)])),
+                    child: const Icon(Icons.school_rounded, color: Colors.white, size: 24),
+                  ),
+                  const SizedBox(width: 14),
+                  Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('শিক্ষাগত যোগ্যতা', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+                    Text('Educational Background', style: TextStyle(fontSize: 12, color: context.softText)),
+                  ]),
+                ]),
+                const SizedBox(height: 14),
+                const Divider(height: 1),
+                const SizedBox(height: 14),
+                for (var i = 0; i < edu.length; i++)
+                  IntrinsicHeight(
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      SizedBox(
+                        width: 52,
+                        child: Column(children: [
+                          Container(
+                            width: 50,
+                            height: 50,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF1E8A63), border: Border.all(color: Brand.emerald.withAlpha(140), width: 3)),
+                            child: Text(((edu[i]['level'] ?? '') as String).isEmpty ? '•' : edu[i]['level'] as String,
+                                maxLines: 1, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
+                          ),
+                          if (i < edu.length - 1) Expanded(child: Container(width: 3, margin: const EdgeInsets.symmetric(vertical: 4), color: Brand.emerald.withAlpha(90))),
+                        ]),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            if (((edu[i]['degree'] ?? '') as String).isNotEmpty) Text(edu[i]['degree'] as String, style: TextStyle(fontSize: 12.5, color: context.softText)),
+                            Text((edu[i]['institute'] ?? '') as String, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, height: 1.3)),
+                            if (((edu[i]['period'] ?? '') as String).isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                decoration: BoxDecoration(color: Brand.gold.withAlpha(40), borderRadius: BorderRadius.circular(10)),
+                                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                  const Icon(Icons.event_rounded, size: 16, color: Brand.gold),
+                                  const SizedBox(width: 6),
+                                  Text(edu[i]['period'] as String, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
+                                ]),
+                              ),
+                            ],
+                          ]),
+                        ),
+                      ),
+                    ]),
+                  ),
+              ]),
+            ),
+            const SizedBox(height: 12),
+          ],
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.all(18),

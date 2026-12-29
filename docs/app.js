@@ -185,6 +185,25 @@ async function configPage(root, { title, desc, sections }) {
         inputs[f.path] = { getLessons: () => items };
         return box;
       }
+      if (f.type === 'edulist') {
+        const items = (Array.isArray(v) ? v : []).map((x) => ({ level: x.level || '', degree: x.degree || '', institute: x.institute || '', period: x.period || '' }));
+        const box = h('div', { class: 'fld' }, h('span', {}, f.label));
+        const draw = () => {
+          const tx = (it, k, ph) => { const e = h('input', { type: 'text', placeholder: ph }); e.value = it[k]; e.oninput = () => { it[k] = e.value; }; return e; };
+          box.replaceChildren(h('span', {}, f.label), ...items.map((it, i) => h('div', { style: 'border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0' },
+            h('b', {}, `${i + 1}. শিক্ষাগত যোগ্যতা`),
+            tx(it, 'level', 'সংক্ষিপ্ত নাম (যেমন: MA, BSS, HSC, SSC)'), tx(it, 'degree', 'ডিগ্রির পূর্ণ নাম (যেমন: স্নাতকোত্তর)'),
+            tx(it, 'institute', 'প্রতিষ্ঠানের নাম'), tx(it, 'period', 'সময় (যেমন: 2020 অথবা 2011-2012)'),
+            h('div', { class: 'row' },
+              h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { if (i > 0) { [items[i - 1], items[i]] = [items[i], items[i - 1]]; draw(); } } }, '↑ উপরে'),
+              h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { if (i < items.length - 1) { [items[i + 1], items[i]] = [items[i], items[i + 1]]; draw(); } } }, '↓ নিচে'),
+              h('button', { class: 'btn bad sm', type: 'button', onclick: () => { items.splice(i, 1); draw(); } }, 'মুছুন')))),
+            h('button', { class: 'btn gold sm', type: 'button', onclick: () => { items.push({ level: '', degree: '', institute: '', period: '' }); draw(); } }, '+ নতুন যোগ্যতা যোগ করুন'));
+        };
+        draw();
+        inputs[f.path] = { getEdu: () => items };
+        return box;
+      }
       if (f.type === 'houseads') {
         const items = (Array.isArray(v) ? v : []).map((x) => ({ title: x.title || '', text: x.text || '', imageUrl: x.imageUrl || '', link: x.link || '', button: x.button || '', slots: x.slots || 'all', until: x.until || '', active: x.active !== false }));
         const box = h('div', { class: 'fld' }, h('span', {}, f.label));
@@ -228,6 +247,7 @@ async function configPage(root, { title, desc, sections }) {
       if (f.type === 'checkbox') val = el.checked;
       else if (f.type === 'checks') val = el.boxes.filter((c) => c.checked).map((c) => c.value);
       else if (f.type === 'houseads') val = el.getHouse().filter((x) => x.title.trim() || x.imageUrl.trim()).map((x) => ({ ...x, title: x.title.trim(), text: x.text.trim(), imageUrl: x.imageUrl.trim(), link: x.link.trim(), button: x.button.trim(), slots: (x.slots || 'all').trim() || 'all', until: x.until.trim() }));
+      else if (f.type === 'edulist') val = el.getEdu().filter((x) => x.level.trim() || x.degree.trim() || x.institute.trim()).map((x) => ({ level: x.level.trim(), degree: x.degree.trim(), institute: x.institute.trim(), period: x.period.trim() }));
       else if (f.type === 'lessons') val = el.getLessons().filter((x) => x.title.trim()).map((x) => ({ title: x.title.trim(), text: x.text.trim() }));
       else if (f.type === 'booklist') val = el.getBooks().map((b) => { const o = { ...b }; if (!o.hidden) delete o.hidden; return o; });
       else if (f.type === 'number') val = Number(el.value || 0);
@@ -588,7 +608,8 @@ const controlPage = (root) => configPage(root, {
       { path: 'developer.address', label: 'ঠিকানা', default: 'Sherpur, Bogura, Bangladesh' },
       { path: 'developer.email', label: 'ইমেইল', default: 'quranhadith.abs@gmail.com' },
       { path: 'developer.whatsapp', label: 'WhatsApp লিংক', default: 'https://wa.me/mr.abubakorsiddik' },
-      { path: 'developer.facebook', label: 'Facebook লিংক (ঐচ্ছিক)' }] },
+      { path: 'developer.facebook', label: 'Facebook লিংক (ঐচ্ছিক)' },
+      { path: 'developer.education', label: 'শিক্ষাগত যোগ্যতা (উপরে সবচেয়ে বড় ডিগ্রি রাখুন)', type: 'edulist', default: [] }] },
     { title: 'সূরা ফাতিহার আগে আউযুবিল্লাহ (অডিও)', fields: [
       { path: 'isteadhaAudio', label: 'আউযুবিল্লাহর অডিও (mp3) লিংক', help: 'এখানে সরাসরি .mp3 লিংক দিলে সূরা ফাতিহা শোনার শুরুতে এটি বাজবে। ফাঁকা থাকলে শুধু লেখা দেখাবে।' }] },
     { title: 'আজকের হাদিস', fields: [
