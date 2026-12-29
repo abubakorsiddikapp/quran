@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../app.dart';
 import '../core/bn.dart';
+import '../services/boot.dart';
 import '../core/hijri_util.dart';
 import '../core/theme.dart';
 import '../models/models.dart';
@@ -695,41 +696,110 @@ class _AppDrawer extends StatelessWidget {
       f();
     }
 
-    Widget item(IconData i, String t, String sub, VoidCallback f) => ListTile(
-          leading: IconBadge(i, size: 40),
-          title: Text(t, style: const TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: Text(sub, style: const TextStyle(fontSize: 12)),
-          onTap: () => go(f),
+    final dark = context.isDark;
+    Widget item(IconData i, String t, String sub, VoidCallback f, {String? badge}) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: () => go(f),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                child: Row(children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: dark ? Colors.white.withAlpha(14) : Brand.emerald.withAlpha(20),
+                      border: Border.all(color: Brand.gold.withAlpha(dark ? 120 : 150)),
+                    ),
+                    child: Icon(i, size: 22, color: dark ? Brand.gold : Brand.emerald),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(t, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                      if (sub.isNotEmpty) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: context.softText)),
+                    ]),
+                  ),
+                  if (badge != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      decoration: BoxDecoration(color: Brand.gold, borderRadius: BorderRadius.circular(20)),
+                      child: Text(badge, style: const TextStyle(color: Brand.night, fontSize: 11, fontWeight: FontWeight.w900)),
+                    )
+                  else
+                    Icon(Icons.chevron_right_rounded, color: context.softText.withAlpha(150)),
+                ]),
+              ),
+            ),
+          ),
         );
 
+    Widget head(String t) => Padding(
+          padding: const EdgeInsets.fromLTRB(22, 18, 20, 6),
+          child: Row(children: [
+            Container(width: 4, height: 16, margin: const EdgeInsets.only(right: 8), decoration: BoxDecoration(color: Brand.gold, borderRadius: BorderRadius.circular(4))),
+            Text(t, style: const TextStyle(color: Brand.gold, fontWeight: FontWeight.w800, fontSize: 13, letterSpacing: .3)),
+            const SizedBox(width: 10),
+            Expanded(child: Container(height: 1, color: Brand.gold.withAlpha(50))),
+          ]),
+        );
+
+    void openUrl(String u) => launchUrl(Uri.parse(u), mode: LaunchMode.externalApplication);
+    final updateLink = hub.link('playStore').isNotEmpty ? hub.link('playStore') : hub.updateUrl;
+    final hasUpdate = hub.latestBuild > Boot.buildNumber;
+
     return Drawer(
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.horizontal(right: Radius.circular(28))),
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
           Container(
-            padding: const EdgeInsets.fromLTRB(20, 56, 20, 20),
-            decoration: const BoxDecoration(gradient: Brand.heroGradient),
-            child: Row(children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(18),
-                child: Image.asset('assets/icon/cover.png', width: 64, height: 64, fit: BoxFit.cover),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text(AppInfo.name, style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 2),
-                  const Text(AppInfo.credit, style: TextStyle(color: Colors.white70, fontSize: 12)),
-                  const SizedBox(height: 8),
-                  Row(children: [
-                    const Icon(Icons.local_fire_department_rounded, color: Brand.gold, size: 16),
-                    const SizedBox(width: 4),
-                    Text('${bn(s.streak)} দিন টানা তিলাওয়াত', style: const TextStyle(color: Brand.gold, fontSize: 12.5, fontWeight: FontWeight.w700)),
+            padding: const EdgeInsets.fromLTRB(20, 54, 20, 22),
+            decoration: BoxDecoration(
+              gradient: Brand.heroGradient,
+              borderRadius: const BorderRadius.only(bottomRight: Radius.circular(34)),
+              border: Border(bottom: BorderSide(color: Brand.gold.withAlpha(90))),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Brand.gold, width: 2), boxShadow: [BoxShadow(color: Brand.gold.withAlpha(70), blurRadius: 16)]),
+                  child: ClipOval(child: Image.asset('assets/icon/cover.png', width: 62, height: 62, fit: BoxFit.cover)),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text(AppInfo.name, style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 2),
+                    const Text(AppInfo.credit, style: TextStyle(color: Colors.white70, fontSize: 12)),
                   ]),
-                ]),
-              ),
+                ),
+              ]),
+              const SizedBox(height: 14),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(color: Colors.white.withAlpha(18), borderRadius: BorderRadius.circular(20), border: Border.all(color: Brand.gold.withAlpha(120))),
+                  child: Text('সংস্করণ ${bn(Boot.version)}', style: const TextStyle(color: Brand.gold, fontSize: 12, fontWeight: FontWeight.w800)),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(color: Colors.white.withAlpha(18), borderRadius: BorderRadius.circular(20), border: Border.all(color: Brand.gold.withAlpha(120))),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.local_fire_department_rounded, color: Brand.gold, size: 15),
+                    const SizedBox(width: 4),
+                    Text('${bn(s.streak)} দিন টানা তিলাওয়াত', style: const TextStyle(color: Brand.gold, fontSize: 12, fontWeight: FontWeight.w800)),
+                  ]),
+                ),
+              ]),
             ]),
           ),
+          head('মূল মেনু'),
           item(Icons.settings_rounded, 'সেটিংস', 'ফন্ট, অনুবাদ, আজান ও নোটিফিকেশন', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen()))),
           item(Icons.location_on_rounded, 'লোকেশন', prayer.locating ? 'খোঁজা হচ্ছে...' : prayer.place, () => showLocationSheet(context)),
           item(Icons.nightlight_round, 'দিন / রাত মোড', 'বর্তমান: ${s.themeMode == ThemeMode.system ? 'ফোনের সেটিং' : s.themeMode == ThemeMode.dark ? 'রাত' : 'দিন'}', () {
@@ -741,23 +811,22 @@ class _AppDrawer extends StatelessWidget {
           item(Icons.bookmarks_rounded, 'সংরক্ষিত আয়াত', 'বুকমার্ক করা সব আয়াত', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BookmarksScreen()))),
           item(Icons.local_library_rounded, 'ইসলামিক বই', 'পড়ার জন্য বইয়ের সংগ্রহ', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LibraryScreen()))),
           item(Icons.explore_rounded, 'কিবলা', 'কম্পাস', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QiblaScreen()))),
-          const Divider(),
+          head('শেয়ার ও সহায়তা'),
           item(Icons.share_rounded, 'অ্যাপ শেয়ার করুন', 'সাদকায়ে জারিয়ার নিয়তে বন্ধুদের পাঠান', () {
             final url = hub.shareLink;
             Share.share('${hub.config['shareText']}${url.isNotEmpty ? '\n$url' : ''}');
           }),
-          if (hub.link('playStore').isNotEmpty)
-            item(Icons.star_rate_rounded, 'রেটিং দিন', 'প্লে স্টোরে আপনার মতামত', () => launchUrl(Uri.parse(hub.link('playStore')), mode: LaunchMode.externalApplication)),
-          if (hub.link('moreApps').isNotEmpty)
-            item(Icons.apps_rounded, 'আরও অ্যাপ', 'আমাদের অন্যান্য অ্যাপ', () => launchUrl(Uri.parse(hub.link('moreApps')), mode: LaunchMode.externalApplication)),
-          item(Icons.mail_rounded, 'যোগাযোগ', 'ইমেইল বা বার্তা পাঠান', () => showContactSheet(context)),
-          const Divider(),
-          if (hub.link('privacy').isNotEmpty)
-            item(Icons.privacy_tip_rounded, 'প্রাইভেসি পলিসি', 'আপনার তথ্য কীভাবে সুরক্ষিত', () => launchUrl(Uri.parse(hub.link('privacy')), mode: LaunchMode.externalApplication)),
+          if (hub.link('playStore').isNotEmpty) item(Icons.star_rate_rounded, 'রেটিং দিন', 'প্লে স্টোরে ৫ তারা ও মতামত দিন', () => openUrl(hub.link('playStore'))),
+          if (updateLink.isNotEmpty)
+            item(Icons.system_update_alt_rounded, 'অ্যাপ আপডেট', hasUpdate ? 'নতুন সংস্করণ পাওয়া যাচ্ছে' : 'নতুন সংস্করণ আছে কিনা দেখুন', () => openUrl(updateLink), badge: hasUpdate ? 'নতুন' : null),
+          if (hub.link('moreApps').isNotEmpty) item(Icons.apps_rounded, 'আরও অ্যাপস', 'আমাদের অন্যান্য ইসলামিক অ্যাপ', () => openUrl(hub.link('moreApps'))),
+          item(Icons.mail_rounded, 'মতামত ও সমস্যা জানান', 'ইমেইলে আমাদের লিখুন', () => showContactSheet(context)),
+          head('তথ্য'),
+          if (hub.link('privacy').isNotEmpty) item(Icons.privacy_tip_rounded, 'প্রাইভেসি পলিসি', 'আপনার তথ্য কীভাবে সুরক্ষিত', () => openUrl(hub.link('privacy'))),
           item(Icons.info_outline_rounded, 'অ্যাপ সম্পর্কে', 'অ্যাপে কী কী সুবিধা আছে', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutAppScreen()))),
           item(Icons.groups_rounded, 'ডেভেলপার সম্পর্কে', 'অ্যাপ নির্মাতার পরিচয়', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DeveloperScreen()))),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+            padding: const EdgeInsets.fromLTRB(24, 18, 24, 28),
             child: Text('“তোমাদের মধ্যে সর্বোত্তম সেই ব্যক্তি, যে নিজে কুরআন শেখে ও অন্যকে শেখায়।” — সহীহ বুখারী ৫০২৭',
                 textAlign: TextAlign.center, style: TextStyle(color: context.softText, fontSize: 12.5, height: 1.6)),
           ),
