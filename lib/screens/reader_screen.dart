@@ -561,7 +561,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
           itemCount: ayahs.length + 1,
           positions: _positions,
           onJump: (i) => _scroll.jumpTo(index: i),
-          onEdge: (i) => _scroll.scrollTo(index: i, duration: const Duration(milliseconds: 450), curve: Curves.easeInOutCubic),
         ),
       ),
     ]);
@@ -961,28 +960,49 @@ class _OfflineButtonState extends State<_OfflineButton> {
 }
 
 
-/// দ্রুত স্ক্রলের জন্য ডান পাশের হ্যান্ডেল: টেনে ধরলে আয়াত নম্বর দেখায়, উপরে/নিচে বাটনও আছে।
+/// দ্রুত স্ক্রলের হ্যান্ডেল: স্ক্রল করলে ফুটে ওঠে, টেনে ধরলে বড় বাবলে আয়াত নম্বর ও অগ্রগতি দেখায়।
 class _FastScroller extends StatefulWidget {
-  const _FastScroller({required this.itemCount, required this.positions, required this.onJump, required this.onEdge});
+  const _FastScroller({required this.itemCount, required this.positions, required this.onJump});
   final int itemCount;
   final ItemPositionsListener positions;
   final void Function(int) onJump;
-  final void Function(int) onEdge;
   @override
   State<_FastScroller> createState() => _FastScrollerState();
 }
 
 class _FastScrollerState extends State<_FastScroller> {
-  bool _drag = false;
+  bool _drag = false, _active = false;
   double _f = 0;
   int _last = -1;
+  Timer? _idle;
 
-  static const double _h = 52, _btn = 34;
+  static const double _h = 64;
 
-  void _update(double dy, double trackH) {
-    final f = ((dy - _h / 2) / (trackH - _h)).clamp(0.0, 1.0);
-    final idx = (f * (widget.itemCount - 1)).round();
-    setState(() => _f = f);
+  @override
+  void initState() {
+    super.initState();
+    widget.positions.itemPositions.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    widget.positions.itemPositions.removeListener(_onScroll);
+    _idle?.cancel();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!mounted) return;
+    if (!_active) setState(() => _active = true);
+    _idle?.cancel();
+    _idle = Timer(const Duration(milliseconds: 1800), () {
+      if (mounted && !_drag) setState(() => _active = false);
+    });
+  }
+
+  void _move(double nf) {
+    final idx = (nf * (widget.itemCount - 1)).round();
+    setState(() => _f = nf);
     if (idx != _last) {
       _last = idx;
       HapticFeedback.selectionClick();
@@ -990,26 +1010,12 @@ class _FastScrollerState extends State<_FastScroller> {
     }
   }
 
-  Widget _edgeBtn(IconData ic, VoidCallback f) => GestureDetector(
-        onTap: f,
-        child: Container(
-          width: _btn,
-          height: _btn,
-          decoration: BoxDecoration(
-            color: Brand.night.withAlpha(200),
-            shape: BoxShape.circle,
-            border: Border.all(color: Brand.gold.withAlpha(150)),
-          ),
-          child: Icon(ic, color: Brand.gold, size: 22),
-        ),
-      );
-
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, c) {
-      final top = _btn + 14, bottom = _btn + 14;
+      const top = 10.0, bottom = 10.0;
       final trackH = c.maxHeight - top - bottom;
-      if (trackH < 120 || widget.itemCount < 8) return const SizedBox.shrink();
+      if (trackH < 160 || widget.itemCount < 8) return const SizedBox.shrink();
       return ValueListenableBuilder<Iterable<ItemPosition>>(
         valueListenable: widget.positions.itemPositions,
         builder: (context, pos, _) {
@@ -1021,57 +1027,105 @@ class _FastScrollerState extends State<_FastScroller> {
           final f = _drag ? _f : (widget.itemCount <= 1 ? 0.0 : cur / (widget.itemCount - 1));
           final y = top + f * (trackH - _h);
           final shown = _drag ? _last : cur;
+          final total = widget.itemCount - 1;
+          final show = _drag || _active;
           return Stack(children: [
-            Positioned(right: 6, top: 8, child: _edgeBtn(Icons.keyboard_double_arrow_up_rounded, () => widget.onEdge(0))),
-            Positioned(right: 6, bottom: 8, child: _edgeBtn(Icons.keyboard_double_arrow_down_rounded, () => widget.onEdge(widget.itemCount - 1))),
-            if (_drag)
-              Positioned(
-                right: 46,
-                top: y + _h / 2 - 22,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: Brand.gold,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 8)],
+            // ট্র্যাক
+            Positioned(
+              right: 9,
+              top: top,
+              bottom: bottom,
+              width: 3,
+              child: AnimatedOpacity(
+                duration: const Duration(milliseconds: 250),
+                opacity: show ? 1 : 0,
+                child: Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(3), color: Brand.gold.withAlpha(45))),
+              ),
+            ),
+            // বাবল
+            Positioned(
+              right: 52,
+              top: y + _h / 2 - 34,
+              child: IgnorePointer(
+                child: AnimatedScale(
+                  scale: _drag ? 1 : 0.6,
+                  alignment: Alignment.centerRight,
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOutBack,
+                  child: AnimatedOpacity(
+                    duration: const Duration(milliseconds: 150),
+                    opacity: _drag ? 1 : 0,
+                    child: Container(
+                      width: 128,
+                      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+                      decoration: BoxDecoration(
+                        color: Brand.night.withAlpha(238),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: Brand.gold, width: 1.5),
+                        boxShadow: [BoxShadow(color: Brand.gold.withAlpha(70), blurRadius: 18), const BoxShadow(color: Colors.black54, blurRadius: 10)],
+                      ),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Text(shown <= 0 ? 'শুরু' : bn(shown), style: const TextStyle(color: Brand.gold, fontWeight: FontWeight.w900, fontSize: 30, height: 1.1)),
+                        Text(shown <= 0 ? 'সূরার পরিচিতি' : 'আয়াত  •  ${bn(total)} এর মধ্যে', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                        const SizedBox(height: 7),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(value: f, minHeight: 4, color: Brand.gold, backgroundColor: Colors.white12),
+                        ),
+                      ]),
+                    ),
                   ),
-                  child: Text(shown <= 0 ? 'শুরু' : 'আয়াত ${bn(shown)}',
-                      style: const TextStyle(color: Brand.night, fontWeight: FontWeight.w800, fontSize: 16)),
                 ),
               ),
+            ),
+            // হ্যান্ডেল
             Positioned(
               right: 0,
               top: y,
-              width: 36,
+              width: 48,
               height: _h,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onVerticalDragStart: (d) {
+                onVerticalDragStart: (_) {
+                  _idle?.cancel();
+                  HapticFeedback.mediumImpact();
                   setState(() {
                     _drag = true;
+                    _active = true;
                     _f = f;
                     _last = cur;
                   });
                 },
-                onVerticalDragUpdate: (d) {
-                  final nf = (_f + d.delta.dy / (trackH - _h)).clamp(0.0, 1.0);
-                  _update(nf * (trackH - _h) + _h / 2, trackH);
+                onVerticalDragUpdate: (d) => _move((_f + d.delta.dy / (trackH - _h)).clamp(0.0, 1.0)),
+                onVerticalDragEnd: (_) {
+                  setState(() => _drag = false);
+                  _onScroll();
                 },
-                onVerticalDragEnd: (_) => setState(() => _drag = false),
-                onVerticalDragCancel: () => setState(() => _drag = false),
+                onVerticalDragCancel: () {
+                  setState(() => _drag = false);
+                  _onScroll();
+                },
                 child: Align(
                   alignment: Alignment.centerRight,
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    width: _drag ? 16 : 10,
-                    height: _h,
-                    margin: const EdgeInsets.only(right: 4),
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOutCubic,
+                    width: _drag ? 34 : (show ? 26 : 6),
+                    height: _drag ? _h : (show ? _h - 8 : _h - 20),
+                    margin: EdgeInsets.only(right: show ? 4 : 5),
                     decoration: BoxDecoration(
-                      color: Brand.gold.withAlpha(_drag ? 255 : 170),
-                      borderRadius: BorderRadius.circular(10),
-                      boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 4)],
+                      gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF6D98A), Color(0xFFD9A441)]),
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [BoxShadow(color: Brand.gold.withAlpha(_drag ? 140 : 70), blurRadius: _drag ? 16 : 8), const BoxShadow(color: Colors.black45, blurRadius: 4, offset: Offset(0, 1))],
                     ),
-                    child: _drag ? null : const Icon(Icons.drag_indicator_rounded, size: 10, color: Brand.night),
+                    child: show
+                        ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            const Icon(Icons.keyboard_arrow_up_rounded, size: 18, color: Brand.night),
+                            Container(width: 12, height: 2, margin: const EdgeInsets.symmetric(vertical: 1), decoration: BoxDecoration(color: Brand.night.withAlpha(150), borderRadius: BorderRadius.circular(2))),
+                            Container(width: 12, height: 2, margin: const EdgeInsets.only(bottom: 1), decoration: BoxDecoration(color: Brand.night.withAlpha(150), borderRadius: BorderRadius.circular(2))),
+                            const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: Brand.night),
+                          ])
+                        : null,
                   ),
                 ),
               ),
