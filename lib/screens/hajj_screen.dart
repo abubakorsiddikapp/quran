@@ -7,6 +7,7 @@ import '../core/hijri_util.dart';
 import '../services/prefs.dart';
 import '../core/theme.dart';
 import '../widgets/common.dart';
+import '../widgets/hajj_route_map.dart';
 
 class _Step {
   const _Step(this.id, this.title, [this.note = '']);
@@ -211,7 +212,7 @@ class _HajjScreenState extends State<HajjScreen> with SingleTickerProviderStateM
               width: 74,
               height: 74,
               child: Stack(alignment: Alignment.center, children: [
-                SizedBox(width: 74, height: 74, child: CircularProgressIndicator(value: pct, strokeWidth: 7, color: Brand.gold, backgroundColor: Colors.white.withAlpha(30))),
+                SizedBox(width: 74, height: 74, child: TweenAnimationBuilder<double>(tween: Tween(begin: 0, end: pct), duration: const Duration(milliseconds: 700), curve: Curves.easeOutCubic, builder: (context, v, _) => CircularProgressIndicator(value: v, strokeWidth: 7, color: Brand.gold, backgroundColor: Colors.white.withAlpha(30)))),
                 Text('${bn((pct * 100).round())}%', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17)),
               ]),
             ),
@@ -227,6 +228,28 @@ class _HajjScreenState extends State<HajjScreen> with SingleTickerProviderStateM
                 ],
               ]),
             ),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        SoftCard(
+          padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(
+              padding: const EdgeInsets.only(left: 4, bottom: 4),
+              child: Text('🗺️  যাত্রাপথের মানচিত্র', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: context.accent)),
+            ),
+            const HajjRouteMap(),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        SoftCard(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Text('🧭  দিন অনুযায়ী যাত্রা-নির্দেশনা', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: context.accent)),
+            ),
+            const HajjTimeline(),
           ]),
         ),
         const SizedBox(height: 6),
