@@ -185,6 +185,31 @@ async function configPage(root, { title, desc, sections }) {
         inputs[f.path] = { getLessons: () => items };
         return box;
       }
+      if (f.type === 'houseads') {
+        const items = (Array.isArray(v) ? v : []).map((x) => ({ title: x.title || '', text: x.text || '', imageUrl: x.imageUrl || '', link: x.link || '', button: x.button || '', slots: x.slots || 'all', until: x.until || '', active: x.active !== false }));
+        const box = h('div', { class: 'fld' }, h('span', {}, f.label));
+        const draw = () => {
+          const tx = (it, k, ph, type) => { const e = h('input', { type: type || 'text', placeholder: ph }); e.value = it[k]; e.oninput = () => { it[k] = e.value; }; return e; };
+          box.replaceChildren(h('span', {}, f.label), ...items.map((it, i) => h('div', { style: 'border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0' },
+            h('b', {}, `বিজ্ঞাপন ${i + 1}`),
+            tx(it, 'title', 'শিরোনাম (যেমন: আমাদের নতুন বই)'), tx(it, 'text', 'ছোট বিবরণ'), tx(it, 'imageUrl', 'ছবির লিংক (https://...jpg/png) — ফাঁকা রাখা যায়'),
+            tx(it, 'link', 'ক্লিক করলে যে লিংকে যাবে (https://...)'), tx(it, 'button', 'বাটনের লেখা (যেমন: দেখুন)'),
+            tx(it, 'slots', 'কোন স্লটে দেখাবে (all = সব স্লটে; নাহলে কমা দিয়ে স্লটের কী, যেমন: home_top,reader_top)'),
+            tx(it, 'until', 'শেষ তারিখ (YYYY-MM-DD), ফাঁকা = সবসময়', 'text'),
+            h('label', { class: 'chk' }, (() => { const c = h('input', { type: 'checkbox' }); c.checked = it.active; c.onchange = () => { it.active = c.checked; }; return c; })(), 'চালু'),
+            h('div', { class: 'row' }, h('button', { class: 'btn bad sm', type: 'button', onclick: () => { items.splice(i, 1); draw(); } }, 'মুছুন')))),
+            h('button', { class: 'btn gold sm', type: 'button', onclick: () => { items.push({ title: '', text: '', imageUrl: '', link: '', button: 'দেখুন', slots: 'all', until: '', active: true }); draw(); } }, '+ নতুন নিজস্ব বিজ্ঞাপন'));
+        };
+        draw();
+        inputs[f.path] = { getHouse: () => items };
+        return box;
+      }
+      if (f.type === 'select') {
+        input = h('select', {}, ...f.options.map((o) => h('option', { value: o.value }, o.label)));
+        input.value = v ?? f.default ?? f.options[0].value;
+        inputs[f.path] = input;
+        return h('label', { class: 'fld' }, h('span', {}, f.label), input, f.help ? h('small', {}, f.help) : null);
+      }
       if (f.type === 'textarea') { input = h('textarea', { rows: f.rows || 3 }); input.value = f.json ? JSON.stringify(v ?? f.default ?? [], null, 1) : (v ?? f.default ?? ''); }
       else if (f.type === 'checks') {
         const sel = new Set(v ?? f.default ?? []);
@@ -202,6 +227,7 @@ async function configPage(root, { title, desc, sections }) {
       let val;
       if (f.type === 'checkbox') val = el.checked;
       else if (f.type === 'checks') val = el.boxes.filter((c) => c.checked).map((c) => c.value);
+      else if (f.type === 'houseads') val = el.getHouse().filter((x) => x.title.trim() || x.imageUrl.trim()).map((x) => ({ ...x, title: x.title.trim(), text: x.text.trim(), imageUrl: x.imageUrl.trim(), link: x.link.trim(), button: x.button.trim(), slots: (x.slots || 'all').trim() || 'all', until: x.until.trim() }));
       else if (f.type === 'lessons') val = el.getLessons().filter((x) => x.title.trim()).map((x) => ({ title: x.title.trim(), text: x.text.trim() }));
       else if (f.type === 'booklist') val = el.getBooks().map((b) => { const o = { ...b }; if (!o.hidden) delete o.hidden; return o; });
       else if (f.type === 'number') val = Number(el.value || 0);
@@ -474,16 +500,60 @@ async function noticesPage(root) {
 }
 
 // ---------- পেজ: অ্যাড ----------
+const ADTYPES = [{ value: 'off', label: 'বন্ধ (কিছু দেখাবে না)' }, { value: 'banner', label: 'ব্যানার (AdMob)' }, { value: 'rect', label: 'বড় বক্স ৩০০×২৫০ (AdMob)' }, { value: 'native', label: 'নেটিভ — ছোট (AdMob)' }, { value: 'native_large', label: 'নেটিভ — বড় (AdMob)' }, { value: 'house', label: 'নিজস্ব বিজ্ঞাপন (নিচে যোগ করা)' }];
 const adsPage = (root) => configPage(root, {
-  title: 'অ্যাড নিয়ন্ত্রণ', desc: 'Google AdMob এর অ্যাড ইউনিট আইডি বসিয়ে চালু করুন। বন্ধ রাখলে অ্যাপে কোনো অ্যাড আসবে না।',
-  sections: [{ title: 'AdMob', note: 'ফাঁকা বা টেস্ট আইডি থাকলে টেস্ট অ্যাড আসে। প্রকাশের আগে আসল আইডি দিন।', fields: [
-    { path: 'ads.enabled', label: 'অ্যাড চালু', type: 'checkbox', default: false },
-    { path: 'ads.bannerUnitId', label: 'ব্যানার অ্যাড ইউনিট আইডি', default: 'ca-app-pub-3940256099942544/6300978111' },
-    { path: 'ads.interstitialUnitId', label: 'ফুলস্ক্রিন (Interstitial) অ্যাড ইউনিট আইডি', default: 'ca-app-pub-3940256099942544/1033173712' },
-    { path: 'ads.interstitialEvery', label: 'প্রতি কয়বার সূরা খুললে ফুলস্ক্রিন অ্যাড (০ = বন্ধ)', type: 'number', default: 0 },
-    { path: 'ads.screens', label: 'কোন স্ক্রিনে ব্যানার দেখাবে', type: 'checks', default: ['home', 'quran', 'hadith', 'qa', 'more', 'reader'], options: [
-      { value: 'home', label: 'হোম' }, { value: 'quran', label: 'কুরআন তালিকা' }, { value: 'hadith', label: 'হাদিস' }, { value: 'qa', label: 'প্রশ্নোত্তর' }, { value: 'more', label: 'আরও' }, { value: 'reader', label: 'কুরআন পাঠ' }] },
-  ] }],
+  title: 'অ্যাড নিয়ন্ত্রণ', desc: 'অ্যাপের যেকোনো জায়গায় কী ধরনের অ্যাড আসবে — সবকিছু এখান থেকে ঠিক হয়। পরিবর্তন সংরক্ষণ করলে অ্যাপে সাথে সাথে কার্যকর হয়, নতুন অ্যাপ বানাতে হয় না। উপরের "অ্যাড চালু" বন্ধ করলে সব অ্যাড একসাথে বন্ধ।',
+  sections: [
+    { title: '১. মূল সুইচ', note: 'টেস্ট আইডি থাকলে টেস্ট অ্যাড আসে। প্লে স্টোরে প্রকাশের আগে নিচে আসল AdMob ইউনিট আইডি বসান। (AdMob অ্যাপ আইডি আলাদা — সেটি GitHub এর ADMOB_APP_ID সেটিংয়ে দিতে হয়।)', fields: [
+      { path: 'ads.enabled', label: 'অ্যাড চালু (বন্ধ করলে সব ধরনের অ্যাড বন্ধ)', type: 'checkbox', default: false },
+      { path: 'ads.houseFallback', label: 'AdMob অ্যাড না এলে নিজস্ব বিজ্ঞাপন দেখাও (আয় বাড়ে, জায়গা ফাঁকা থাকে না)', type: 'checkbox', default: true },
+      { path: 'ads.label', label: 'অ্যাডের ওপরের লেবেল', default: 'বিজ্ঞাপন' },
+    ] },
+    { title: '২. AdMob ইউনিট আইডি', note: 'AdMob → Apps → Ad units থেকে প্রতিটি ধরনের আইডি এনে বসান।', fields: [
+      { path: 'ads.bannerUnitId', label: 'ব্যানার / বড় বক্স ইউনিট আইডি', default: 'ca-app-pub-3940256099942544/6300978111' },
+      { path: 'ads.nativeUnitId', label: 'নেটিভ অ্যাডভান্সড ইউনিট আইডি', default: 'ca-app-pub-3940256099942544/2247696110' },
+      { path: 'ads.interstitialUnitId', label: 'ফুলস্ক্রিন (Interstitial) ইউনিট আইডি', default: 'ca-app-pub-3940256099942544/1033173712' },
+      { path: 'ads.rewardedUnitId', label: 'রিওয়ার্ডেড ভিডিও ইউনিট আইডি', default: 'ca-app-pub-3940256099942544/5224354917' },
+      { path: 'ads.appOpenUnitId', label: 'অ্যাপ-ওপেন ইউনিট আইডি', default: 'ca-app-pub-3940256099942544/9257395921' },
+    ] },
+    { title: '৩. কোথায় কী অ্যাড (স্লট)', note: 'প্রতিটি জায়গার জন্য ধরন বেছে নিন। "নিচে স্থির" জায়গাগুলোতে অ্যাড পর্দার নিচে আটকে থাকে; অন্যগুলো লেখার মাঝে ঢোকে। কম অ্যাড = ভালো অভিজ্ঞতা, তাই ২–৪টি জায়গা দিয়ে শুরু করুন।', fields: [
+    { path: 'ads.slots.tab_home.type', label: 'হোম ট্যাব — নিচে স্থির', type: 'select', options: ADTYPES, default: 'banner' },
+    { path: 'ads.slots.tab_quran.type', label: 'কুরআন ট্যাব — নিচে স্থির', type: 'select', options: ADTYPES, default: 'banner' },
+    { path: 'ads.slots.tab_hadith.type', label: 'হাদিস ট্যাব — নিচে স্থির', type: 'select', options: ADTYPES, default: 'banner' },
+    { path: 'ads.slots.tab_qa.type', label: 'প্রশ্নোত্তর ট্যাব — নিচে স্থির', type: 'select', options: ADTYPES, default: 'banner' },
+    { path: 'ads.slots.tab_more.type', label: 'আরও ট্যাব — নিচে স্থির', type: 'select', options: ADTYPES, default: 'banner' },
+    { path: 'ads.slots.home_top.type', label: 'হোম — উপরের দিকে (নামাজের কার্ডের পরে)', type: 'select', options: ADTYPES, default: 'off' },
+    { path: 'ads.slots.home_mid.type', label: 'হোম — মাঝে (শেষ পড়ার পরে)', type: 'select', options: ADTYPES, default: 'off' },
+    { path: 'ads.slots.home_bottom.type', label: 'হোম — একদম নিচে', type: 'select', options: ADTYPES, default: 'off' },
+    { path: 'ads.slots.reader_top.type', label: 'কুরআন পাঠ — সূরার শুরুতে', type: 'select', options: ADTYPES, default: 'off' },
+    { path: 'ads.slots.reader_bottom.type', label: 'কুরআন পাঠ — নিচে স্থির', type: 'select', options: ADTYPES, default: 'off' },
+    { path: 'ads.slots.hub_top.type', label: 'নামাজ শিক্ষা/দোয়া/৫ কালেমা ইত্যাদি শিক্ষা-পেজ — উপরে', type: 'select', options: ADTYPES, default: 'off' },
+    { path: 'ads.slots.hub_bottom.type', label: 'শিক্ষা-পেজ — নিচে স্থির', type: 'select', options: ADTYPES, default: 'off' },
+    { path: 'ads.slots.prayer_bottom.type', label: 'নামাজের সময় — নিচে স্থির', type: 'select', options: ADTYPES, default: 'off' },
+    { path: 'ads.slots.tasbih_bottom.type', label: 'তাসবীহ — নিচে স্থির', type: 'select', options: ADTYPES, default: 'off' },
+    { path: 'ads.slots.hajj_bottom.type', label: 'হজ্ব ট্র্যাকার — নিচে স্থির', type: 'select', options: ADTYPES, default: 'off' },
+    { path: 'ads.slots.zakat_bottom.type', label: 'যাকাত — নিচে স্থির', type: 'select', options: ADTYPES, default: 'off' },
+    { path: 'ads.slots.calendar_bottom.type', label: 'ক্যালেন্ডার — নিচে স্থির', type: 'select', options: ADTYPES, default: 'off' },
+    { path: 'ads.slots.quran_inline.type', label: 'কুরআন সূরার তালিকা — মাঝে মাঝে (ইনলাইন)', type: 'select', options: ADTYPES, default: 'off' },
+    { path: 'ads.slots.quran_inline.every', label: '↳ প্রতি কয়টি সূরার পর একটি অ্যাড (খালি/০ হলে ৮)', type: 'number', default: 8 },
+    ] },
+    { title: '৪. ফুলস্ক্রিন অ্যাড (সূরা খোলার সময়)', fields: [
+      { path: 'ads.interstitialEvery', label: 'প্রতি কয়বার সূরা খুললে একটি ফুলস্ক্রিন অ্যাড (০ = বন্ধ)', type: 'number', default: 0 },
+      { path: 'ads.interstitialSkipFirst', label: 'প্রথম কয়বার সূরা খোলায় দেখাবে না (নতুন ইউজারকে বিরক্ত না করতে)', type: 'number', default: 2 },
+      { path: 'ads.interstitialMinGapSec', label: 'দুই ফুলস্ক্রিন অ্যাডের মাঝে ন্যূনতম বিরতি (সেকেন্ড)', type: 'number', default: 120 },
+    ] },
+    { title: '৫. অ্যাপ-ওপেন অ্যাড', note: 'ইউজার অ্যাপ ছেড়ে ২০ সেকেন্ডের বেশি পরে ফিরলে দেখায়। (অ্যাপ প্রথম খোলার সময় বা অনুমতি-ডায়ালগের পর দেখায় না।)', fields: [
+      { path: 'ads.appOpenEnabled', label: 'অ্যাপ-ওপেন অ্যাড চালু', type: 'checkbox', default: false },
+      { path: 'ads.appOpenCooldownMin', label: 'দুইবারের মাঝে ন্যূনতম বিরতি (মিনিট)', type: 'number', default: 30 },
+    ] },
+    { title: '৬. "বিজ্ঞাপন সরান" (ভিডিও দেখে অ্যাডমুক্ত)', note: 'চালু থাকলে প্রতিটি অ্যাডের কোণে "বিজ্ঞাপন সরান" লিংক আসে। ইউজার একটি রিওয়ার্ডেড ভিডিও দেখলে নির্দিষ্ট সময় কোনো অ্যাড আসে না। এতে ইউজার খুশি থাকে, আপনারও আয় হয়।', fields: [
+      { path: 'ads.rewardedEnabled', label: 'চালু', type: 'checkbox', default: true },
+      { path: 'ads.adFreeMinutes', label: 'কত মিনিট অ্যাডমুক্ত থাকবে', type: 'number', default: 30 },
+    ] },
+    { title: '৭. নিজস্ব বিজ্ঞাপন', note: 'নিজের প্রচার (বই, অন্য অ্যাপ, মাদ্রাসা, স্পনসর ইত্যাদি) — ছবি, লেখা ও লিংকসহ। উপরের স্লটে ধরন "নিজস্ব বিজ্ঞাপন" বাছলে এগুলো ঘুরে ঘুরে দেখাবে; অথবা AdMob না এলে বিকল্প হিসেবে। অশ্লীল, ভুয়া বা বিভ্রান্তিকর বিজ্ঞাপন দেবেন না। ছবির লিংক এমন হতে হবে যা সরাসরি ছবি খোলে।', fields: [
+      { path: 'ads.houseList', label: 'নিজস্ব বিজ্ঞাপনের তালিকা', type: 'houseads', default: [] },
+    ] },
+  ],
 });
 
 // ---------- পেজ: অ্যাপ কন্ট্রোল ----------

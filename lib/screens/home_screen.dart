@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../services/ads.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -70,10 +71,12 @@ class HomeScreen extends StatelessWidget {
                     const PrayerHero(),
                     const SizedBox(height: 12),
                     const _TwoCards(),
+                    const AdSlot(slot: 'home_top'),
                     const SizedBox(height: 10),
                     const HomeShortcuts(top: true),
                     const SizedBox(height: 12),
                     const _LastReadCard(),
+                    const AdSlot(slot: 'home_mid'),
                     const SectionTitle('প্রয়োজনীয়'),
                     const HomeShortcuts(top: false),
                     const SectionTitle('আজকের আয়াত'),
@@ -86,6 +89,7 @@ class HomeScreen extends StatelessWidget {
                       const SectionTitle('আজকের হাদিস'),
                       _HadithCard(h: hadith),
                     ],
+                    const AdSlot(slot: 'home_bottom'),
                   ],
                 ),
               ),

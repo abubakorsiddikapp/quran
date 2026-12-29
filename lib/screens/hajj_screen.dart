@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/ads.dart'; 
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -191,6 +192,7 @@ class _HajjScreenState extends State<HajjScreen> with SingleTickerProviderStateM
           tabs: const [Tab(text: 'চেকলিস্ট'), Tab(text: 'কাউন্টার'), Tab(text: 'তালবিয়া ও তথ্য')],
         ),
       ),
+      bottomNavigationBar: const AdSlot(slot: 'hajj_bottom', sticky: true, safeBottom: true),
       body: TabBarView(controller: _tab, children: [_checklist(context, pct, cd), _counters(context), _info(context)]),
     );
   }

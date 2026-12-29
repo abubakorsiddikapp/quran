@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/ads.dart'; 
 import 'package:provider/provider.dart';
 import '../core/bn.dart';
 import '../core/hijri_util.dart';
@@ -110,6 +111,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('ক্যালেন্ডার')),
+      bottomNavigationBar: const AdSlot(slot: 'calendar_bottom', sticky: true, safeBottom: true),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [

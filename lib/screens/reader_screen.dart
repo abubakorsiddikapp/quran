@@ -426,6 +426,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
         ],
       ),
       bottomNavigationBar: const MiniPlayer(openOnTap: false),
+      bottomNavigationBar: const AdSlot(slot: 'reader_bottom', sticky: true, safeBottom: true),
       body: Column(
         children: [
           SingleChildScrollView(
@@ -606,6 +607,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
           const SpeedButton(),
           const SizedBox(height: 4),
           _OfflineButton(surah: widget.surah),
+          const AdSlot(slot: 'reader_top'),
         ],
       ),
     );

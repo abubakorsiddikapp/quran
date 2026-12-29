@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/ads.dart'; 
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../core/bn.dart';
@@ -211,6 +212,7 @@ class _TasbihScreenState extends State<TasbihScreen> with SingleTickerProviderSt
           ),
         ],
       ),
+      bottomNavigationBar: const AdSlot(slot: 'tasbih_bottom', sticky: true, safeBottom: true),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(10, 0, 10, 28),
         children: [

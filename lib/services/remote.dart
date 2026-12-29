@@ -5,6 +5,9 @@ import '../models/models.dart';
 
 const testBanner = 'ca-app-pub-3940256099942544/6300978111';
 const testInterstitial = 'ca-app-pub-3940256099942544/1033173712';
+const testNative = 'ca-app-pub-3940256099942544/2247696110';
+const testRewarded = 'ca-app-pub-3940256099942544/5224354917';
+const testAppOpen = 'ca-app-pub-3940256099942544/9257395921';
 
 /// ডিফল্ট কনফিগ — Firestore এর `config/app` ডকুমেন্ট এগুলোকে ওভাররাইড করে।
 final Map<String, dynamic> defaultConfig = {
@@ -21,6 +24,19 @@ final Map<String, dynamic> defaultConfig = {
     'interstitialUnitId': testInterstitial,
     'screens': ['home', 'quran', 'hadith', 'qa', 'more', 'reader'],
     'interstitialEvery': 0,
+    'interstitialSkipFirst': 2,
+    'interstitialMinGapSec': 120,
+    'nativeUnitId': testNative,
+    'rewardedUnitId': testRewarded,
+    'appOpenUnitId': testAppOpen,
+    'appOpenEnabled': false,
+    'appOpenCooldownMin': 30,
+    'rewardedEnabled': true,
+    'adFreeMinutes': 30,
+    'houseFallback': true,
+    'label': 'বিজ্ঞাপন',
+    'slots': {},
+    'houseList': [],
   },
   'wbw': {'enabled': true, 'baseUrl': 'https://api.quran.com/api/v4', 'clientId': '', 'token': ''},
   'translit': {'enabled': false, 'urlTemplate': ''},

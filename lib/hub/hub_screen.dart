@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/ads.dart'; 
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import '../core/bn.dart';
@@ -65,6 +66,7 @@ class _HubScreenState extends State<HubScreen> {
           ),
         ],
       ),
+      bottomNavigationBar: const AdSlot(slot: 'hub_bottom', sticky: true, safeBottom: true),
       body: AnimatedBuilder(
         animation: HubStore.i,
         builder: (context, _) => ListView(
@@ -72,6 +74,7 @@ class _HubScreenState extends State<HubScreen> {
           children: [
             if (d.heroLabel.isNotEmpty || d.heroAr.isNotEmpty) _Hero(d),
             if (d.note.isNotEmpty) ...[const SizedBox(height: 12), _Callout(icon: Icons.info_outline_rounded, text: d.note, color: const Color(0xFF7C8CFF))],
+            const AdSlot(slot: 'hub_top'),
             const SizedBox(height: 14),
             if (d.tabs.length > 1) _TabPills(labels: [for (final t in d.tabs) t.label], index: _tab, onTap: (i) => setState(() => _tab = i)),
             if (_search)

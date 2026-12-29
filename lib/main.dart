@@ -51,6 +51,6 @@ Future<void> main() async {
   ));
 
   // প্রথম ফ্রেমের পরে ভারী কাজগুলো
-  AdsService.init();
+  AdsService.init(remote);
   prayer.init();
 }

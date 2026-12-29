@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../services/remote.dart';
+import '../services/ads.dart';
 import 'package:provider/provider.dart';
 import '../core/bn.dart';
 import '../core/theme.dart';
@@ -115,14 +117,16 @@ class _QuranListScreenState extends State<QuranListScreen> with SingleTickerProv
       if (_q.isEmpty) return true;
       return m.bn.contains(_q) || m.ar.contains(_q) || m.meaning.contains(_q) || m.n.toString() == _q || bn(m.n) == _q;
     }).toList();
+    final every = AdsService.inlineEvery(context.watch<RemoteHub>(), 'quran_inline');
     return Column(
       children: [
         Expanded(
           child: ListView.builder(
             padding: const EdgeInsets.fromLTRB(10, 4, 10, 24),
-            itemCount: list.length,
+            itemCount: AdsService.inlineCount(list.length, every),
             itemBuilder: (_, i) {
-              final m = list[i];
+              if (AdsService.isInlineAd(i, every)) return const AdSlot(slot: 'quran_inline');
+              final m = list[AdsService.inlineItem(i, every)];
               final isLast = s.lastSurah == m.n;
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10),

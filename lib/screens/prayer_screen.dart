@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/ads.dart'; 
 import 'package:provider/provider.dart';
 import '../core/bn.dart';
 import '../core/theme.dart';
@@ -94,6 +95,7 @@ class _PrayerScreenState extends State<PrayerScreen> with SingleTickerProviderSt
           ],
         ),
       ),
+      bottomNavigationBar: const AdSlot(slot: 'prayer_bottom', sticky: true, safeBottom: true),
       body: Column(
         children: [
           TabBar(controller: _tab, dividerColor: Colors.transparent, tabs: const [Tab(text: 'দৈনিক'), Tab(text: 'মাসিক সময়সূচি')]),

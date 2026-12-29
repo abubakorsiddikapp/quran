@@ -130,7 +130,7 @@ class Shell extends StatelessWidget {
           children: [
             Expanded(child: IndexedStack(index: tab, children: _screens)),
             const MiniPlayer(),
-            BannerAdWidget(screen: _adKeys[tab]),
+            AdSlot(slot: 'tab_${_adKeys[tab]}', sticky: true),
           ],
         ),
         bottomNavigationBar: _PremiumNav(index: tab, onTap: (i) => appTab.value = i),

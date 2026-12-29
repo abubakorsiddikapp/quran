@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/ads.dart'; 
 import '../core/bn.dart';
 import '../core/theme.dart';
 import '../widgets/common.dart';
@@ -49,6 +50,7 @@ class _ZakatScreenState extends State<ZakatScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('যাকাত হিসাব')),
+      bottomNavigationBar: const AdSlot(slot: 'zakat_bottom', sticky: true, safeBottom: true),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
         children: [
