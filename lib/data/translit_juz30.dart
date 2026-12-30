@@ -26,6 +26,13 @@ import 'translit_shuara.dart';
 import 'translit_naml.dart';
 import 'translit_qasas.dart';
 import 'translit_ankabut.dart';
+import 'translit_rum.dart';
+import 'translit_luqman.dart';
+import 'translit_sajdah.dart';
+import 'translit_ahzab.dart';
+import 'translit_saba.dart';
+import 'translit_fatir.dart';
+import 'translit_yasin.dart';
 import 'translit_more.dart';
 
 /// ৩০তম পারার (সূরা নাবা – নাস) বাংলা উচ্চারণ। আয়াতগুলো '|' দিয়ে আলাদা; আয়াত-সংখ্যা মিলিয়ে তবেই ব্যবহার হয়।
@@ -75,6 +82,27 @@ const Map<int, String> kJuz30Translit = {
 List<String>? builtinTranslit(int surah, int ayahCount) {
   if (surah == 2 && kBaqarahTranslit.length == ayahCount) return kBaqarahTranslit;
   // আল-ইমরান: এখন পর্যন্ত লেখা আয়াতগুলো দেখায়, বাকিগুলো ফাঁকা (আংশিক সূরার নিয়মে)।
+  if (surah == 36 && ayahCount >= kYasinTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kYasinTranslit.length ? kYasinTranslit[i] : ''];
+  }
+  if (surah == 35 && ayahCount >= kFatirTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kFatirTranslit.length ? kFatirTranslit[i] : ''];
+  }
+  if (surah == 34 && ayahCount >= kSabaTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kSabaTranslit.length ? kSabaTranslit[i] : ''];
+  }
+  if (surah == 33 && ayahCount >= kAhzabTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kAhzabTranslit.length ? kAhzabTranslit[i] : ''];
+  }
+  if (surah == 32 && ayahCount >= kSajdahTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kSajdahTranslit.length ? kSajdahTranslit[i] : ''];
+  }
+  if (surah == 31 && ayahCount >= kLuqmanTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kLuqmanTranslit.length ? kLuqmanTranslit[i] : ''];
+  }
+  if (surah == 30 && ayahCount >= kRumTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kRumTranslit.length ? kRumTranslit[i] : ''];
+  }
   if (surah == 29 && ayahCount >= kAnkabutTranslit.length) {
     return [for (var i = 0; i < ayahCount; i++) i < kAnkabutTranslit.length ? kAnkabutTranslit[i] : ''];
   }
