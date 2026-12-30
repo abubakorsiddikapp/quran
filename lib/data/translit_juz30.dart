@@ -19,6 +19,13 @@ import 'translit_maryam.dart';
 import 'translit_taha.dart';
 import 'translit_anbiya.dart';
 import 'translit_hajj.dart';
+import 'translit_muminun.dart';
+import 'translit_nur.dart';
+import 'translit_furqan.dart';
+import 'translit_shuara.dart';
+import 'translit_naml.dart';
+import 'translit_qasas.dart';
+import 'translit_ankabut.dart';
 import 'translit_more.dart';
 
 /// ৩০তম পারার (সূরা নাবা – নাস) বাংলা উচ্চারণ। আয়াতগুলো '|' দিয়ে আলাদা; আয়াত-সংখ্যা মিলিয়ে তবেই ব্যবহার হয়।
@@ -68,6 +75,27 @@ const Map<int, String> kJuz30Translit = {
 List<String>? builtinTranslit(int surah, int ayahCount) {
   if (surah == 2 && kBaqarahTranslit.length == ayahCount) return kBaqarahTranslit;
   // আল-ইমরান: এখন পর্যন্ত লেখা আয়াতগুলো দেখায়, বাকিগুলো ফাঁকা (আংশিক সূরার নিয়মে)।
+  if (surah == 29 && ayahCount >= kAnkabutTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kAnkabutTranslit.length ? kAnkabutTranslit[i] : ''];
+  }
+  if (surah == 28 && ayahCount >= kQasasTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kQasasTranslit.length ? kQasasTranslit[i] : ''];
+  }
+  if (surah == 27 && ayahCount >= kNamlTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kNamlTranslit.length ? kNamlTranslit[i] : ''];
+  }
+  if (surah == 26 && ayahCount >= kShuaraTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kShuaraTranslit.length ? kShuaraTranslit[i] : ''];
+  }
+  if (surah == 25 && ayahCount >= kFurqanTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kFurqanTranslit.length ? kFurqanTranslit[i] : ''];
+  }
+  if (surah == 24 && ayahCount >= kNurTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kNurTranslit.length ? kNurTranslit[i] : ''];
+  }
+  if (surah == 23 && ayahCount >= kMuminunTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kMuminunTranslit.length ? kMuminunTranslit[i] : ''];
+  }
   if (surah == 22 && ayahCount >= kHajjTranslit.length) {
     return [for (var i = 0; i < ayahCount; i++) i < kHajjTranslit.length ? kHajjTranslit[i] : ''];
   }
