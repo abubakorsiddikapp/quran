@@ -33,6 +33,15 @@ import 'translit_ahzab.dart';
 import 'translit_saba.dart';
 import 'translit_fatir.dart';
 import 'translit_yasin.dart';
+import 'translit_saffat.dart';
+import 'translit_sad.dart';
+import 'translit_zumar.dart';
+import 'translit_ghafir.dart';
+import 'translit_fussilat.dart';
+import 'translit_shura.dart';
+import 'translit_zukhruf.dart';
+import 'translit_dukhan.dart';
+import 'translit_jathiyah.dart';
 import 'translit_more.dart';
 
 /// ৩০তম পারার (সূরা নাবা – নাস) বাংলা উচ্চারণ। আয়াতগুলো '|' দিয়ে আলাদা; আয়াত-সংখ্যা মিলিয়ে তবেই ব্যবহার হয়।
@@ -82,6 +91,33 @@ const Map<int, String> kJuz30Translit = {
 List<String>? builtinTranslit(int surah, int ayahCount) {
   if (surah == 2 && kBaqarahTranslit.length == ayahCount) return kBaqarahTranslit;
   // আল-ইমরান: এখন পর্যন্ত লেখা আয়াতগুলো দেখায়, বাকিগুলো ফাঁকা (আংশিক সূরার নিয়মে)।
+  if (surah == 45 && ayahCount >= kJathiyahTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kJathiyahTranslit.length ? kJathiyahTranslit[i] : ''];
+  }
+  if (surah == 44 && ayahCount >= kDukhanTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kDukhanTranslit.length ? kDukhanTranslit[i] : ''];
+  }
+  if (surah == 43 && ayahCount >= kZukhrufTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kZukhrufTranslit.length ? kZukhrufTranslit[i] : ''];
+  }
+  if (surah == 42 && ayahCount >= kShuraTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kShuraTranslit.length ? kShuraTranslit[i] : ''];
+  }
+  if (surah == 41 && ayahCount >= kFussilatTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kFussilatTranslit.length ? kFussilatTranslit[i] : ''];
+  }
+  if (surah == 40 && ayahCount >= kGhafirTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kGhafirTranslit.length ? kGhafirTranslit[i] : ''];
+  }
+  if (surah == 39 && ayahCount >= kZumarTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kZumarTranslit.length ? kZumarTranslit[i] : ''];
+  }
+  if (surah == 38 && ayahCount >= kSadTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kSadTranslit.length ? kSadTranslit[i] : ''];
+  }
+  if (surah == 37 && ayahCount >= kSaffatTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kSaffatTranslit.length ? kSaffatTranslit[i] : ''];
+  }
   if (surah == 36 && ayahCount >= kYasinTranslit.length) {
     return [for (var i = 0; i < ayahCount; i++) i < kYasinTranslit.length ? kYasinTranslit[i] : ''];
   }
