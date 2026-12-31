@@ -1,3 +1,4 @@
+import '../data/juz_names.dart';
 import '../data/translit_juz30.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -535,9 +536,15 @@ class _ReaderScreenState extends State<ReaderScreen> {
         final a = ayahs[i - 1];
         final playingThis = audio.isActive(widget.surah) && audio.index == i - 1;
         final words = (_words != null && i - 1 < _words!.length && s.showWords) ? _words![i - 1] : null;
+        JuzStart? juzHere;
+        for (final j in _q.juzs) {
+          if (j.surah == widget.surah && j.ayah == a.n) juzHere = j;
+        }
         return Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: _AyahCard(
+          child: Column(children: [
+            if (juzHere != null) _JuzBanner(juz: juzHere.juz),
+            _AyahCard(
             surah: widget.surah,
             meta: meta,
             ayah: a,
@@ -551,6 +558,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
             player: audio.player,
             onPlay: () => _play(i - 1),
           ),
+          ]),
         );
       },
     );
@@ -613,6 +621,34 @@ class _ReaderScreenState extends State<ReaderScreen> {
   }
 }
 
+class _JuzBanner extends StatelessWidget {
+  const _JuzBanner({required this.juz});
+  final int juz;
+
+  @override
+  Widget build(BuildContext context) {
+    final nm = juzName(juz);
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+      decoration: BoxDecoration(
+        gradient: Brand.heroGradient,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Brand.gold, width: 1.4),
+      ),
+      child: Column(
+        children: [
+          Text('পারা ${bn(juz)}', style: const TextStyle(color: Brand.gold, fontWeight: FontWeight.w800, fontSize: 13, letterSpacing: 0.6)),
+          const SizedBox(height: 2),
+          Text(nm.ar, textDirection: TextDirection.rtl, style: arabicStyle(28, color: Colors.white).copyWith(height: 1.5)),
+          Text(nm.bn, style: const TextStyle(color: Color(0xFFDCE8E3), fontWeight: FontWeight.w700, fontSize: 14)),
+        ],
+      ),
+    );
+  }
+}
+
 class _AyahCard extends StatelessWidget {
   const _AyahCard({
     required this.surah,
@@ -645,16 +681,37 @@ class _AyahCard extends StatelessWidget {
     final s = context.watch<AppSettings>();
     final marked = s.isBookmarked(surah, ayah.n);
     final shareText = '${ayah.ar}\n\n${altText ?? ayah.bn}\n\n— সূরা ${meta.bn} ${bn(surah)}:${bn(ayah.n)}\n${AppInfo.shareLine}';
+    final kursi = surah == 2 && ayah.n == 255;
     return Container(
       decoration: BoxDecoration(
         color: context.cardColor,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: highlighted ? Brand.gold : Brand.hairline, width: highlighted ? 2 : 1),
-        boxShadow: context.isDark ? null : const [BoxShadow(color: Color(0x0F0B4D3F), blurRadius: 16, offset: Offset(0, 5))],
+        border: Border.all(color: (highlighted || kursi) ? Brand.gold : Brand.hairline, width: (highlighted || kursi) ? 2 : 1),
+        boxShadow: kursi
+            ? [BoxShadow(color: Brand.gold.withAlpha(70), blurRadius: 22, offset: const Offset(0, 6))]
+            : (context.isDark ? null : const [BoxShadow(color: Color(0x0F0B4D3F), blurRadius: 16, offset: Offset(0, 5))]),
       ),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
       child: Column(
         children: [
+          if (kursi) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+              margin: const EdgeInsets.only(bottom: 12),
+              decoration: BoxDecoration(gradient: Brand.heroGradient, borderRadius: BorderRadius.circular(18)),
+              child: Column(
+                children: [
+                  const Icon(Icons.shield_rounded, color: Brand.gold, size: 30),
+                  const SizedBox(height: 4),
+                  Text('آيَةُ الْكُرْسِيِّ', textDirection: TextDirection.rtl, style: arabicStyle(30, color: Brand.gold).copyWith(height: 1.5)),
+                  const Text('আয়াতুল কুরসি', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 17)),
+                  const SizedBox(height: 2),
+                  const Text('কুরআনের সবচেয়ে মর্যাদাপূর্ণ আয়াত • সূরা বাকারা ২:২৫৫', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFDCE8E3), fontSize: 12)),
+                ],
+              ),
+            ),
+          ],
           Row(
             children: [
               AyahBadge(bn(ayah.n)),

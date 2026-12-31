@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../data/juz_names.dart';
 import '../services/remote.dart';
 import '../services/ads.dart';
 import 'package:provider/provider.dart';
@@ -186,24 +187,52 @@ class _QuranListScreenState extends State<QuranListScreen> with SingleTickerProv
       itemBuilder: (_, i) {
         final j = q.juzs[i];
         final m = q.surah(j.surah);
+        final nm = juzName(j.juz);
+        final next = i + 1 < q.juzs.length ? q.juzs[i + 1] : null;
+        String range = '';
+        if (next != null) {
+          var es = next.surah;
+          var ea = next.ayah - 1;
+          if (ea < 1) {
+            es = next.surah - 1;
+            ea = q.surah(es).ayahs;
+          }
+          range = es == j.surah ? 'আয়াত ${bn(j.ayah)}–${bn(ea)}' : 'সূরা ${q.surah(es).bn} ${bn(ea)} পর্যন্ত';
+        } else {
+          range = 'শেষ পর্যন্ত';
+        }
         return Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: SoftCard(
             onTap: () => open(context, j.surah, ayah: j.ayah),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(
               children: [
-                AyahBadge(bn(j.juz)),
+                Container(
+                  width: 50,
+                  height: 50,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    gradient: Brand.heroGradient,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: Brand.gold, width: 1.4),
+                  ),
+                  child: Text(bn(j.juz), style: const TextStyle(color: Brand.gold, fontWeight: FontWeight.w800, fontSize: 18)),
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('পারা ${bn(j.juz)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                      Text('শুরু: সূরা ${m.bn}, আয়াত ${bn(j.ayah)}', style: TextStyle(color: context.softText, fontSize: 12.5)),
+                      Text('পারা ${bn(j.juz)} • ${nm.bn}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+                      const SizedBox(height: 2),
+                      Text('সূরা ${m.bn}, আয়াত ${bn(j.ayah)} থেকে', style: TextStyle(color: context.softText, fontSize: 12.5)),
+                      Text(range, style: TextStyle(color: context.accent, fontSize: 12, fontWeight: FontWeight.w700)),
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right_rounded),
+                const SizedBox(width: 8),
+                Text(nm.ar, textDirection: TextDirection.rtl, style: arabicStyle(20, color: context.accent).copyWith(height: 1.4)),
               ],
             ),
           ),
