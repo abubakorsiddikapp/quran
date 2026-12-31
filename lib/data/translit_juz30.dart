@@ -42,6 +42,18 @@ import 'translit_shura.dart';
 import 'translit_zukhruf.dart';
 import 'translit_dukhan.dart';
 import 'translit_jathiyah.dart';
+import 'translit_ahqaf.dart';
+import 'translit_muhammad.dart';
+import 'translit_fath.dart';
+import 'translit_hujurat.dart';
+import 'translit_qaf.dart';
+import 'translit_dhariyat.dart';
+import 'translit_tur.dart';
+import 'translit_najm.dart';
+import 'translit_qamar.dart';
+import 'translit_rahman.dart';
+import 'translit_waqiah.dart';
+import 'translit_hadid.dart';
 import 'translit_more.dart';
 
 /// ৩০তম পারার (সূরা নাবা – নাস) বাংলা উচ্চারণ। আয়াতগুলো '|' দিয়ে আলাদা; আয়াত-সংখ্যা মিলিয়ে তবেই ব্যবহার হয়।
@@ -91,6 +103,42 @@ const Map<int, String> kJuz30Translit = {
 List<String>? builtinTranslit(int surah, int ayahCount) {
   if (surah == 2 && kBaqarahTranslit.length == ayahCount) return kBaqarahTranslit;
   // আল-ইমরান: এখন পর্যন্ত লেখা আয়াতগুলো দেখায়, বাকিগুলো ফাঁকা (আংশিক সূরার নিয়মে)।
+  if (surah == 57 && ayahCount >= kHadidTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kHadidTranslit.length ? kHadidTranslit[i] : ''];
+  }
+  if (surah == 56 && ayahCount >= kWaqiahTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kWaqiahTranslit.length ? kWaqiahTranslit[i] : ''];
+  }
+  if (surah == 55 && ayahCount >= kRahmanTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kRahmanTranslit.length ? kRahmanTranslit[i] : ''];
+  }
+  if (surah == 54 && ayahCount >= kQamarTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kQamarTranslit.length ? kQamarTranslit[i] : ''];
+  }
+  if (surah == 53 && ayahCount >= kNajmTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kNajmTranslit.length ? kNajmTranslit[i] : ''];
+  }
+  if (surah == 52 && ayahCount >= kTurTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kTurTranslit.length ? kTurTranslit[i] : ''];
+  }
+  if (surah == 51 && ayahCount >= kDhariyatTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kDhariyatTranslit.length ? kDhariyatTranslit[i] : ''];
+  }
+  if (surah == 50 && ayahCount >= kQafTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kQafTranslit.length ? kQafTranslit[i] : ''];
+  }
+  if (surah == 49 && ayahCount >= kHujuratTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kHujuratTranslit.length ? kHujuratTranslit[i] : ''];
+  }
+  if (surah == 48 && ayahCount >= kFathTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kFathTranslit.length ? kFathTranslit[i] : ''];
+  }
+  if (surah == 47 && ayahCount >= kMuhammadTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kMuhammadTranslit.length ? kMuhammadTranslit[i] : ''];
+  }
+  if (surah == 46 && ayahCount >= kAhqafTranslit.length) {
+    return [for (var i = 0; i < ayahCount; i++) i < kAhqafTranslit.length ? kAhqafTranslit[i] : ''];
+  }
   if (surah == 45 && ayahCount >= kJathiyahTranslit.length) {
     return [for (var i = 0; i < ayahCount; i++) i < kJathiyahTranslit.length ? kJathiyahTranslit[i] : ''];
   }
