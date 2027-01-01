@@ -1,0 +1,26 @@
+name: Check pronunciation vs Arabic
+
+# হাতে চালাতে হয় (Run workflow)। আরবি টেক্সট নামিয়ে উচ্চারণের সাথে মিলিয়ে সন্দেহজনক আয়াতের তালিকা লগে দেখায়।
+on:
+  workflow_dispatch:
+    inputs:
+      threshold:
+        description: 'স্কোর-সীমা (এর নিচের আয়াত দেখাবে)'
+        default: '0.62'
+      limit:
+        description: 'সর্বোচ্চ কতগুলো দেখাবে'
+        default: '400'
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Arabic text
+        run: curl -fsSL https://api.alquran.cloud/v1/quran/quran-simple-clean -o quran.json
+      - name: Compare
+        run: python3 tool/check_translit.py quran.json "${{ inputs.threshold }}" "${{ inputs.limit }}" | tee report.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: translit-report
+          path: report.txt
