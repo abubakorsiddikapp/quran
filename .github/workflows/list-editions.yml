@@ -1,0 +1,14 @@
+name: List editions
+on: workflow_dispatch
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -fsSL https://api.alquran.cloud/v1/edition -o alq.json
+          curl -fsSL https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions.json -o faw.json || echo '{}' > faw.json
+          curl -fsSL https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions.json -o had.json || echo '{}' > had.json
+      - run: python3 tool/list_editions.py | tee report.txt
+      - uses: actions/upload-artifact@v4
+        with: {name: editions, path: report.txt}
