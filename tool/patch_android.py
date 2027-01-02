@@ -76,6 +76,18 @@ def patch_manifest():
     print("manifest patched")
 
 
+PROGUARD = """-keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod
+-keep class com.dexterous.** { *; }
+-keep class com.google.gson.** { *; }
+-keep class com.ryanheise.** { *; }
+-keep class com.siddik.** { *; }
+-keep class io.flutter.plugins.** { *; }
+-dontwarn com.google.android.play.core.**
+-dontwarn javax.annotation.**
+-dontwarn org.conscrypt.**
+"""
+
+
 def patch_adhan_raw():
     """assets/adhan/ এর আজান ফাইল নোটিফিকেশন শব্দের জন্য res/raw এ কপি করে (adhan.mp3, adhan_fajr.mp3)।"""
     dst = ANDROID / "app/src/main/res/raw"
@@ -187,7 +199,8 @@ def patch_gradle():
             g = re.sub(r"(\n\s*buildTypes\s*\{)", "\n" + sign + r"\1", g, count=1)
             g = g.replace('signingConfig = signingConfigs.getByName("debug")', 'signingConfig = signingConfigs.getByName("release")')
         if "isMinifyEnabled" not in g:
-            g = re.sub(r"(\n\s*release\s*\{)", r"\1\n            isMinifyEnabled = false\n            isShrinkResources = false", g, count=1)
+            g = re.sub(r"(\n\s*release\s*\{)", r"\1\n            isMinifyEnabled = true\n            isShrinkResources = true\n            proguardFiles(getDefaultProguardFile(\"proguard-android-optimize.txt\"), \"proguard-rules.pro\")", g, count=1)
+        (ANDROID / "app/proguard-rules.pro").write_text(PROGUARD, encoding="utf-8")
         kts.write_text(g, encoding="utf-8")
         print("build.gradle.kts patched")
     elif groovy.exists():
