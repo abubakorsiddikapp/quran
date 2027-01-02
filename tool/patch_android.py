@@ -89,10 +89,10 @@ PROGUARD = """-keepattributes *Annotation*, Signature, InnerClasses, EnclosingMe
 
 
 def patch_adhan_raw():
-    """assets/adhan/ এর আজান ফাইল নোটিফিকেশন শব্দের জন্য res/raw এ কপি করে (adhan.mp3, adhan_fajr.mp3)।"""
+    """tool/adhan/ এর আজান ফাইল নোটিফিকেশন শব্দের জন্য res/raw এ কপি করে (adhan.mp3, adhan_fajr.mp3)।"""
     dst = ANDROID / "app/src/main/res/raw"
     for name in ("adhan.mp3", "adhan_fajr.mp3"):
-        src = ROOT / "assets/adhan" / name
+        src = ROOT / "tool/adhan" / name
         if not src.exists():
             print(name, "নেই — সাধারণ নোটিফিকেশন শব্দ ব্যবহার হবে")
             continue

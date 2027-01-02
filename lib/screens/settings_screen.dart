@@ -392,19 +392,43 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   p.scheduleAll();
                 },
               )),
+          tile(Icons.schedule_rounded, 'জোহরের আজান দেরিতে', s.dhuhrDelay == 0 ? 'ওয়াক্ত শুরু হতেই বাজবে' : 'ওয়াক্ত শুরুর ${bn(s.dhuhrDelay)} মিনিট পরে বাজবে',
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  onPressed: s.dhuhrDelay <= 0
+                      ? null
+                      : () {
+                          s.dhuhrDelay = s.dhuhrDelay - 5;
+                          p.scheduleAll();
+                        },
+                  icon: const Icon(Icons.remove_circle_outline_rounded),
+                ),
+                Text(bn(s.dhuhrDelay), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  onPressed: s.dhuhrDelay >= 90
+                      ? null
+                      : () {
+                          s.dhuhrDelay = s.dhuhrDelay + 5;
+                          p.scheduleAll();
+                        },
+                  icon: const Icon(Icons.add_circle_outline_rounded),
+                ),
+              ])),
           tile(
             Icons.headphones_rounded,
             'আজান শুনে দেখুন',
-            'সেটিংস থেকেই শুনুন',
+            'সেটিংস থেকেই শুনুন (ইন্টারনেট লাগবে)',
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
               TextButton.icon(
-                onPressed: () => context.read<AudioController>().previewAdhan('assets/adhan/adhan.mp3', 'আজান'),
-                icon: Icon(context.watch<AudioController>().previewing == 'assets/adhan/adhan.mp3' ? Icons.stop_rounded : Icons.play_arrow_rounded),
+                onPressed: () => context.read<AudioController>().previewAdhan('https://abubakorsiddikapp.github.io/quran/audio/adhan.mp3', 'আজান'),
+                icon: Icon(context.watch<AudioController>().previewing == 'https://abubakorsiddikapp.github.io/quran/audio/adhan.mp3' ? Icons.stop_rounded : Icons.play_arrow_rounded),
                 label: const Text('আজান'),
               ),
               TextButton.icon(
-                onPressed: () => context.read<AudioController>().previewAdhan('assets/adhan/adhan_fajr.mp3', 'ফজরের আজান'),
-                icon: Icon(context.watch<AudioController>().previewing == 'assets/adhan/adhan_fajr.mp3' ? Icons.stop_rounded : Icons.play_arrow_rounded),
+                onPressed: () => context.read<AudioController>().previewAdhan('https://abubakorsiddikapp.github.io/quran/audio/adhan_fajr.mp3', 'ফজরের আজান'),
+                icon: Icon(context.watch<AudioController>().previewing == 'https://abubakorsiddikapp.github.io/quran/audio/adhan_fajr.mp3' ? Icons.stop_rounded : Icons.play_arrow_rounded),
                 label: const Text('ফজর'),
               ),
             ]),

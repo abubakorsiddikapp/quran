@@ -49,10 +49,17 @@ class AppSettings extends ChangeNotifier {
     _done();
   }
 
-  /// ওয়াক্ত হলে আজানের শব্দ বাজবে (assets/adhan/adhan.mp3 থাকলে)
+  /// ওয়াক্ত হলে আজানের শব্দ বাজবে 
   bool get adhanSound => _p.getBool('adhanSound') ?? true;
   set adhanSound(bool v) {
     _p.setBool('adhanSound', v);
+    _done();
+  }
+
+  /// জোহরের আজান ওয়াক্ত শুরুর কত মিনিট পরে বাজবে (ডিফল্ট ৩০)
+  int get dhuhrDelay => _p.getInt('dhuhrDelay') ?? 30;
+  set dhuhrDelay(int v) {
+    _p.setInt('dhuhrDelay', v.clamp(0, 90));
     _done();
   }
 
