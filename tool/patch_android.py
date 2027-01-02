@@ -199,8 +199,7 @@ def patch_gradle():
             g = re.sub(r"(\n\s*buildTypes\s*\{)", "\n" + sign + r"\1", g, count=1)
             g = g.replace('signingConfig = signingConfigs.getByName("debug")', 'signingConfig = signingConfigs.getByName("release")')
         if "isMinifyEnabled" not in g:
-            rel = ('\n            isMinifyEnabled = true\n            isShrinkResources = true\n'
-                   '            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")')
+            rel = '\n            isMinifyEnabled = false\n            isShrinkResources = false'
             g = re.sub(r"(\n\s*release\s*\{)", lambda m: m.group(1) + rel, g, count=1)
         (ANDROID / "app/proguard-rules.pro").write_text(PROGUARD, encoding="utf-8")
         kts.write_text(g, encoding="utf-8")
