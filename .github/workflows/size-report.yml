@@ -1,0 +1,12 @@
+name: APK size report
+on: workflow_dispatch
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -fsSL -o a.apk https://github.com/abubakorsiddikapp/quran/releases/download/latest-apk/quran-hadith.apk
+          ls -l a.apk
+          unzip -lv a.apk | awk 'NR>3 && NF>=8 {print $3, $1, $8}' | sort -rn | head -40
+          echo "=== BY FOLDER (compressed bytes)"
+          unzip -lv a.apk | awk 'NR>3 && NF>=8 {split($8,p,"/"); d=p[1]; if(p[1]=="assets"||p[1]=="lib"||p[1]=="res") d=p[1]"/"p[2]; s[d]+=$3} END{for(k in s) print s[k], k}' | sort -rn | head -20
