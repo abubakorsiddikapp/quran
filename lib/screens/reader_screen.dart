@@ -1,5 +1,5 @@
 import '../data/juz_names.dart';
-import '../services/translit_store.dart';
+import '../data/translit_juz30.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -113,12 +113,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   Future<void> _loadTranslit() async {
     // অ্যাপে বিল্ট-ইন উচ্চারণ থাকলে (৩০তম পারা) সেটাই দেখানো হয়; না থাকলে এডমিনের দেওয়া লিংক
-    List<String>? built;
-    if (_ayahs != null) {
-      final ts = TranslitStore.instance;
-      await ts.ensure();
-      built = ts.forSurah(widget.surah, _ayahs!.length);
-    }
+    final built = _ayahs == null ? null : builtinTranslit(widget.surah, _ayahs!.length);
     if (built != null) {
       if (mounted) setState(() => _translit = built);
       return;

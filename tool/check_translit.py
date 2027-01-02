@@ -7,7 +7,7 @@ data = json.load(open(sys.argv[1], encoding='utf8'))
 TH = float(sys.argv[2]) if len(sys.argv) > 2 else 0.62
 
 # ---------- উচ্চারণ লোড ----------
-D = 'tool/translit_src/'
+D = 'lib/data/'
 j = open(D + 'translit_juz30.dart', encoding='utf8').read()
 mo = open(D + 'translit_more.dart', encoding='utf8').read()
 

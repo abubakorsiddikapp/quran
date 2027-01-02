@@ -1,5 +1,5 @@
 import 'package:adhan/adhan.dart';
-import 'package:flutter/services.dart' show MethodChannel;
+import 'package:flutter/services.dart' show MethodChannel, rootBundle;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:geocoding/geocoding.dart';
@@ -179,8 +179,20 @@ class PrayerService extends ChangeNotifier {
     }
   }
 
-  // আজানের ফাইল বিল্ডের সময় res/raw-তে বসে যায় (অ্যাপের আলাদা assets-এ নেই), তাই সবসময় আছে
-  Future<bool> _adhanFile() async => true;
+  bool? _hasAdhanFile;
+  bool? _hasFajrFile;
+
+  /// assets/adhan/adhan.mp3 থাকলে আজানের শব্দ নোটিফিকেশনে বাজবে (ফাইল না থাকলে সাধারণ শব্দ)।
+  Future<bool> _adhanFile() async {
+    if (_hasAdhanFile != null) return _hasAdhanFile!;
+    try {
+      await rootBundle.load('assets/adhan/adhan.mp3');
+      _hasAdhanFile = true;
+    } catch (_) {
+      _hasAdhanFile = false;
+    }
+    return _hasAdhanFile!;
+  }
 
   /// আজকের আয়াত (নির্বাচিত তালিকা থেকে; পাঠ্য আসে অ্যাপের কুরআনের ডেটা থেকে, নিজে লেখা নয়)
   static const dailyRefs = [
@@ -250,7 +262,16 @@ class PrayerService extends ChangeNotifier {
     }
   }
 
-  Future<bool> _fajrFile() async => true;
+  Future<bool> _fajrFile() async {
+    if (_hasFajrFile != null) return _hasFajrFile!;
+    try {
+      await rootBundle.load('assets/adhan/adhan_fajr.mp3');
+      _hasFajrFile = true;
+    } catch (_) {
+      _hasFajrFile = false;
+    }
+    return _hasFajrFile!;
+  }
 
   static const _adhanCh = MethodChannel('noor/adhan');
 
