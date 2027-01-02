@@ -20,6 +20,7 @@ class _DownloadScreenState extends State<DownloadScreen> {
   final _cache = AudioCache.instance;
   final Set<int> _sel = {};
   final Set<int> _done = {};
+  final Set<int> _have = {}; // আগে থেকেই ফোনে জমা সূরা
   final Set<int> _failed = {};
   String _q = '';
   bool _running = false;
@@ -32,6 +33,68 @@ class _DownloadScreenState extends State<DownloadScreen> {
   void initState() {
     super.initState();
     _cache.addListener(_tick);
+    _loadHave();
+  }
+
+  /// এই ক্বারীর যেসব সূরা ফোনে পুরোপুরি জমা আছে
+  Future<void> _loadHave() async {
+    final rn = _reciterName();
+    final man = await _cache.stored();
+    final have = <int>{};
+    for (final e in man.entries) {
+      final n = int.tryParse(e.key.split('_').first);
+      if (n == null || e.key != '${n}_$rn') continue;
+      if (await _cache.isComplete(e.value)) have.add(n);
+    }
+    if (!mounted) return;
+    setState(() {
+      _have
+        ..clear()
+        ..addAll(have);
+      _done.removeWhere((n) => !have.contains(n));
+    });
+  }
+
+  Future<bool> _confirm(String title, String text) async {
+    final r = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(title),
+        content: Text(text),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('না')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('মুছুন')),
+        ],
+      ),
+    );
+    return r == true;
+  }
+
+  Future<void> _deleteOne(SurahMeta m) async {
+    if (!await _confirm('ডাউনলোড মুছবেন?', 'সূরা ${m.bn}-এর জমা করা তিলাওয়াত ফোন থেকে মুছে যাবে। চাইলে পরে আবার নামাতে পারবেন।')) return;
+    await _cache.deleteKey('${m.n}_${_reciterName()}');
+    if (!mounted) return;
+    setState(() {
+      _have.remove(m.n);
+      _done.remove(m.n);
+    });
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('সূরা ${m.bn}-এর ডাউনলোড মোছা হয়েছে।')));
+  }
+
+  Future<void> _deleteAll() async {
+    final ns = {..._have, ..._done};
+    if (ns.isEmpty) return;
+    if (!await _confirm('সব ডাউনলোড মুছবেন?', '${bn(ns.length)}টি সূরার জমা করা তিলাওয়াত ফোন থেকে মুছে যাবে।')) return;
+    final rn = _reciterName();
+    for (final n in ns) {
+      await _cache.deleteKey('${n}_$rn');
+    }
+    if (!mounted) return;
+    setState(() {
+      _have.clear();
+      _done.clear();
+    });
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('সব ডাউনলোড মোছা হয়েছে।')));
   }
 
   @override
@@ -86,6 +149,7 @@ class _DownloadScreenState extends State<DownloadScreen> {
       _running = false;
       _current = null;
     });
+    _loadHave();
     final msg = _stop
         ? 'ডাউনলোড থামানো হয়েছে।'
         : _failed.isEmpty
@@ -113,6 +177,8 @@ class _DownloadScreenState extends State<DownloadScreen> {
       appBar: AppBar(
         title: const Text('অফলাইন ডাউনলোড', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
         actions: [
+          if (!_running && (_have.isNotEmpty || _done.isNotEmpty))
+            IconButton(tooltip: 'সব ডাউনলোড মুছুন', onPressed: _deleteAll, icon: const Icon(Icons.delete_sweep_rounded)),
           TextButton.icon(
             onPressed: _running
                 ? null
@@ -200,14 +266,19 @@ class _DownloadScreenState extends State<DownloadScreen> {
   Widget _tile(SurahMeta m) {
     final rn = _reciterName();
     final p = _cache.progress['${m.n}_$rn'];
-    final done = _done.contains(m.n);
+    final done = _done.contains(m.n) || _have.contains(m.n);
     final failed = _failed.contains(m.n);
     final selected = _sel.contains(m.n);
     Widget trailing;
     if (p != null) {
       trailing = SizedBox(width: 34, height: 34, child: CircularProgressIndicator(value: p, strokeWidth: 3.5, color: Brand.gold, backgroundColor: Colors.black12));
     } else if (done) {
-      trailing = const Icon(Icons.download_done_rounded, color: Brand.gold);
+      trailing = IconButton(
+        tooltip: 'মুছুন',
+        visualDensity: VisualDensity.compact,
+        onPressed: _running ? null : () => _deleteOne(m),
+        icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
+      );
     } else if (failed) {
       trailing = const Icon(Icons.error_outline_rounded, color: Colors.redAccent);
     } else {
@@ -229,7 +300,7 @@ class _DownloadScreenState extends State<DownloadScreen> {
               Text(m.bn, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
               Text(
                 done
-                    ? 'ফোনে জমা আছে'
+                    ? 'ফোনে জমা আছে • মুছতে ডানের বাটন চাপুন'
                     : failed
                         ? 'নামেনি, আবার চেষ্টা করুন'
                         : '${m.meaning} • ${bn(m.ayahs)} আয়াত',

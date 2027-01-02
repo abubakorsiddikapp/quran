@@ -952,6 +952,7 @@ class _OfflineButtonState extends State<_OfflineButton> {
       final s = context.read<AppSettings>();
       _urls ??= await QuranService.instance.loadAudio(widget.surah, s.reciter);
       final c = await _cache.isComplete(_urls!);
+      if (c) await _cache.record(_key, _urls!);
       if (mounted) setState(() => _complete = c);
     } catch (_) {
       // নেট না থাকলে বোতাম দেখানো হবে, চাপলে আবার চেষ্টা হবে
@@ -1002,6 +1003,7 @@ class _OfflineButtonState extends State<_OfflineButton> {
         style: TextButton.styleFrom(foregroundColor: widget.onDark ? Colors.white70 : context.accent),
         onPressed: () async {
           if (_urls != null) await _cache.deleteSurah(_urls!);
+          await _cache.deleteKey(_key);
           await _refresh();
         },
         icon: const Icon(Icons.download_done_rounded, size: 18, color: Brand.gold),

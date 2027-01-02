@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -41,6 +42,50 @@ class AudioCache extends ChangeNotifier {
     return urls.isNotEmpty;
   }
 
+  // কোন সূরা কোন ক্বারীতে নামানো আছে তার তালিকা (নেট ছাড়াই দেখা ও মোছার জন্য)
+  Map<String, List<String>>? _man;
+
+  Future<File> _manFile() async => File('${(await _root()).path}/_manifest.json');
+
+  Future<Map<String, List<String>>> _manifest() async {
+    if (_man != null) return _man!;
+    final m = <String, List<String>>{};
+    try {
+      final f = await _manFile();
+      if (await f.exists()) {
+        final j = jsonDecode(await f.readAsString()) as Map;
+        j.forEach((k, v) => m[k as String] = [for (final u in (v as List)) u as String]);
+      }
+    } catch (_) {}
+    return _man = m;
+  }
+
+  Future<void> _saveManifest() async {
+    try {
+      await (await _manFile()).writeAsString(jsonEncode(_man ?? {}), flush: true);
+    } catch (_) {}
+  }
+
+  /// এই ক্বারীতে পুরোপুরি নামানো সূরাগুলোর তালিকা
+  Future<Map<String, List<String>>> stored() async => Map.of(await _manifest());
+
+  Future<void> record(String key, List<String> urls) async {
+    final m = await _manifest();
+    if (m[key]?.length == urls.length) return;
+    m[key] = urls;
+    await _saveManifest();
+    notifyListeners();
+  }
+
+  /// একটি সূরার (নির্দিষ্ট ক্বারীর) জমা অডিও মোছা
+  Future<void> deleteKey(String key) async {
+    final m = await _manifest();
+    final u = m.remove(key);
+    if (u != null) await deleteSurah(u);
+    await _saveManifest();
+    notifyListeners();
+  }
+
   bool isDownloading(String key) => _active.contains(key);
 
   /// চলমান ডাউনলোড বাতিল (যা নেমে গেছে তা থাকবে, বাকিটা নামবে না)
@@ -76,6 +121,10 @@ class AudioCache extends ChangeNotifier {
         }
         progress[key] = (i + 1) / urls.length;
         notifyListeners();
+      }
+      if (!_cancelled.contains(key) && await isComplete(urls)) {
+        (await _manifest())[key] = urls;
+        await _saveManifest();
       }
     } finally {
       _active.remove(key);
