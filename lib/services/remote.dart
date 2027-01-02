@@ -66,6 +66,7 @@ final Map<String, dynamic> defaultConfig = {
   'isteadhaAudio': '',
   'homeShortcuts': ['hadith', 'names99', 'duas', 'khatm', 'namaz_shikkha', 'library', 'ayatul_kursi', 'words', 'tracker', 'qibla', 'calendar', 'zakat'],
   'namazShikkha': [],
+  'tasbihList': null, // এডমিন বসালে সেটাই, নইলে অ্যাপের ডিফল্ট তাসবীহ
 };
 
 /// অ্যাপে বিল্ট-ইন ফিচারের তালিকা (এডমিন প্যানেল থেকে চালু/বন্ধ ও সাজানো যায়)।

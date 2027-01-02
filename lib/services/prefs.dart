@@ -56,10 +56,11 @@ class AppSettings extends ChangeNotifier {
     _done();
   }
 
-  /// জোহরের আজান ওয়াক্ত শুরুর কত মিনিট পরে বাজবে (ডিফল্ট ৩০)
-  int get dhuhrDelay => _p.getInt('dhuhrDelay') ?? 30;
-  set dhuhrDelay(int v) {
-    _p.setInt('dhuhrDelay', v.clamp(0, 90));
+  /// প্রতিটি ওয়াক্তের আজান ওয়াক্ত শুরুর কত মিনিট আগে/পরে বাজবে।
+  /// ডিফল্ট: জোহর ৩০ মিনিট পরে, বাকিগুলো ঠিক ওয়াক্তের সময়ে (০)।
+  int adhanOffset(String key) => _p.getInt('adhanOff_$key') ?? (key == 'dhuhr' ? (_p.getInt('dhuhrDelay') ?? 30) : 0);
+  void setAdhanOffset(String key, int v) {
+    _p.setInt('adhanOff_$key', v.clamp(-30, 90));
     _done();
   }
 

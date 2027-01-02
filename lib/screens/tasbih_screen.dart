@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../core/bn.dart';
 import '../core/theme.dart';
 import '../services/prefs.dart';
+import '../services/remote.dart';
 import '../hub/hub_screen.dart';
 import '../hub/data_amol.dart';
 
@@ -50,14 +51,29 @@ class _TasbihScreenState extends State<TasbihScreen> with SingleTickerProviderSt
   }
 
   /// ডিফল্ট ৭টি + ব্যবহারকারীর নিজের যোগ করা; "নিজের যিকির" মুক্ত কাউন্টার সবার শেষে
+  /// এডমিন প্যানেলের "তাসবীহ তালিকা" থাকলে সেটাই (চালু থাকাগুলো); না থাকলে অ্যাপের ডিফল্ট তালিকা
+  List<_Dhikr> _base() {
+    final raw = context.read<RemoteHub>().config['tasbihList'];
+    if (raw is! List) return _dhikrs.where((d) => d.id != 'free').toList();
+    final out = <_Dhikr>[];
+    for (final e in raw) {
+      if (e is! Map || e['enabled'] == false) continue;
+      final name = '${e['bn'] ?? ''}'.trim();
+      if (name.isEmpty) continue;
+      final t = e['target'] is num ? (e['target'] as num).toInt() : int.tryParse('${e['target']}');
+      out.add(_Dhikr('${e['id'] ?? name}', '${e['ar'] ?? ''}'.trim(), name, '${e['meaning'] ?? ''}'.trim(), (t ?? 33).clamp(1, 999999)));
+    }
+    return out;
+  }
+
   List<_Dhikr> _all(AppSettings s) => [
-        ..._dhikrs.where((d) => d.id != 'free'),
+        ..._base(),
         for (final c in s.customDhikrs)
           if (c.length >= 4) _Dhikr(c[0], c[2], c[1], 'আপনার নিজের যোগ করা তাসবীহ', int.tryParse(c[3]) ?? 100),
         _dhikrs.firstWhere((d) => d.id == 'free'),
       ];
 
-  _Dhikr _cur(AppSettings s) => _all(s).firstWhere((d) => d.id == s.tasbihDhikr, orElse: () => _dhikrs.first);
+  _Dhikr _cur(AppSettings s) => _all(s).firstWhere((d) => d.id == s.tasbihDhikr, orElse: () => _all(s).first);
 
   Future<void> _addCustom(AppSettings s) async {
     final name = TextEditingController();
@@ -171,6 +187,7 @@ class _TasbihScreenState extends State<TasbihScreen> with SingleTickerProviderSt
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppSettings>();
+    context.watch<RemoteHub>(); // এডমিনের তাসবীহ তালিকা বদলালে সাথে সাথে বদলাবে
     final d = _cur(s);
     final target = s.tasbihTargetOf(d.id, d.target);
     final count = s.tasbihCountOf(d.id);

@@ -365,8 +365,8 @@ class PrayerService extends ChangeNotifier {
         final t = timesFor(now.add(Duration(days: d)));
         for (final p in Pr.values) {
           if (!s.notifyFor(p.name)) continue;
-          // জোহরের আজান ওয়াক্ত শুরুর নির্দিষ্ট মিনিট পরে (সেটিংসে বদলানো যায়)
-          final at = p == Pr.dhuhr ? t.of(p).add(Duration(minutes: s.dhuhrDelay)) : t.of(p);
+          // প্রতি ওয়াক্তের আজান ওয়াক্তের সময় থেকে নির্দিষ্ট মিনিট আগে/পরে (আজান সেটিংসে বদলানো যায়; জোহর ডিফল্ট ৩০ মিনিট পরে)
+          final at = t.of(p).add(Duration(minutes: s.adhanOffset(p.name)));
           if (!at.isAfter(now)) continue;
           final id = d * 10 + p.index;
           final when = tz.TZDateTime.from(at, tz.UTC);

@@ -185,6 +185,27 @@ async function configPage(root, { title, desc, sections }) {
         inputs[f.path] = { getLessons: () => items };
         return box;
       }
+      if (f.type === 'tasbihlist') {
+        // সেভ করা তালিকা থাকলে সেটা, না থাকলে অ্যাপের ডিফল্ট তালিকা (যাতে বদলানো/মোছা/বন্ধ করা যায়)
+        const src = Array.isArray(v) ? v : f.default;
+        const items = src.map((x) => ({ id: x.id || ('a' + Math.random().toString(36).slice(2, 9)), ar: x.ar || '', bn: x.bn || '', meaning: x.meaning || '', target: Number(x.target) || 33, enabled: x.enabled !== false }));
+        const box = h('div', { class: 'fld' }, h('span', {}, f.label));
+        const draw = () => {
+          const tx = (it, k, ph, type) => { const e = h('input', { type: type || 'text', placeholder: ph }); e.value = it[k]; e.oninput = () => { it[k] = type === 'number' ? Number(e.value || 0) : e.value; }; return e; };
+          box.replaceChildren(h('span', {}, f.label), ...items.map((it, i) => h('div', { style: 'border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;' + (it.enabled ? '' : 'opacity:.6') },
+            h('b', {}, `${i + 1}. `),
+            tx(it, 'bn', 'নাম (বাংলা) — যেমন: সুবহানাল্লাহ'), tx(it, 'ar', 'আরবি লেখা (ঐচ্ছিক)'), tx(it, 'meaning', 'অর্থ (ঐচ্ছিক)'), tx(it, 'target', 'লক্ষ্য (কতবার)', 'number'),
+            h('label', { class: 'chk' }, (() => { const c = h('input', { type: 'checkbox' }); c.checked = it.enabled; c.onchange = () => { it.enabled = c.checked; draw(); }; return c; })(), it.enabled ? 'অ্যাপে দেখানো হচ্ছে' : 'বন্ধ (অ্যাপে দেখাবে না)'),
+            h('div', { class: 'row' },
+              h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { if (i > 0) { [items[i - 1], items[i]] = [items[i], items[i - 1]]; draw(); } } }, '↑ উপরে'),
+              h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { if (i < items.length - 1) { [items[i + 1], items[i]] = [items[i], items[i + 1]]; draw(); } } }, '↓ নিচে'),
+              h('button', { class: 'btn bad sm', type: 'button', onclick: () => { items.splice(i, 1); draw(); } }, 'মুছুন')))),
+            h('button', { class: 'btn gold sm', type: 'button', onclick: () => { items.push({ id: 'a' + Date.now().toString(36), ar: '', bn: '', meaning: '', target: 33, enabled: true }); draw(); } }, '+ নতুন তাসবীহ যোগ করুন'));
+        };
+        draw();
+        inputs[f.path] = { getTasbih: () => items };
+        return box;
+      }
       if (f.type === 'edulist') {
         const items = (Array.isArray(v) ? v : []).map((x) => ({ level: x.level || '', degree: x.degree || '', institute: x.institute || '', period: x.period || '' }));
         const box = h('div', { class: 'fld' }, h('span', {}, f.label));
@@ -247,6 +268,7 @@ async function configPage(root, { title, desc, sections }) {
       if (f.type === 'checkbox') val = el.checked;
       else if (f.type === 'checks') val = el.boxes.filter((c) => c.checked).map((c) => c.value);
       else if (f.type === 'houseads') val = el.getHouse().filter((x) => x.title.trim() || x.imageUrl.trim()).map((x) => ({ ...x, title: x.title.trim(), text: x.text.trim(), imageUrl: x.imageUrl.trim(), link: x.link.trim(), button: x.button.trim(), slots: (x.slots || 'all').trim() || 'all', until: x.until.trim() }));
+      else if (f.type === 'tasbihlist') val = el.getTasbih().filter((x) => x.bn.trim()).map((x) => ({ id: x.id, ar: x.ar.trim(), bn: x.bn.trim(), meaning: x.meaning.trim(), target: Math.max(1, Math.floor(Number(x.target) || 33)), enabled: !!x.enabled }));
       else if (f.type === 'edulist') val = el.getEdu().filter((x) => x.level.trim() || x.degree.trim() || x.institute.trim()).map((x) => ({ level: x.level.trim(), degree: x.degree.trim(), institute: x.institute.trim(), period: x.period.trim() }));
       else if (f.type === 'lessons') val = el.getLessons().filter((x) => x.title.trim()).map((x) => ({ title: x.title.trim(), text: x.text.trim() }));
       else if (f.type === 'booklist') val = el.getBooks().map((b) => { const o = { ...b }; if (!o.hidden) delete o.hidden; return o; });
@@ -628,6 +650,8 @@ const controlPage = (root) => configPage(root, {
         { value: 'tasbih', label: 'তাসবীহ' }, { value: 'tracker', label: 'নামাজ ট্র্যাকার' }, { value: 'topics', label: 'বিষয়ভিত্তিক আয়াত' }, { value: 'hifz', label: 'হিফজ মোড' },
         { value: 'bookmarks', label: 'সংরক্ষিত আয়াত' }, { value: 'mirath', label: 'মীরাস ক্যালকুলেটর' }, { value: 'qibla', label: 'কিবলা' }, { value: 'prayer_times', label: 'নামাজের সময়' },
         { value: 'calendar', label: 'ক্যালেন্ডার' }, { value: 'zakat', label: 'যাকাত হিসাব' }, { value: 'hajj', label: 'হজ্ব ট্র্যাকার' }, { value: 'waaz', label: 'ওয়াজ ও গজল' }, { value: 'surah_alarm', label: 'সুরা অ্যালার্ম' }] }] },
+    { title: 'তাসবীহ', note: 'অ্যাপের "তাসবীহ" পেজের ডিফল্ট তালিকা। নতুন যোগ করুন, মুছুন, ক্রম বদলান, বা বন্ধ রেখে অ্যাপ থেকে লুকান। ব্যবহারকারীর নিজের যোগ করা তাসবীহ আলাদা থাকে, এতে প্রভাব পড়ে না। আরবি লেখা ও অর্থ নিজে যাচাই করে দিন। সংরক্ষণ বাটন চাপলে অ্যাপে কার্যকর হবে।', fields: [
+      { path: 'tasbihList', label: 'তাসবীহ তালিকা', type: 'tasbihlist', default: [{ id: "subhanallah", ar: "سُبْحَانَ اللّٰهِ", bn: "সুবহানাল্লাহ", meaning: "আল্লাহ পবিত্র", target: 33, enabled: true }, { id: "alhamdulillah", ar: "الْحَمْدُ لِلّٰهِ", bn: "আলহামদুলিল্লাহ", meaning: "সকল প্রশংসা আল্লাহর", target: 33, enabled: true }, { id: "allahuakbar", ar: "اللّٰهُ أَكْبَرُ", bn: "আল্লাহু আকবার", meaning: "আল্লাহ সবচেয়ে বড়", target: 34, enabled: true }, { id: "la_ilaha", ar: "لَا إِلٰهَ إِلَّا اللّٰهُ", bn: "লা ইলাহা ইল্লাল্লাহ", meaning: "আল্লাহ ছাড়া কোনো ইলাহ নেই", target: 100, enabled: true }, { id: "istighfar", ar: "أَسْتَغْفِرُ اللّٰهَ", bn: "আস্তাগফিরুল্লাহ", meaning: "আমি আল্লাহর কাছে ক্ষমা চাই", target: 100, enabled: true }, { id: "durood", ar: "اللّٰهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ", bn: "দরুদ", meaning: "হে আল্লাহ, মুহাম্মাদ ﷺ-এর উপর রহমত বর্ষণ করুন", target: 100, enabled: true }, { id: "hawqala", ar: "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللّٰهِ", bn: "লা হাওলা ওয়ালা কুওওয়াতা", meaning: "আল্লাহর সাহায্য ছাড়া কোনো শক্তি ও ক্ষমতা নেই", target: 100, enabled: true }, { id: "subhan_bihamdihi", ar: "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", bn: "সুবহানাল্লাহি ওয়া বিহামদিহী", meaning: "আল্লাহ পবিত্র এবং তাঁরই প্রশংসা", target: 100, enabled: true }, { id: "subhan_azim", ar: "سُبْحَانَ اللَّهِ الْعَظِيمِ وَبِحَمْدِهِ", bn: "সুবহানাল্লাহিল আযীম ওয়া বিহামদিহী", meaning: "মহান আল্লাহ পবিত্র এবং তাঁরই প্রশংসা", target: 100, enabled: true }, { id: "tahlil_full", ar: "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ", bn: "লা ইলাহা ইল্লাল্লাহু ওয়াহদাহু", meaning: "আল্লাহ ছাড়া কোনো ইলাহ নেই, তিনি একক", target: 100, enabled: true }, { id: "kalima_tayyiba", ar: "لَا إِلَهَ إِلَّا اللَّهُ مُحَمَّدٌ رَسُولُ اللَّهِ", bn: "কালেমা তাইয়্যিবা", meaning: "আল্লাহ ছাড়া কোনো ইলাহ নেই, মুহাম্মাদ ﷺ আল্লাহর রাসূল", target: 100, enabled: true }, { id: "hasbunallah", ar: "حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ", bn: "হাসবুনাল্লাহু ওয়া নি‘মাল ওয়াকীল", meaning: "আল্লাহই আমাদের জন্য যথেষ্ট, তিনি উত্তম কর্মবিধায়ক", target: 100, enabled: true }, { id: "tawba", ar: "رَبِّ اغْفِرْ لِي وَتُبْ عَلَيَّ إِنَّكَ أَنْتَ التَّوَّابُ الرَّحِيمُ", bn: "রাব্বিগফিরলী ওয়া তুব ‘আলাইয়্যা", meaning: "হে প্রভু, আমাকে ক্ষমা করুন ও তওবা কবুল করুন", target: 100, enabled: true }, { id: "ya_hayyu", ar: "يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ", bn: "ইয়া হাইয়ু ইয়া কাইয়ুমু", meaning: "হে চিরঞ্জীব, হে চিরস্থায়ী, আপনার রহমতের উসিলায় সাহায্য চাই", target: 100, enabled: true }, { id: "radhitu", ar: "رَضِيتُ بِاللَّهِ رَبًّا وَبِالْإِسْلَامِ دِينًا وَبِمُحَمَّدٍ نَبِيًّا", bn: "রাদীতু বিল্লাহি রাব্বা", meaning: "আল্লাহকে রব, ইসলামকে দ্বীন, মুহাম্মাদ ﷺ-কে নবী হিসেবে সন্তুষ্টচিত্তে মেনে নিলাম", target: 3, enabled: true }] }] },
     { title: 'নামাজ শিক্ষা', note: 'অ্যাপের "নামাজ শিক্ষা" পেজের পাঠ। শিরোনাম ও লেখা নিজে যাচাই করে দিন। কোনো পাঠ না থাকলে অ্যাপে "শীঘ্রই আসছে" দেখাবে।', fields: [
       { path: 'namazShikkha', label: 'পাঠসমূহ', type: 'lessons' }] },
     { title: 'হাদিস গ্রন্থ', note: 'প্রতিটি বইয়ের পাশের বাটনে চাপলে বইটি অ্যাপ থেকে লুকাবে বা আবার দেখাবে — তারপর নিচের সংরক্ষণ বাটন চাপুন। নতুন বই যোগ করতে হলে কোডে বইয়ের তথ্য (id, name, ben, ara, sections) যোগ করতে হয়; তার আগে লাইসেন্স ও অনুবাদ যাচাই করুন।', fields: [

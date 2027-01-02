@@ -15,6 +15,7 @@ import '../services/remote.dart';
 import '../widgets/common.dart';
 import 'package:geolocator/geolocator.dart';
 import 'about_screens.dart';
+import 'adhan_settings_screen.dart';
 import 'prayer_screen.dart';
 import 'surah_alarm_screen.dart';
 
@@ -384,55 +385,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   p.scheduleAll();
                 },
               )),
-          tile(Icons.volume_up_rounded, 'ওয়াক্তে আজান', 'নামাজের সময় হলে নিজে থেকে আজান বাজবে',
-              trailing: Switch(
-                value: s.adhanSound,
-                onChanged: (v) {
-                  s.adhanSound = v;
-                  p.scheduleAll();
-                },
-              )),
-          tile(Icons.schedule_rounded, 'জোহরের আজান দেরিতে', s.dhuhrDelay == 0 ? 'ওয়াক্ত শুরু হতেই বাজবে' : 'ওয়াক্ত শুরুর ${bn(s.dhuhrDelay)} মিনিট পরে বাজবে',
-              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  onPressed: s.dhuhrDelay <= 0
-                      ? null
-                      : () {
-                          s.dhuhrDelay = s.dhuhrDelay - 5;
-                          p.scheduleAll();
-                        },
-                  icon: const Icon(Icons.remove_circle_outline_rounded),
-                ),
-                Text(bn(s.dhuhrDelay), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  onPressed: s.dhuhrDelay >= 90
-                      ? null
-                      : () {
-                          s.dhuhrDelay = s.dhuhrDelay + 5;
-                          p.scheduleAll();
-                        },
-                  icon: const Icon(Icons.add_circle_outline_rounded),
-                ),
-              ])),
-          tile(
-            Icons.headphones_rounded,
-            'আজান শুনে দেখুন',
-            'সেটিংস থেকেই শুনুন (ইন্টারনেট লাগবে)',
-            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-              TextButton.icon(
-                onPressed: () => context.read<AudioController>().previewAdhan('https://abubakorsiddikapp.github.io/quran/audio/adhan.mp3', 'আজান'),
-                icon: Icon(context.watch<AudioController>().previewing == 'https://abubakorsiddikapp.github.io/quran/audio/adhan.mp3' ? Icons.stop_rounded : Icons.play_arrow_rounded),
-                label: const Text('আজান'),
-              ),
-              TextButton.icon(
-                onPressed: () => context.read<AudioController>().previewAdhan('https://abubakorsiddikapp.github.io/quran/audio/adhan_fajr.mp3', 'ফজরের আজান'),
-                icon: Icon(context.watch<AudioController>().previewing == 'https://abubakorsiddikapp.github.io/quran/audio/adhan_fajr.mp3' ? Icons.stop_rounded : Icons.play_arrow_rounded),
-                label: const Text('ফজর'),
-              ),
-            ]),
-          ),
+          tile(Icons.volume_up_rounded, 'আজান', s.adhanSound ? 'চালু • আজানের সময়, ওয়াক্ত ও শুনে দেখা' : 'বন্ধ • আজানের সব সেটিংস এখানে',
+              trailing: const Icon(Icons.chevron_right_rounded), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdhanSettingsScreen()))),
           if (s.adminHijri != null)
             tile(Icons.calendar_month_rounded, 'হিজরি তারিখ (চাঁদ দেখা অনুযায়ী)', 'ঘোষণা অনুযায়ী অ্যাপ নিজেই ঠিক করেছে — আপনাকে কিছু করতে হবে না',
                 trailing: Text(s.adminHijri! > 0 ? '+${bn(s.adminHijri!)}' : (s.adminHijri! < 0 ? '−${bn(-s.adminHijri!)}' : bn(0)), style: const TextStyle(fontWeight: FontWeight.w800)))
@@ -461,11 +415,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 p.scheduleDailyAyah();
               }
             }),
-          const SectionTitle('তাসবীহ ও নোটিফিকেশন'),
+          const SectionTitle('তাসবীহ'),
           tile(Icons.vibration_rounded, 'তাসবীহে ভাইব্রেশন', 'প্রতি গণনায় হালকা কাঁপুনি',
               trailing: Switch(value: s.tasbihVibrate, onChanged: (v) => s.tasbihVibrate = v)),
-          tile(Icons.notifications_active_rounded, 'নোটিফিকেশন সেটিংস', 'আজান ও অ্যালার্মের অনুমতি ফোনের সেটিংসে দেখুন',
-              trailing: const Icon(Icons.open_in_new_rounded, size: 20), onTap: () => Geolocator.openAppSettings()),
           const SectionTitle('থিম'),
           SoftCard(
             child: SegmentedButton<ThemeMode>(
