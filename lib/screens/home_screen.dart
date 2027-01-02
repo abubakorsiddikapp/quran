@@ -766,10 +766,9 @@ class _AppDrawer extends StatelessWidget {
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Container(
-                  padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Brand.gold, width: 2), boxShadow: [BoxShadow(color: Brand.gold.withAlpha(70), blurRadius: 16)]),
-                  child: ClipOval(child: Image.asset('assets/icon/cover.png', width: 62, height: 62, fit: BoxFit.cover)),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Image.asset('assets/icon/cover.png', width: 66, height: 66, fit: BoxFit.cover),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
