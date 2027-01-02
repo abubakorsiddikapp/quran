@@ -395,16 +395,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
           tile(
             Icons.headphones_rounded,
             'আজান শুনে দেখুন',
-            'সেটিংস থেকেই শুনুন',
+            'সেটিংস থেকেই শুনুন (ইন্টারনেট লাগবে)',
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
               TextButton.icon(
-                onPressed: () => context.read<AudioController>().previewAdhan('assets/adhan/adhan.mp3', 'আজান'),
-                icon: Icon(context.watch<AudioController>().previewing == 'assets/adhan/adhan.mp3' ? Icons.stop_rounded : Icons.play_arrow_rounded),
+                onPressed: () => context.read<AudioController>().previewAdhan('https://abubakorsiddikapp.github.io/quran/audio/adhan.mp3', 'আজান'),
+                icon: Icon(context.watch<AudioController>().previewing == 'https://abubakorsiddikapp.github.io/quran/audio/adhan.mp3' ? Icons.stop_rounded : Icons.play_arrow_rounded),
                 label: const Text('আজান'),
               ),
               TextButton.icon(
-                onPressed: () => context.read<AudioController>().previewAdhan('assets/adhan/adhan_fajr.mp3', 'ফজরের আজান'),
-                icon: Icon(context.watch<AudioController>().previewing == 'assets/adhan/adhan_fajr.mp3' ? Icons.stop_rounded : Icons.play_arrow_rounded),
+                onPressed: () => context.read<AudioController>().previewAdhan('https://abubakorsiddikapp.github.io/quran/audio/adhan_fajr.mp3', 'ফজরের আজান'),
+                icon: Icon(context.watch<AudioController>().previewing == 'https://abubakorsiddikapp.github.io/quran/audio/adhan_fajr.mp3' ? Icons.stop_rounded : Icons.play_arrow_rounded),
                 label: const Text('ফজর'),
               ),
             ]),

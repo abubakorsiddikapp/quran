@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'core/theme.dart';
+import 'screens/data_gate.dart';
 import 'screens/hadith_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/more_screen.dart';
@@ -66,7 +67,7 @@ class Gate extends StatelessWidget {
       );
     }
     if (!context.watch<AppSettings>().onboarded) return const OnboardingScreen();
-    return const PermissionGate(child: Shell());
+    return const PermissionGate(child: DataGate(child: Shell()));
   }
 }
 
